@@ -1,7 +1,7 @@
 {
   "req": "N-01",
   "title": "给老人建档，记下支持计划和决定通知书",
-  "flow": "01-老人注册",
+  "topic": "g2",
   "views": [
     {
       "who": "案例经理",
@@ -32,7 +32,7 @@
           "title": "建档",
           "file": "new.html",
           "decidedAt": "2026-11-02",
-          "step": "5",
+          "step": "g-1.1",
           "shows": [
             "My Aged Care 编号",
             "姓名",

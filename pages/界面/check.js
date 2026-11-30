@@ -25,17 +25,17 @@ const GATE = '<span class="badge">未定</span><button class="act">定下</butto
 // 点问题卡上的按钮：d 是那个按钮的 dataset（screen、ask，加 opt 或 other）
 const clickOpt = (d) => `els.main.handlers.click({ target: { closest: (s) => s === '.ask button.opt' ? { dataset: ${JSON.stringify(d)} } : null } })`;
 const click = (sel, go) => `els.main.handlers.click({ target: { closest: (s) => s === ${JSON.stringify(sel)} ? { dataset: { go: ${JSON.stringify(go ?? '')} } } : null } })`;
-// 工作台注入：N-01 对着流程 01-老人建档，屏带 step 和 stepTitle；问题在屏自己的 asks 上，一条没答、一条答了；open 是 DATA.OPEN
+// 工作台注入：N-01 对着主题 g2，屏带 step 和工作台推出来的那几栏（主题流程的第 1 步）；问题在屏自己的 asks 上，一条没答、一条答了；open 是 DATA.OPEN
 const WBDATA = (open) => ({ CONTEXTS: ['样例系统', '共享内核'], MOCKS: {}, WB: { base: '/sample-care', project: '养老', pages: ['业务', '界面'] }, ...(open ? { OPEN: open } : {}),
-  REQS: { '样例系统': [{ req: 'N-01', title: '给老人建档', flow: '01-老人建档', views: [{ who: '照护伙伴', screens: [
-    { id: 'notice', title: '照通知书填', file: 'notice.html', step: '3', stepTitle: '照护伙伴照通知书填分级', shows: ['分级'], does: [{ act: '下一步', to: '完' }],
+  REQS: { '样例系统': [{ req: 'N-01', title: '给老人建档', topic: 'g2', topicTitle: ['参与者档案与她名下的钱'], views: [{ who: '照护伙伴', screens: [
+    { id: 'notice', title: '照通知书填', file: 'notice.html', step: 'g-1.1', stepKind: '步', stepFlow: '从建档到分到资金', stepNo: 1, stepTitle: '她批到了什么，要照决定通知书记进参与者档案', shows: ['分级'], does: [{ act: '下一步', to: '完' }],
       asks: [{ id: 'a-1', q: '分级下拉还是抄？', lean: '下拉', options: ['下拉', '照抄'] },
         { id: 'a-2', q: '优先级几档？', lean: '四档', options: ['四档', '三档'], answer: '照手册四档', answeredAt: '2026-11-02' }] }] }] }] } })
-// 一条需求跨两段流程：flow 是数组，屏的 step 写「流程/步」，工作台给了 stepFlow、stepNo、stepTitle
+// 一条需求跨两个主题：topic 是数组，屏的 step 写「主题号/号」；一屏对着主题流程里的一步，一屏对着不在流程里的一条命令
 const WBMULTI = () => ({ CONTEXTS: ['沟通 app', '共享内核'], MOCKS: {}, WB: { base: '/sample-care', project: '养老', pages: ['业务', '界面'] },
-  REQS: { '沟通 app': [{ req: 'N-34', title: '拉群填表', flow: ['00-管理员找人建群', '01-群里发起登记表'], views: [{ who: '老人', screens: [
-    { id: 'group', title: '拉群', file: 'group.html', step: '00-管理员找人建群/2', stepFlow: '管理员找人建群', stepNo: '2', stepTitle: '管理员拉群', shows: [], does: [{ act: '下一步', to: 'fill' }] },
-    { id: 'fill', title: '填表', file: 'fill.html', step: '01-群里发起登记表/1', stepFlow: '群里发起登记表', stepNo: '1', stepTitle: '她自己填', shows: [], does: [{ act: '交', to: '完' }] }] }] }] } })
+  REQS: { '沟通 app': [{ req: 'N-34', title: '拉群填表', topic: ['t1', 't2'], topicTitle: ['群', '登记表'], views: [{ who: '老人', screens: [
+    { id: 'group', title: '拉群', file: 'group.html', step: 't1/g-1.2', stepKind: '步', stepFlow: '管理员找人建群', stepNo: 2, stepTitle: '管理员拉群', shows: [], does: [{ act: '下一步', to: 'fill' }] },
+    { id: 'fill', title: '填表', file: 'fill.html', step: 't2/c-1', stepKind: '命令', stepTitle: '她自己填登记表', shows: [], does: [{ act: '交', to: '完' }] }] }] }] } })
 // 钉问题用的工作台数据：一屏四条问题，a-1、a-3 标在同一个下拉上，a-4 没标，a-2 答过了（页面当没有）；输入框标的 a-9 不是这一屏的问题
 const WBPIN = () => ({ CONTEXTS: ['样例系统', '共享内核'], WB: { base: '/sample-care', project: '养老', pages: ['业务', '界面'] },
   MOCKS: { 'N-01/notice': '<h1>照通知书填</h1><select data-ask="a-1 a-3"><option>HCP 3 级</option></select><input data-ask="a-9"><a href="#go:完">下一步</a>' },
@@ -111,12 +111,12 @@ const cases = [
   ['工作台按定下：post 定下，带需求、屏、上下文、记号；不整页重载', '#样例系统/N-01/notice', () => global.posted.length === 1 && global.posted[0].url === 'api/定下' && global.posted[0].body.mockup === 'N-01' && global.posted[0].body.screen === 'notice' && global.posted[0].body.context === '样例系统' && !global.reloaded,
     'location.reload = () => { global.reloaded = true }; ' + click('.gate button.act'), WBDATA()],
   // ---- 问题在这一屏旁边答 ----
-  ['样例：建档那屏对着流程第 5 步；没有「去流程页答」', '#样例系统/N-01/new', ({ main }) => main.includes('<span class="n">②</span>建档<span class="stp">对着流程第 5 步</span><span class="gate">') && !main.includes('toflow') && !main.includes('去流程页答') && !main.includes('<span class="n">①</span>老人列表<span class="stp">')],
+  ['样例：建档那屏对着主题里的 g-1.1（单开没有工作台推出来的几栏，只写号），页头写对着主题 g2；没有「去流程页答」', '#样例系统/N-01/new', ({ main }) => main.includes('<span class="n">②</span>建档<span class="stp">对着 g-1.1</span><span class="gate">') && main.includes('<span class="kind">· 对着主题 g2</span>') && !main.includes('toflow') && !main.includes('去流程页答') && !main.includes('<span class="n">①</span>老人列表<span class="stp">')],
   ['红框卡：问题、偏向、选项（第一个加粗）、另说；别的屏的问题按钮带那一屏，没有 options 的给「照偏向」', '#样例系统/N-01/new', ({ main }) => count(main, /class="ask"/g) === 3 && count(main, /class="ask done"/g) === 0 && count(main, /<button class="opt/g) === 8
     && main.includes(CARD('ask', 'new/a-1', 1) + '<div class="q">分级与路径是通知书上抄还是下拉选？</div><div class="lean">偏向 <b>下拉选，手册 7 级 + 过渡</b></div><div class="opts"><button class="opt b" data-screen="new" data-ask="a-1" data-opt="下拉选，手册 7 级 + 过渡">下拉选，手册 7 级 + 过渡</button><button class="opt" data-screen="new" data-ask="a-1" data-opt="照通知书原样抄">照通知书原样抄</button><button class="opt other" data-screen="new" data-ask="a-1" data-other="1">另说</button></div></div>')
     && main.includes('<div class="q">家属能看到支持计划的金额吗？</div><div class="lean">偏向 <b>能</b></div><div class="opts"><button class="opt b" data-screen="mine" data-ask="a-3" data-opt="能">照偏向</button><button class="opt other" data-screen="mine" data-ask="a-3" data-other="1">另说</button></div>')
     && main.includes('3 条，带着偏向')],
-  ['工作台：屏上方「对着流程第 3 步：标题」；没答的红框带选项；答过的（带 answer）不列', '', ({ main }) => main.includes('<span class="stp">对着流程第 3 步：照护伙伴照通知书填分级</span>')
+  ['工作台：屏上方「对着流程「名」第 1 步：那一句目的」，页头写主题的名字；没答的红框带选项；答过的（带 answer）不列', '', ({ main }) => main.includes('<span class="stp">对着流程「从建档到分到资金」第 1 步：她批到了什么，要照决定通知书记进参与者档案</span>') && main.includes('<span class="kind">· 对着主题 参与者档案与她名下的钱</span>')
     && count(main, /class="ask"/g) === 1 && !main.includes('class="ask done"') && main.includes('<div class="q">分级下拉还是抄？</div><div class="lean">偏向 <b>下拉</b></div><div class="opts"><button class="opt b" data-screen="notice" data-ask="a-1" data-opt="下拉">下拉</button><button class="opt" data-screen="notice" data-ask="a-1" data-opt="照抄">照抄</button><button class="opt other" data-screen="notice" data-ask="a-1" data-other="1">另说</button></div>')
     && !main.includes('优先级几档') && !main.includes('照手册四档') && !main.includes('data-ask="a-2"') && !main.includes('toflow') && main.includes('1 条，带着偏向'), '', WBDATA()],
   ['工作台点一个选项：post 答，带需求、屏、问题、上下文和选的那句', '', ({ main }) => global.posted.length === 1 && global.posted[0].url === 'api/答'
@@ -214,27 +214,34 @@ const cases = [
     && !global.location.hash.includes('N-03') && nav.includes(REQ('样例系统', 'N-01/list', N01, { on: 1, open: 1, n: 3, dc: '2/4' })) && nav.includes(REQ('样例系统', 'N-03/log', N03, { open: 0, n: 2, dc: '0/4' })),
     "navClick({ key: '样例系统/N-01', open: '1' }); snap.push(els.nav.innerHTML); go('N-03/log'); window.handlers.hashchange(); go('N-01/list'); window.handlers.hashchange()"],
   ['一条需求只有一个视角：不出视角那一层，屏直接挂在需求下面', '', ({ nav }) => !nav.includes('sub2 vw') && nav.includes('<small>①</small>照通知书填') && nav.includes(TRI('样例系统/N-01', 1)), '', WBDATA()],
-  ['一条需求跨两段流程：页头列两段，屏头写「对着流程「名」第几步：标题」', '#沟通 app/N-34/group', ({ main }) => main.includes('· 对着流程 00-管理员找人建群、01-群里发起登记表</span>')
-    && main.includes('<span class="stp">对着流程「管理员找人建群」第 2 步：管理员拉群</span>') && !main.includes('第 00-管理员找人建群/2 步'), '', WBMULTI()],
-  ['跨两段流程：另一段的屏写那一段的名字和步号', '#沟通 app/N-34/fill', ({ main }) => main.includes('<span class="stp">对着流程「群里发起登记表」第 1 步：她自己填</span>'), '', WBMULTI()],
+  ['一条需求跨两个主题：页头列两个主题的名字，屏头写「对着流程「名」第几步：那一句目的」', '#沟通 app/N-34/group', ({ main }) => main.includes('· 对着主题 群、登记表</span>')
+    && main.includes('<span class="stp">对着流程「管理员找人建群」第 2 步：管理员拉群</span>') && !main.includes('t1/g-1.2') && main.includes('<span class="kind">· 对着主题 群、登记表</span>'), '', WBMULTI()],
+  ['跨两个主题：对着命令的屏写命令的名字，说明不在流程里', '#沟通 app/N-34/fill', ({ main }) => main.includes('<span class="stp">对着命令「她自己填登记表」，不在流程里</span>'), '', WBMULTI()],
 ];
-// 工作台算 stepTitle、stepFlow、stepNo：临时项目里一条需求跨两段流程，一条只对一段（照旧写步号）
+// 工作台算 stepKind、stepTitle、stepFlow、stepNo：临时项目里两个新写法的主题，一条需求跨两个主题，一条只对一个
 {
-  const os = require('os'), path = require('path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-flow-'))
+  const os = require('os'), path = require('path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-step-'))
   const put = (rel, data) => { const p = path.join(dir, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(data)) }
   put('项目.json', { name: '临时', contexts: [{ name: '沟通 app' }], kernel: { concepts: [] } })
-  put('上下文/沟通 app/业务/流程/00-管理员找人建群.json', { steps: [{ id: '1', title: '开账户' }, { id: '2', title: '管理员拉群' }] })
-  put('上下文/沟通 app/业务/流程/01-群里发起登记表.json', { steps: [{ id: '1', title: '她自己填' }] })
+  const T = '上下文/沟通 app/业务/模块业务/'
+  put(T + 't1/主题.json', { title: '群' })
+  put(T + 't1/目的.json', { goals: [{ id: 'g-1', desc: '把人拉进群。', addressed: 'flow', expl: '', 'sub-goals': [{ id: 'g-1.1', desc: '先开账户。' }, { id: 'g-1.2', desc: '管理员拉群。' }] }] })
+  put(T + 't1/流程.json', { flows: [{ id: 'fl-1', name: '管理员找人建群', steps: [{ goal: 'g-1.1', who: '管理员', use: 'c-1' }, { goal: 'g-1.2', who: '管理员', use: 'c-2' }] }], tours: [] })
+  put(T + 't1/应用层.json', { commands: [{ id: 'c-1', name: '开账户' }, { id: 'c-2', name: '拉群' }], queries: [] })
+  put(T + 't2/主题.json', { title: '登记表' })
+  put(T + 't2/应用层.json', { commands: [{ id: 'c-1', name: '她自己填登记表' }], queries: [{ id: 'q-1', name: '看填了什么' }] })
   const scr = (id, step) => ({ id, title: id, step, shows: [], does: [] })
-  put('上下文/沟通 app/界面/N-34.json', { req: 'N-34', title: '拉群填表', flow: ['00-管理员找人建群', '01-群里发起登记表'], views: [{ who: '老人', screens: [scr('group', '00-管理员找人建群/2'), scr('fill', '01-群里发起登记表/1'), scr('lost', '01-群里发起登记表/9')] }] })
-  put('上下文/沟通 app/界面/N-21.json', { req: 'N-21', title: '群里说话', flow: '00-管理员找人建群', views: [{ who: '老人', screens: [scr('chat', '1')] }] })
+  put('上下文/沟通 app/界面/N-34.json', { req: 'N-34', title: '拉群填表', topic: ['t1', 't2'], views: [{ who: '老人', screens: [scr('group', 't1/g-1.2'), scr('fill', 't2/c-1'), scr('look', 't2/q-1'), scr('lost', 't2/g-9')] }] })
+  put('上下文/沟通 app/界面/N-21.json', { req: 'N-21', title: '群里说话', topic: 't1', views: [{ who: '老人', screens: [scr('chat', 'g-1.1'), scr('whole', 'g-1')] }] })
   const d = require('../../lib/project.js').pageData(dir, '界面').REQS['沟通 app']
   const s = (req, id) => d.find((r) => r.req === req).views[0].screens.find((x) => x.id === id)
-  const pass = s('N-34', 'group').stepTitle === '管理员拉群' && s('N-34', 'group').stepFlow === '管理员找人建群' && s('N-34', 'group').stepNo === '2'
-    && s('N-34', 'fill').stepTitle === '她自己填' && s('N-34', 'fill').stepFlow === '群里发起登记表'
-    && s('N-34', 'lost').stepTitle === undefined && s('N-21', 'chat').stepTitle === '开账户' && s('N-21', 'chat').stepFlow === undefined
+  const pass = s('N-34', 'group').stepKind === '步' && s('N-34', 'group').stepTitle === '管理员拉群。' && s('N-34', 'group').stepFlow === '管理员找人建群' && s('N-34', 'group').stepNo === 2
+    && s('N-34', 'fill').stepKind === '命令' && s('N-34', 'fill').stepTitle === '她自己填登记表' && s('N-34', 'fill').stepFlow === undefined
+    && s('N-34', 'look').stepKind === '查询' && s('N-34', 'lost').stepKind === undefined && s('N-34', 'lost').stepTitle === undefined
+    && s('N-21', 'chat').stepKind === '步' && s('N-21', 'chat').stepNo === 1 && s('N-21', 'whole').stepKind === '目的'
+    && d.find((r) => r.req === 'N-34').topicTitle.join() === '群,登记表' && d.find((r) => r.req === 'N-21').topicTitle.join() === '群'
   fs.rmSync(dir, { recursive: true, force: true })
-  cases.push(['工作台：数组 flow 认「流程/步」、算出 stepFlow 和 stepNo；一段的照旧；指不到的步不给标题', '', () => pass, '', WBMULTI()])
+  cases.push(['工作台：topic 是数组的认「主题号/号」；目的号推出流程的名字和第几步，命令、查询的号推出名字；一个主题的只写号；指不到的不给这几栏', '', () => pass, '', WBMULTI()])
 }
 let bad = 0;
 for (const [name, hash, ok, tail, data] of cases) {

@@ -29,9 +29,9 @@ let n = 0
 function check(name, ok, detail) { n++; if (!ok) fails.push(name + (detail ? '\n    ' + String(detail).trim().split('\n').join('\n    ') : '')) }
 
 // —— dispatch ——
-let r = run('dispatch', brief('biz', { role: '业务', context: '后台', task: 'N-1', stage: '业务', step: '画流程', reads: ['a'], writes: ['上下文/后台/业务/流程/01.json'], stop: '停' }))
+let r = run('dispatch', brief('biz', { role: '业务', context: '后台', task: 'N-1', stage: '业务', step: '写主题的业务', reads: ['a'], writes: ['上下文/后台/业务/模块业务/g1/目的.json'], stop: '停' }))
 check('dispatch：印派出和「现在就起」', r.code === 0 && r.out.includes('派出 业务') && r.out.includes(`派工/${today}-01.json`) && r.out.includes('现在就起业务'), r.out)
-check('dispatch：现场多一项、派工书存一份、日志记派出', read('现场.json').now.length === 1 && read('现场.json').now[0].step === '画流程' && read(`派工/${today}-01.json`).role === '业务' && logs().at(-1).kind === '派出')
+check('dispatch：现场多一项、派工书存一份、日志记派出', read('现场.json').now.length === 1 && read('现场.json').now[0].step === '写主题的业务' && read(`派工/${today}-01.json`).role === '业务' && logs().at(-1).kind === '派出')
 r = run('dispatch', brief('biz2', { role: '业务', context: '后台', step: '再来一件' }))
 check('dispatch：同一个角色同一个上下文还在干就不让派', r.code === 1 && r.out.includes('还在干'), r.out)
 r = run('dispatch', brief('biz3', { role: '业务', context: '手机', step: '另一个上下文的' }))
@@ -48,7 +48,7 @@ o = remind([path.join(root, 'packages', 'mobile', 'src').split(path.sep).join('/
 check('提醒：代码写成完整路径也认得出', o.includes('提醒') && o.includes('手机'), o)
 o = remind(['../packages/backend/src/', '../packages/mobile/src/', '上下文/后台/代码/伪代码/backend/', '上下文/手机/代码/'])
 check('提醒：伪代码目录或者它的上一层列了就不提醒', !o.includes('提醒'), o)
-o = remind(['上下文/后台/业务/流程/01.json', '../packages/别的/'])
+o = remind(['上下文/后台/业务/模块业务/g1/目的.json', '../packages/别的/'])
 check('提醒：没列代码、或者列的不是哪个上下文的代码，不提醒', !o.includes('提醒'), o)
 o = remind(['上下文/库内/代码/src/d.ts'])
 check('提醒：没写 base 的上下文，代码在工作区里也认', o.includes('提醒') && o.includes('库内'), o)
@@ -89,7 +89,7 @@ r = run('ask', brief('asks3', [{ q: '先做哪一条？' }]), '--role', '指挥'
 check('ask：不交回也能挂给人', r.code === 0 && read('现场.json').waiting.at(-1).role === '指挥' && r.out.includes('挂上 1'), r.out)
 r = run('ask', brief('asks4', [{ q: 'x' }]))
 check('ask：要 --role', r.code === 1, r.out)
-r = run('drop', 'q-1', '挂到流程上了')
+r = run('drop', 'q-1', '记进主题的待定里了')
 check('drop：撤等你答里的，日志记撤问', r.code === 0 && !read('现场.json').waiting.some((q) => q.id === 'q-1') && logs().at(-1).kind === '撤问' && logs().at(-1).q === 'q-1', r.out)
 r = run('drop', 'q-5', '转给项目管理记成候选')
 check('drop：也能撤还开着的问上游的问题', r.code === 0 && logs().at(-1).kind === '撤问' && logs().at(-1).q === 'q-5' && run('upstream').out.includes('没有开着的'), r.out)

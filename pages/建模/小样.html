@@ -293,8 +293,9 @@ const post = (action, body) => fetch('api/' + action, { method: 'POST', headers:
 //        out,                              出去的是什么：命令、事件处理器是发出的事件名；查询是返回什么
 //        throws?,                          它自己抛的：找不到要动的那份、入参不全；领域服务抛的、行为抛的不重写，页面从那两处汇上来
 //        note? }] }
-// 3. 模型/<主题>/调动/<流程名>.json（一段流程一份）：只是从清单里索引，行的先后就是这段流程里命令之间的自然调用顺序
-//    { file, title, topic, summary, rows: [{ ref, trace?: { flow, step }, note? }] }   ref 指清单里的 id；trace 指回业务流程的第几步
+// 3. 模型/<主题>/调动/<主题号>-<流程号>.json（业务里这个主题的一条流程一份，比如 g2-fl-1.json）：只是从清单里索引，行的先后就是这条流程里命令之间的自然调用顺序
+//    { file, title, topic, summary, rows: [{ ref, trace?: { topic, goal }, note? }] }   ref 指清单里的 id；
+//    trace 指回业务：topic 是主题号，goal 是那个主题的目的的树上的一个号（主题流程里的一步，或者单独办的一步）；别的上下文的再写 context。聚合里行为、来源上的 trace 一样写
 // 4. 模型/全图.json（一个上下文一份，起骨架时写）：{ edges: [{ from, to, label }] }   from、to 是聚合 id；聚合放哪个主题框，看聚合的 topic
 // 骨架阶段的聚合，成员只有 id、name、kind、desc，没有 groups、sources、states、behaviors，也可能没有 rules；页面照样能显示
 // 这四种文件不用人按「定下」：上面没有挂着的待定项就算定了
@@ -331,10 +332,10 @@ let AGGS = DATA.AGGS ?? [
           stages: [ { id: 'notice', title: '来通知书' }, { id: 'sign', title: '签协议' }, { id: 'alloc', title: '分到资金' }, { id: 'start', title: '开始服务' } ],
           origins: [ { id: 'partner', kind: '角色', title: '照护伙伴' }, { id: 'first-visit', kind: '时间', title: '第一次上门那天' } ],
           facts: [
-            { stage: 'notice', from: 'partner', event: '政府发了通知书', fact: '通知书上的编号、姓名、分级与路径', fields: ['My Aged Care 编号', '姓名', '分级与路径'], behavior: '建档', trace: { flow: '01-老人注册', step: '5' } },
-            { stage: 'notice', from: 'partner', event: '支持计划批了服务', fact: '支持计划上允许哪几类服务', fields: ['允许的服务类型'], behavior: '建档', trace: { flow: '01-老人注册', step: '5' } },
-            { stage: 'sign', from: 'partner', event: '签了服务协议', fact: '协议上签的那天', fields: ['签协议日', '状态'], behavior: '记签协议', trace: { flow: '01-老人注册', step: '6' } },
-            { stage: 'alloc', from: 'partner', event: '政府分到了资金', fact: '通知上分到那天、全额或过渡', fields: ['分到资金日', '状态'], behavior: '记分到资金', trace: { flow: '01-老人注册', step: '8' } },
+            { stage: 'notice', from: 'partner', event: '政府发了通知书', fact: '通知书上的编号、姓名、分级与路径', fields: ['My Aged Care 编号', '姓名', '分级与路径'], behavior: '建档', trace: { topic: 'g2', goal: 'g-1.1' } },
+            { stage: 'notice', from: 'partner', event: '支持计划批了服务', fact: '支持计划上允许哪几类服务', fields: ['允许的服务类型'], behavior: '建档', trace: { topic: 'g2', goal: 'g-1.1' } },
+            { stage: 'sign', from: 'partner', event: '签了服务协议', fact: '协议上签的那天', fields: ['签协议日', '状态'], behavior: '记签协议', trace: { topic: 'g2', goal: 'g-3.2' } },
+            { stage: 'alloc', from: 'partner', event: '政府分到了资金', fact: '通知上分到那天、全额或过渡', fields: ['分到资金日', '状态'], behavior: '记分到资金', trace: { topic: 'g2', goal: 'g-1.2' } },
             { stage: 'start', from: 'first-visit', event: '第一次上门做了服务', fact: '入场那天', fields: ['入场日', '状态'], behavior: '开始服务' } ] },
         states: ['待评估', '未签约', '已签约', '已到位', '在册', '已退出'],
         transitions: [
@@ -344,9 +345,9 @@ let AGGS = DATA.AGGS ?? [
           { from: '已到位', to: '在册', by: '开始服务' },
           { from: '在册', to: '已退出', by: '退出' } ],
         behaviors: [
-          { name: '建档', params: ['通知书', '支持计划'], guards: ['编号必填', '分级必填'], throws: ['通知书不全'], emits: ['档案已建'], trace: { flow: '01-老人注册', step: '5' } },
-          { name: '记签协议', params: ['日期'], guards: ['状态是未签约'], throws: ['还没建档或已签过'], emits: ['协议已签'], trace: { flow: '01-老人注册', step: '6' } },
-          { name: '记分到资金', params: ['日期', '全额或过渡'], guards: ['状态是已签约'], throws: [], emits: ['资金已分到'], trace: { flow: '01-老人注册', step: '8' } },
+          { name: '建档', params: ['通知书', '支持计划'], guards: ['编号必填', '分级必填'], throws: ['通知书不全'], emits: ['档案已建'], trace: { topic: 'g2', goal: 'g-1.1' } },
+          { name: '记签协议', params: ['日期'], guards: ['状态是未签约'], throws: ['还没建档或已签过'], emits: ['协议已签'], trace: { topic: 'g2', goal: 'g-3.2' } },
+          { name: '记分到资金', params: ['日期', '全额或过渡'], guards: ['状态是已签约'], throws: [], emits: ['资金已分到'], trace: { topic: 'g2', goal: 'g-1.2' } },
           { name: '开始服务', params: ['日期'], guards: ['在分到资金起 56 天内（延期 84 天）'], throws: ['过了期限'], emits: ['服务已开始'],
             asks: [ { id: 'a-1', q: '延期到 84 天，要不要先有人批？', lean: '要：案例经理记一笔延期的理由，才按 84 天算', options: ['要：案例经理记一笔延期的理由，才按 84 天算', '不要：过了 56 天自动按 84 天算'] } ] } ] },
       { id: 'level', name: '分级与路径', kind: '值对象', desc: '通知书上写的级别（一到八级）和路径。政府重新评估就发新通知书，整个换掉，不单改里面一项。',
@@ -357,7 +358,7 @@ let AGGS = DATA.AGGS ?? [
           stages: [ { id: 'notice', title: '来通知书' }, { id: 'renotice', title: '新通知书' } ],
           origins: [ { id: 'partner', kind: '角色', title: '照护伙伴' } ],
           facts: [
-            { stage: 'notice', from: 'partner', event: '政府发了通知书', fact: '通知书上的级别、路径', fields: ['级别', '路径'], trace: { flow: '01-老人注册', step: '5' } },
+            { stage: 'notice', from: 'partner', event: '政府发了通知书', fact: '通知书上的级别、路径', fields: ['级别', '路径'], trace: { topic: 'g2', goal: 'g-1.1' } },
             { stage: 'renotice', from: 'partner', event: '政府重新评估，发了新通知书', fact: '新通知书上的级别、路径，整个换掉', fields: ['级别', '路径'] } ] } },
       { id: 'copay', name: '共付比例', kind: '值对象', desc: 'Services Australia 评的，按服务类别三档：临床、独立、日常各一个比例。评一次给一份，重评整个换。',
         groups: [ { group: '业务属性', fields: [
@@ -387,7 +388,7 @@ let AGGS = DATA.AGGS ?? [
           stages: [ { id: 'alloc', title: '分到资金' }, { id: 'qend', title: '季度结束' } ],
           origins: [ { id: 'allocated', kind: '事件', title: '资金已分到', note: '参与者档案发的' }, { id: 'quarter-end', kind: '时间', title: '季度最后一天' } ],
           facts: [
-            { stage: 'alloc', from: 'allocated', event: '她的资金分到了', fact: '哪位老人、这一季', fields: ['参与者编号', '季度', '状态'], behavior: '开立', trace: { flow: '01-老人注册', step: '8' } },
+            { stage: 'alloc', from: 'allocated', event: '她的资金分到了', fact: '哪位老人、这一季', fields: ['参与者编号', '季度', '状态'], behavior: '开立', trace: { topic: 'g2', goal: 'g-1.2' } },
             { stage: 'qend', from: 'quarter-end', event: '到了季度最后一天', fact: '那一天', fields: ['状态'], behavior: '季度结束' } ] },
         states: ['已开', '在用', '已关'],
         transitions: [
@@ -395,7 +396,7 @@ let AGGS = DATA.AGGS ?? [
           { from: '已开', to: '在用', by: '第一次扣' },
           { from: '在用', to: '已关', by: '季度结束' } ],
         behaviors: [
-          { name: '开立', params: ['参与者编号', '分级'], guards: ['分级定了有哪几个账户'], throws: [], emits: ['基金已开'], trace: { flow: '01-老人注册', step: '8' } },
+          { name: '开立', params: ['参与者编号', '分级'], guards: ['分级定了有哪几个账户'], throws: [], emits: ['基金已开'], trace: { topic: 'g2', goal: 'g-1.2' } },
           { name: '季度结束', params: ['日期'], guards: ['到了季度最后一天'], throws: [], emits: ['基金已关'] } ] },
       { id: 'acct', name: '基金账户', kind: '实体', desc: '通知书上的一笔一个账户，按服务类型分：持续服务、辅助技术……。额度是通知书定的，余额随每次扣款减，扣完就是已用完。',
         asks: [ { id: 'a-1', q: '这一季没用完的余额，带不带到下一季的账户里？', lean: '不带：下一季照通知书重新开', options: ['不带：下一季照通知书重新开', '带：加在下一季同一类型的账户上'] } ],
@@ -409,7 +410,7 @@ let AGGS = DATA.AGGS ?? [
           stages: [ { id: 'open', title: '开账户' }, { id: 'use', title: '用钱' } ],
           origins: [ { id: 'allocated', kind: '事件', title: '资金已分到', note: '参与者档案发的' }, { id: 'partner', kind: '角色', title: '照护伙伴' } ],
           facts: [
-            { stage: 'open', from: 'allocated', event: '通知书定了这一笔', fact: '通知书上这一笔的类型、额度', fields: ['类型', '额度', '余额', '状态'], behavior: '开立', trace: { flow: '01-老人注册', step: '8' } },
+            { stage: 'open', from: 'allocated', event: '通知书定了这一笔', fact: '通知书上这一笔的类型、额度', fields: ['类型', '额度', '余额', '状态'], behavior: '开立', trace: { topic: 'g2', goal: 'g-1.2' } },
             { stage: 'use', from: 'partner', event: '上门做了一次服务', fact: '服务记录上的金额、服务类型', fields: ['余额', '状态'], behavior: '扣' } ] },
         states: ['可用', '已用完'],
         transitions: [
@@ -428,13 +429,13 @@ let CATALOG = DATA.CATALOG ?? { g2: [
   { id: 'view-file', kind: '查询', name: '看她的档案', in: { params: ['编号'] }, call: { aggregate: '参与者档案', read: true }, out: '档案、分级与路径、她在哪一段', throws: ['找不到这个编号的档案'], note: '查询不动聚合、不发事件' } ] }
 
 let MOVES = DATA.MOVES ?? [
-  { file: '01-老人注册', title: '老人注册', topic: 'g2',
-    summary: '老人注册这一段，应用层怎么调动模型：三个命令各进参与者档案的一个行为、各发一个事件；资金分到的事件由处理器接住去开她名下的基金；看档案是查询，只读不动。',
+  { file: 'g2-fl-1', title: '从建档到分到资金', topic: 'g2',
+    summary: '从建档到分到资金这条流程，应用层怎么调动模型：建档、记分到资金两个命令各进参与者档案的一个行为、各发一个事件；资金分到的事件由处理器接住去开她名下的基金。记签协议是单独办的命令，看档案是查询，只读不动。',
     rows: [
-      { ref: 'register', trace: { flow: '01-老人注册', step: '5' } },
-      { ref: 'sign', trace: { flow: '01-老人注册', step: '6' } },
-      { ref: 'allocate', trace: { flow: '01-老人注册', step: '8' } },
-      { ref: 'open-fund', trace: { flow: '01-老人注册', step: '8' } },
+      { ref: 'register', trace: { topic: 'g2', goal: 'g-1.1' } },
+      { ref: 'sign', trace: { topic: 'g2', goal: 'g-3.2' } },
+      { ref: 'allocate', trace: { topic: 'g2', goal: 'g-1.2' } },
+      { ref: 'open-fund', trace: { topic: 'g2', goal: 'g-1.2' } },
       { ref: 'view-file' } ] } ]
 // 留言：模型/留言.json 的 items，一条 { id, agg, member, field, text, at, reply?, repliedAt?, status: 待处理 | 已处理 }；agg、member 认 id 也认名
 // 他在成员页属性后面留一句，建模改完在 reply 写怎么改的、status 改已处理；属性改名或删了对不上的，列在成员页顶上
@@ -447,16 +448,17 @@ let UNMODELED = DATA.UNMODELED ?? [ { topic: 'g2', concept: '决定通知书', a
 let GRAPH = DATA.GRAPHS ? DATA.GRAPHS[MODEL_CX] ?? null : { edges: [{ from: 'fund', to: 'file', label: '靠参与者编号找她' }] }
 // 进建模页默认落在哪：有全图落在全图上，没有落在第一个聚合上
 const GRAPH0 = GRAPH, HOME = GRAPH ? 'all' : 'agg/file'
-// 流程里的一行＝清单里那条定义 + 这一段的出处；画图和浮窗都拿展开后的行
+// 流程索引里的一行＝清单里那条定义 + 它对着业务里的哪一步；画图和浮窗都拿展开后的行
 const itemOf = (topic, ref) => CATALOG[topic]?.find((x) => x.id === ref) ?? { id: ref, kind: '命令', name: ref, in: {}, call: {} }
 const expand = (m) => ({ ...m, rows: m.rows.map((r) => ({ ...itemOf(m.topic, r.ref), id: r.ref, trace: r.trace, note: r.note ?? itemOf(m.topic, r.ref).note })) })
 const usedIn = (topic, ref) => MOVES.filter((m) => m.topic === topic && m.rows.some((r) => r.ref === ref))
 
-// 业务那边流程的步骤标题，只为浮出时念出来；真做时从 流程/<流程名>.json 里读
-let FLOW_STEPS = DATA.FLOW_STEPS ?? { '01-老人注册': { title: '老人注册', steps: {
-  '5': '照护伙伴建她的参与者档案，记下通知书上的分级与路径',
-  '6': '还在排队就签了正式的服务协议',
-  '8': '照护伙伴记下分到资金那天、分到的是全额' } } }
+// trace 指着的那一句目的，只为浮出时念出来；真做时工作台从业务里那个主题的七个文件读。键是主题号（别的上下文的写成「上下文名 主题号」）；
+// goals 里一个目的号一项 { text 那一句目的, flow? 它在哪条主题流程里, no? 第几步 }，不在流程里的没有 flow
+let FLOW_STEPS = DATA.FLOW_STEPS ?? { g2: { title: '参与者档案与她名下的钱', goals: {
+  'g-1.1': { text: '她批到了什么，要照决定通知书记进参与者档案，后面的服务都照这一份。', flow: '从建档到分到资金', no: 1 },
+  'g-1.2': { text: '卫生部来信说她分到了资金，从这一天起钱开在她名下，后面的服务才能从这笔钱里扣。', flow: '从建档到分到资金', no: 2 },
+  'g-3.2': { text: '她签了服务协议，要在档案上看得出签了、签的是哪一份。' } } } }
 
 // ---------- 通用 ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -465,9 +467,12 @@ const MARK = `<defs><marker id="la" viewBox="0 0 10 10" refX="8" refY="5" marker
 let aggOf = Object.fromEntries(AGGS.flatMap((a) => [[a.title, a], [a.id, a]]))   // 地址里的聚合认 id 也认名
 const canon = (v) => { const [k, id, ...rest] = v.split('/'); return (k === 'agg' || k === 'member') && aggOf[id] ? [k, aggOf[id].id, ...rest].join('/') : v }
 const sig = (name, params) => `${name}(${(params ?? []).join(', ')})`
-const traceText = (t) => t ? `来自流程 ${FLOW_STEPS[t.flow]?.title ?? t.flow} #${t.step}` : ''
-const stepTitle = (t) => t ? FLOW_STEPS[t.flow]?.steps?.[t.step] ?? '' : ''
-let view = 'agg/file'   // 'all' 聚合全图 | 'agg/<聚合>' | 'member/<聚合>/<成员>' | 'list/<主题>' | 'move/<流程>'
+// trace { topic, goal, context? } 指着业务里一个主题的一句目的：是主题流程里的一步的念「来自流程「名」第几步」，不在流程里的念「来自 主题名 单独办的一步」；指不到的照写的念
+const traceGoal = (t) => t ? FLOW_STEPS[(t.context ? t.context + ' ' : '') + t.topic]?.goals?.[t.goal] ?? null : null
+const traceText = (t) => { if (!t) return ''; const g = traceGoal(t), th = FLOW_STEPS[(t.context ? t.context + ' ' : '') + t.topic]
+  return g?.flow ? `来自流程「${g.flow}」第 ${g.no} 步` : g ? `来自 ${th.title} 单独办的一步` : `来自 ${[t.context, t.topic, t.goal].filter(Boolean).join(' ')}` }
+const stepTitle = (t) => traceGoal(t)?.text ?? ''
+let view = 'agg/file'   // 'all' 聚合全图 | 'agg/<聚合>' | 'member/<聚合>/<成员>' | 'list/<主题>' | 'move/<流程索引的文件名>'
 // 上下文：左边栏第一层，折叠展开；地址第一段是上下文名
 const CONTEXTS = DATA.CONTEXTS ?? ['样例系统', '聊天 app', '排版系统', '共享内核']
 let context = MODEL_CX   // 地址里没写上下文：第一个有模型的上下文
@@ -1438,7 +1443,7 @@ function bind() {
     let px = x + 16; if (px + pop.offsetWidth > innerWidth - 8) px = x - pop.offsetWidth - 16
     pop.style.left = Math.max(8, px) + 'px'; pop.style.top = Math.max(8, Math.min(y - 20, innerHeight - pop.offsetHeight - 8)) + 'px'
   }
-  const fromStep = (t) => t ? `<div>${esc(traceText(t))}</div>${stepTitle(t) ? `<div>${esc(stepTitle(t))}</div>` : ''}` : '<div>这一段流程里没用到</div>'
+  const fromStep = (t) => t ? `<div>${esc(traceText(t))}</div>${stepTitle(t) ? `<div>${esc(stepTitle(t))}</div>` : ''}` : '<div>没有对着业务里的哪一步</div>'
   main.addEventListener('mousemove', (ev) => {
     const [kind, id] = view.split('/')
     if (kind === 'agg' || kind === 'member') {
@@ -1455,7 +1460,7 @@ function bind() {
         const thr = [['自己', r.throws], ...viasOf(r).map((v) => ['领域服务 ' + v.name, v.throws]), ['行为 ' + (r.call.behavior ?? ''), bh?.throws]].filter(([, xs]) => xs?.length)
         const throwsHtml = thr.length ? `<div>抛：${thr.map(([who, xs]) => `${esc(xs.join('、'))}<small style="color:var(--ink-3)">（${esc(who)}）</small>`).join('；')}</div>` : ''
         const what = `${r.kind} ${esc(r.name)} → ${viasOf(r).map((v) => '领域服务 ' + esc(v.name) + ' → ').join('')}${esc(r.call.aggregate)}.${r.call.read ? '读' : esc(r.call.behavior)}${r.out ? (r.kind === '查询' ? ' → 返回 ' : ' → 事件 ') + esc(r.out) : ''}`
-        show(`<h4>${esc(traceText(r.trace) || '不对应流程里的一步')}</h4><div>${what}</div>${stepTitle(r.trace) ? `<div>${esc(stepTitle(r.trace))}</div>` : ''}${throwsHtml}${r.note ? `<div>${esc(r.note)}</div>` : ''}`, ev.clientX, ev.clientY); return
+        show(`<h4>${esc(traceText(r.trace) || '没有对着业务里的哪一步')}</h4><div>${what}</div>${stepTitle(r.trace) ? `<div>${esc(stepTitle(r.trace))}</div>` : ''}${throwsHtml}${r.note ? `<div>${esc(r.note)}</div>` : ''}`, ev.clientX, ev.clientY); return
       }
     }
     pop.hidden = true

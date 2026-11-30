@@ -87,17 +87,23 @@ const cases = [
   ['#member/fund/acct', (s) => s.includes('额度减去扣过的') && s.includes('上门做了一次服务') && s.includes('class="k 事件">事件</em>资金已分到'), "tab = 'attr'; render()"],
   ['#member/file/level', (s) => s.includes('整个换') && !s.includes('class="tabs"') && s.includes('class="src"') && s.includes('新通知书') && s.includes('class="cls"') && !s.includes('class="bh"')],
   ['#member/file/copay', (s) => s.includes('Services Australia') && s.includes('data-f="临床"')],
-  ['#list/g2', (s) => s.includes('class="attrs list"') && s.includes('资金到了开基金') && s.includes('href="#move/01-老人注册"') && s.includes('这个编号已有档案')],
+  ['#list/g2', (s) => s.includes('class="attrs list"') && s.includes('资金到了开基金') && s.includes('href="#move/g2-fl-1"') && s.includes('这个编号已有档案')],
   ['#聊天 app/agg/file', (s) => s.includes('还没建') && s.includes('聊天 app') && s.split('<!--nav-->')[1].includes('class="cx on" data-cx="聊天 app"') && s.split('<!--nav-->')[1].includes('还没有')],
   ['#共享内核/agg/file', (s) => s.includes('只有概念')],
   ['#agg/file', (s) => s.split('<!--nav-->')[1].includes('class="cx on" data-cx="样例系统"') && s.split('<!--nav-->')[1].includes('▸</span>排版系统') && s.split('<!--nav-->')[1].includes('调动 · 清单')],
-  ['#样例系统/move/01-老人注册', (s) => s.includes('<svg') && s.includes('参与者登记')],
-  ['#move/01-老人注册', (s) => s.includes('<svg') && s.includes('参与者登记') && s.includes('听 资金已分到') && s.includes('返回 档案') && s.includes('建档(通知书, 支持计划)')],
+  ['#样例系统/move/g2-fl-1', (s) => s.includes('<svg') && s.includes('参与者登记')],
+  ['#move/g2-fl-1', (s) => s.includes('<svg') && s.includes('参与者登记') && s.includes('听 资金已分到') && s.includes('返回 档案') && s.includes('建档(通知书, 支持计划)')],
+  // trace 指着业务里一个主题的一句目的：是主题流程里的一步的念流程的名字和第几步，不在流程里的念单独办的一步，指不到的照写的念
+  ['#move/g2-fl-1', (s) => s.includes('<!--t:来自流程「从建档到分到资金」第 1 步|她批到了什么|来自 参与者档案与她名下的钱 单独办的一步|来自 g2 g-9|来自 聊天 app t1 g-1||-->'),
+    "els.main.innerHTML += '<!--t:' + [traceText({ topic: 'g2', goal: 'g-1.1' }), stepTitle({ topic: 'g2', goal: 'g-1.1' }).slice(0, 6), traceText({ topic: 'g2', goal: 'g-3.2' }), traceText({ topic: 'g2', goal: 'g-9' }), traceText({ context: '聊天 app', topic: 't1', goal: 'g-1' }), traceText(null), stepTitle(null)].join('|') + '-->'"],
+  // 工作台从样板读出来的：流程索引的行、聚合上行为的 trace 都念得出是主题流程的第几步
+  ['#样例系统/move/g2-fl-1', (s) => s.includes('<!--t:来自流程「从建档到分到资金」第 2 步|来自流程「从建档到分到资金」第 1 步|来自 参与者档案与她名下的钱 单独办的一步-->'),
+    "els.main.innerHTML += '<!--t:' + [traceText(MOVES[0].rows[2].trace), traceText(aggOf.file.members[0].behaviors[0].trace), traceText(MOVES[0].rows[1].trace)].join('|') + '-->'", S],
   // 建模页不用人按「定下」：标题旁没有定下按钮、没有未定和定了；老现场里留着 decide、清单上记着 decidedAt 也一样
   ['#agg/file', (s) => !s.includes('class="act"') && !s.includes('>未定<') && !s.includes('>定了 ') && s.includes('<h1>')],
   ['#样例系统/agg/file', (s) => !s.includes('class="act"') && !s.includes('>未定<') && !s.includes('>定了 '), '', { DECIDE: { page: '建模', hash: '样例系统/agg/参与者档案' } }],
   ['#样例系统/list/g2', (s) => !s.includes('class="act"') && !s.includes('>未定<') && !s.includes('>定了 '), '', { CATALOG_AT: { g2: '2026-11-02' }, DECIDE: { page: '建模', hash: '样例系统/list/g2' } }],
-  ['#样例系统/move/01-老人注册', (s) => !s.includes('class="act"') && !s.includes('>未定<') && !s.includes('>定了 '), '', { DECIDE: { page: '建模', hash: '样例系统/agg/file' } }],
+  ['#样例系统/move/g2-fl-1', (s) => !s.includes('class="act"') && !s.includes('>未定<') && !s.includes('>定了 '), '', { DECIDE: { page: '建模', hash: '样例系统/agg/file' } }],
   // 五个成员的聚合折成两排：五个都画出来，画布不比主区宽（主区去掉右边说明栏约 850）
   ['#agg/five', (s) => { const w = +s.match(/<svg width="([\d.]+)"/)[1]; return ['甲', '乙', '丙', '丁', '戊'].every((n) => s.includes(`>成员${n}</text>`)) && w <= 850 }, '', { AGGS: [{ id: 'five', title: '五个', topic: 'g2', concepts: [], summary: '', rules: [],
     members: [{ id: 'root', name: '根', kind: '根', desc: '根' }, ...['甲', '乙', '丙', '丁', '戊'].map((n) => ({ id: n, name: '成员' + n, kind: '值对象', desc: n }))],

@@ -251,7 +251,7 @@ let MODEL = DATA.MODEL ?? {
     { id: 'allocate', kind: '命令', name: '记分到资金', aggregate: '参与者档案', behavior: '记分到资金', out: '资金已分到' },
     { id: 'open-fund', kind: '事件处理器', name: '资金到了开基金', on: '资金已分到', aggregate: '基金', behavior: '开立', out: '基金已开' },
     { id: 'view-file', kind: '查询', name: '看她的档案', aggregate: '参与者档案', read: true, out: '档案、分级与路径、她在哪一段' } ],
-  flows: [ { file: '01-老人注册', title: '老人注册', topic: 'g2', rows: ['register', 'sign', 'allocate', 'open-fund', 'view-file'] } ] }
+  flows: [ { file: 'g2-fl-1', title: '从建档到分到资金', topic: 'g2', rows: ['register', 'sign', 'allocate', 'open-fund', 'view-file'] } ] }
 
 let STRUCT = DATA.STRUCT ?? { lang: 'TypeScript', root: 'src', files: [
   // 一个主题一个模块，一个聚合一个文件夹；文件名是模型名字的英文，模型名在 model 里

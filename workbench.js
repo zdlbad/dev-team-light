@@ -24,11 +24,14 @@ const OPTS = { ...(flagAt('--now') >= 0 ? { now: args[flagAt('--now') + 1] } : {
 // 六页；地址栏用页名，页面代码在 pages/<页名>/小样.html
 const PAGES = Object.fromEntries(['总览', '项目管理', '业务', '界面', '建模', '编码'].map((p) => [p, p]))
 const samplePath = (page) => path.join(__dirname, 'pages', PAGES[page], '小样.html')
+// 业务页旁边还有一份旧写法的只读页面（pages/业务/旧写法.html），地址是 /<项目目录名>/业务-旧写法；它不在顶栏的六页里，数据用业务页的那一份。
+// 模块业务还是一个主题一个文件的主题，业务页上点进去转到这里看；等这些主题都照新结构改写完，这一份和这条路一起拿掉
+const OLD_BIZ = '业务-旧写法'
 
 // 小样 → 工作台页面：小样引的 ../../lib/ 改成 /lib/，<script> 前插一个 data/<页>.js（相对地址，跟着项目前缀走）；顶栏、左边栏由 lib/shell.js 画
 // ?view=<hash> 是给无头截图用的（截图时地址里的 # 带不过去）：页面脚本跑之前先把它写进 location.hash
-function renderPage(page, view) {
-  let html = fs.readFileSync(samplePath(page), 'utf8')
+function renderPage(page, view, file = samplePath(page)) {
+  let html = fs.readFileSync(file, 'utf8')
   html = html.split('../../lib/').join('/lib/')
   const pre = view ? `<script>location.hash = ${JSON.stringify(view)}</script>\n` : ''
   html = html.replace('<script>', `${pre}<script src="data/${encodeURIComponent(page)}.js"></script>\n<script>`)
@@ -77,6 +80,7 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && segs.length === 1) return redirect(res, `/${encodeURIComponent(proj)}/${encodeURIComponent("总览")}`)
     // 总览原来叫「谁在干什么」：旧地址、旧书签跳过去，后面的 # 由浏览器带着
     if (req.method === 'GET' && segs.length === 2 && segs[1] === '谁在干什么') return redirect(res, `/${encodeURIComponent(proj)}/${encodeURIComponent('总览')}${url.search}`)
+    if (req.method === 'GET' && segs.length === 2 && segs[1] === OLD_BIZ) return send(res, 200, renderPage('业务', url.searchParams.get('view'), path.join(__dirname, 'pages', '业务', '旧写法.html')))
     if (req.method === 'GET' && segs.length === 2 && (segs[1] === '' || PAGES[segs[1]])) return send(res, 200, renderPage(segs[1] || '总览', url.searchParams.get('view')))
     if (req.method === 'GET' && segs[1] === 'data' && segs.length === 3 && segs[2].endsWith('.js')) {
       const page = segs[2].slice(0, -3)

@@ -118,13 +118,14 @@ const DATA = (typeof window !== 'undefined' && window.DATA) || {}
 const LIVE = Object.keys(DATA).length > 0
 const post = (action, body) => fetch('api/' + action, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json()).then((o) => { if (o.ok) location.reload(); else alert(o.error) })
 // UI 设计的输出，形状照 roles/UI 设计.md：
-// 上下文/<名>/界面/<需求编号>.json：{ req, title, flow?（一段流程的文件名，或几段的数组）, views: [{ who, screens: [{ id, title, file, step?, shows: [字段], does: [{ act, to, note? }], asks?: [{ id, q, lean, options?, answer?, answeredAt? }], finds?: [一句需求候选], decidedAt? }] }] }
+// 上下文/<名>/界面/<需求编号>.json：{ req, title, topic?（这条需求对着的主题号，跨几个主题的写成数组）, views: [{ who, screens: [{ id, title, file, step?, shows: [字段], does: [{ act, to, note? }], asks?: [{ id, q, lean, options?, answer?, answeredAt? }], finds?: [一句需求候选], decidedAt? }] }] }
 //   一条需求是系统功能，里面有几个角色就有几个视角（views），每个视角自己一串屏，按操作先后排
 //   屏 id 在一条需求里不重复（跨视角也不重复）；does 的 to 是这条需求里任何一屏的 id 或「完」；to 指到别的视角的屏就是交棒
 //   note 是按了之后的提醒（比如「下一条需求」「交棒」）；decidedAt 是这一屏定下的那天，没有就是没定——定下按屏来，一屏一个
 // 上下文/<名>/界面/<需求编号>/<屏 id>.html：单开能看的一屏，写死数据；跳下一屏的链接写成 <a href="#go:<屏 id>">，这页嵌进去时拦下来切屏
-// 屏可以带 step：它对着 flow 那段流程的第几步；工作台读流程文件，把那一步的标题记进屏的 stepTitle
-//   flow 是数组时 step 写「<流程文件名>/<步号>」，工作台另给 stepFlow（流程名去掉编号）和 stepNo，页头写「对着流程「名」第几步」
+// 屏可以带 step：它对着 topic 那个主题里的哪一步。主题流程里的一步写那一步的目的号（g-1.2），不在流程里的写命令或者查询的号（c-3、q-2）；topic 是数组时 step 写「<主题号>/<号>」
+//   工作台读那个主题的七个文件，推出几栏给页头念：stepKind（步、命令、查询、目的）、stepTitle（那一句目的，或者命令、查询的名字）、是流程里的一步的另有 stepFlow（流程的名字）和 stepNo（第几步）；
+//   需求上另给 topicTitle（主题的名字）。页头写「对着流程「名」第几步：那一句目的」或者「对着命令「名」，不在流程里」；单开时没有这几栏，只写「对着 号」
 // asks 是画的时候没说清的，挂在出问题的这一屏上，在这页答：id 在一条需求里不重复；options 第一个是偏向；答了写 answer 和 answeredAt。
 //   页面只摆没答的：答过的不列、不钉（角色照着改了屏就把它删掉，再有问题再问），碰到带 answer 的也当没有
 // 工作台给的：REQS { 上下文: [需求] }，MOCKS { '<需求编号>/<屏 id>': 屏的 html }，OPEN { '<上下文>/<需求编号>/<屏 id>': 没答的条数 }（没有就不列）
@@ -135,14 +136,14 @@ const post = (action, body) => fetch('api/' + action, { method: 'POST', headers:
 const CONTEXTS = DATA.CONTEXTS ?? ['样例系统', '聊天 app', '排版系统', '共享内核']
 const REQS = DATA.REQS ?? {
   '样例系统': [
-    { req: 'N-01', title: '给老人建档，记下支持计划和决定通知书', flow: '01-老人注册',
+    { req: 'N-01', title: '给老人建档，记下支持计划和决定通知书', topic: 'g2',
       views: [
         { who: '案例经理', screens: [
           { id: 'list', title: '老人列表', file: 'list.html', decidedAt: '2026-11-01',
             shows: ['姓名', 'My Aged Care 编号', '分级', '状态'],
             does: [{ act: '建档', to: 'new' }],
             finds: ['老人列表要能按状态筛（待评估 / 未签约 / 在册）'] },
-          { id: 'new', title: '建档', file: 'new.html', decidedAt: '2026-11-02', step: '5',
+          { id: 'new', title: '建档', file: 'new.html', decidedAt: '2026-11-02', step: 'g-1.1',
             shows: ['My Aged Care 编号', '姓名', '决定通知书上的分级与路径', '批的服务类型（多选）', '支持计划日期'],
             does: [{ act: '建档', to: 'file' }, { act: '取消', to: 'list' }],
             asks: [
@@ -157,10 +158,10 @@ const REQS = DATA.REQS ?? {
             does: [{ act: '看通知书', to: '完' }],
             asks: [{ id: 'a-3', q: '家属能看到支持计划的金额吗？', lean: '能' }],
             finds: ['家属要有登录入口'] } ] } ] },
-    { req: 'N-03', title: '录一笔服务记录，扣她的基金',
+    { req: 'N-03', title: '录一笔服务记录，扣她的基金', topic: 'g5',
       views: [
         { who: '照护伙伴', screens: [
-          { id: 'log', title: '录一笔服务', file: 'log.html', decidedAt: null,
+          { id: 'log', title: '录一笔服务', file: 'log.html', decidedAt: null, step: 'g-1.1.1',
             shows: ['老人', '日期', '服务类型', '时长', '单价（自动带出）', '金额'],
             does: [{ act: '记下', to: 'after' }],
             asks: [{ id: 'a-1', q: '单价按协议价还是价目表价？', lean: '协议价', options: ['协议价', '价目表价'] }] },
@@ -425,7 +426,11 @@ function render() {
   if (!c) { main.innerHTML = `<h1>界面 <span class="kind">· ${esc(context)}</span></h1><p class="idle">还没有小样。UI 设计照这个上下文的需求出小样，放在 上下文/${esc(context)}/界面/ 下。</p>`; return }
   const { req, vw, sc, i } = c
   const src = MOCKS[req.req + '/' + sc.id]
-  const flow = req.flow?.length ? `<span class="kind">· 对着流程 ${esc([].concat(req.flow).join('、'))}</span>` : ''
+  const flow = req.topic?.length ? `<span class="kind">· 对着主题 ${esc([].concat(req.topicTitle ?? req.topic).join('、'))}</span>` : ''
+  // 屏对着主题里的哪一步：工作台推出来的几栏在就照它念，不在（单开、指不到）就只写号
+  const stepText = (x) => x.stepKind === '步' ? `对着流程「${x.stepFlow}」第 ${x.stepNo} 步${x.stepTitle ? '：' + x.stepTitle : ''}`
+    : x.stepKind === '命令' || x.stepKind === '查询' ? `对着${x.stepKind}「${x.stepTitle}」，不在流程里`
+    : x.stepKind === '目的' ? `对着目的：${x.stepTitle}` : `对着 ${x.step}`
   const endAct = sc.does.find((d) => d.to === '完')
   const flash = pendingFlash && pendingFlash.screen === sc.id ? pendingFlash.ask : null; pendingFlash = null
   main.innerHTML = `<h1><span class="kind">需求</span><span class="sep">›</span><span class="id">${esc(req.req)}</span> · ${esc(req.title)} ${flow}<span class="cnt">已定 ${decidedCount(req)}/${screensOf(req).length} 屏</span></h1>
@@ -434,7 +439,7 @@ function render() {
     ${viewsView(req, vw)}
     ${seqView(vw, sc, i)}
     ${finished ? `<div class="done">${esc(vw.who)} 这一串按完了：${esc(req.req)} 到「${esc(endAct?.act ?? '')}」${endAct?.note ? '，' + esc(endAct.note) : ''}。<a href="#${esc(req.req + '/' + vw.screens[0].id)}">回第一屏 ›</a></div>` : ''}
-    <div class="scrhead"><span class="n">${num(i)}</span>${esc(sc.title)}${sc.step != null ? `<span class="stp">对着流程${sc.stepFlow ? '「' + esc(sc.stepFlow) + '」' : ''}第 ${esc(sc.stepNo ?? sc.step)} 步${sc.stepTitle ? '：' + esc(sc.stepTitle) : ''}</span>` : ''}${gateView(sc, req.locked)}</div>
+    <div class="scrhead"><span class="n">${num(i)}</span>${esc(sc.title)}${sc.step != null ? `<span class="stp">${esc(stepText(sc))}</span>` : ''}${gateView(sc, req.locked)}</div>
     <div class="stage">
       ${src ? `<div>${pinBar(sc)}<iframe class="mock" title="${esc(sc.title)}" srcdoc="${esc(src + injectFor(sc, flash))}" onload="try{this.style.height=Math.max(400,this.contentDocument.documentElement.scrollHeight+4)+'px'}catch(e){}"></iframe></div>` : `<div class="card idle">这一屏还没有小样文件（${esc(req.req + '/' + (sc.file ?? sc.id + '.html'))}）</div>`}
       ${sideView(req, vw, sc)}

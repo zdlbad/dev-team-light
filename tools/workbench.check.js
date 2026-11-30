@@ -14,13 +14,14 @@ const UI = '上下文/后台/界面/', FLOW = '上下文/后台/业务/流程/01
 function reset() {
   write('项目.json', { name: '检查用', contexts: [{ id: 'c1', name: '后台', role: '', c: 2 }], kernel: { concepts: [] } })
   write('现场.json', { now: [], waiting: [] })
-  write(UI + 'N-1.json', { req: 'N-1', title: '开账户', flow: '01-开户', views: [{ who: '管理员', screens: [
-    { id: 'a', title: '填表', file: 'a.html', step: 1, shows: ['名字'], does: [{ act: '保存', to: 'b' }], asks: [{ id: 'a-1', q: '放几栏？', lean: '两栏', options: ['两栏', '三栏'] }] },
-    { id: 'b', title: '存好了', file: 'b.html', shows: [], does: [{ act: '完', to: '完' }] }] }] })
+  write(UI + 'N-1.json', { req: 'N-1', title: '开账户', topic: 'g1', views: [{ who: '管理员', screens: [
+    { id: 'a', title: '填表', file: 'a.html', step: 'g-1.1', shows: ['名字'], does: [{ act: '保存', to: 'b' }], asks: [{ id: 'a-1', q: '放几栏？', lean: '两栏', options: ['两栏', '三栏'] }] },
+    { id: 'b', title: '存好了', file: 'b.html', step: 'c-2', shows: [], does: [{ act: '完', to: '完' }] }] }] })
   write(UI + 'N-1/a.html', '<p>填表</p>')
   write(UI + 'N-1/b.html', '<p>存好了</p>')
   write(UI + 'N-2.json', { req: 'N-2', title: '另一条', views: [{ who: '管理员', screens: [{ id: 'x', title: '一屏', file: 'x.html', shows: [], does: [] }] }] })
   write(UI + 'N-2/x.html', '<p>一屏</p>')
+  // 旧写法的流程文件：只读给旧写法的只读页面看
   write(FLOW, { file: '01-开户', title: '开户', summary: '', parties: [], steps: [{ id: 1, from: 'p', to: 'q', title: '填表',
     rules: [{ id: 'r-1', text: '号不能重', source: '原料', status: '定了' }, { id: 'r-2', text: '收不收验证码', source: '', status: '待定', lean: '不收', options: ['不收', '收'] }],
     asks: [{ id: 'a-1', q: '谁来填？', lean: '管理员', options: ['管理员', '本人'] }] }] })
@@ -90,27 +91,62 @@ reset(); working('上下文/后台/界面/N-1.json、N-1/')
 r = act('答', { mockup: 'N-1', screen: 'a', ask: 'a-1', text: '两栏' })
 check('在改：屏上的问题也先答不了', !r.ok && r.error.includes('UI 设计'), r)
 check('在改的是 N-1：N-2 不受影响', !reqOf('N-2').locked && act('定下', { mockup: 'N-2', screen: 'x', sig: screen('N-2', 'x').sig }).ok)
-reset(); working('上下文/后台/业务/流程/01-开户.json')
-check('在改的是流程：小样不受影响', !reqOf('N-1').locked && act('定下', { mockup: 'N-1', screen: 'a' }).ok)
+reset(); working('上下文/后台/业务/模块业务/g1/')
+check('在改的是主题的文件夹：小样不受影响', !reqOf('N-1').locked && act('定下', { mockup: 'N-1', screen: 'a' }).ok)
 reset(); write('现场.json', { now: [], waiting: [] })
 check('交回以后就放开', !reqOf('N-1').locked && act('定下', { mockup: 'N-1', screen: 'a' }).ok)
 
-// —— 流程上的规则和问题 ——
+// —— 旧写法的流程文件（业务/流程/）：照旧读给旧写法的只读页面，上面的规则和问题不带记号、不数、页面上不答 ——
 reset()
-let st = flow().steps[0]
-check('没答的规则和问题带记号，定了的不带', st.rules[1].sig && st.asks[0].sig && !st.rules[0].sig)
-r = act('答', { flow: '01-开户', step: 1, rule: 'r-2', text: '不收', sig: st.rules[1].sig })
-check('答待定的规则：记号对得上就记', r.ok && read(FLOW).steps[0].rules[1].answer === '不收' && read(FLOW).steps[0].rules[1].status === '定了', r)
-reset(); st = flow().steps[0]
-{ const d = read(FLOW); d.steps[0].asks[0].options = ['管理员', '本人', '照护伙伴']; write(FLOW, d) }
-r = act('答', { flow: '01-开户', step: 1, ask: 'a-1', text: '管理员', sig: st.asks[0].sig })
-check('问题在页面开着时改过：不记', !r.ok && r.error.includes('刷新') && !read(FLOW).steps[0].asks[0].answer, r)
-r = act('答', { flow: '01-开户', step: 1, rule: 'r-2', text: '不收', sig: st.rules[1].sig })
-check('同一份流程里别的条没改：照记', r.ok, r)
-reset(); st = flow().steps[0]
-write('现场.json', { now: [{ role: '业务', context: '后台', step: '补规则', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/流程/01-开户.json'] }], waiting: [] })
-r = act('答', { flow: '01-开户', step: 1, ask: 'a-1', text: '管理员', sig: st.asks[0].sig })
-check('业务正在改这份流程：先答不了', !r.ok && r.error.includes('业务') && flow().locked?.role === '业务', r)
+{ const st = flow().steps[0], biz = pageData(P, '业务')
+  check('旧写法的流程文件照旧读得出；没答的规则和问题不带记号，不数进红点和「等你答」', flow().title === '开户' && !st.rules[1].sig && !st.asks[0].sig && Object.keys(biz.OPEN).length === 0 && pageData(P, '总览').PAGE_ASKS['业务'] === 0, biz.OPEN)
+  r = act('答', { flow: '01-开户', step: 1, rule: 'r-2', text: '不收' })
+  check('流程上的规则和问题页面上不答：说是旧写法，文件不动', !r.ok && r.error.includes('旧写法') && !read(FLOW).steps[0].rules[1].answer && read(FLOW).steps[0].rules[1].status === '待定', r) }
+
+// —— 模块业务上的待定：新写法的主题是一个文件夹七个文件，待定单放 待定.json；旧写法的主题（一个文件）页面上不答 ——
+const TH = '上下文/后台/业务/模块业务/g1/', ASKS = TH + '待定.json'
+function withTheme() {
+  reset()
+  write(TH + '主题.json', { title: '开户', summary: '替客户开账户' })
+  write(TH + '成员.json', { members: [{ name: '账户', note: '客户存钱的地方', children: [{ name: '卡', kind: '实体' }] }] })
+  write(ASKS, { asks: [{ id: 'ask-1', q: '一人能开几个？', lean: '一个', options: ['一个', '不限'] }, { id: 'ask-2', q: '销户要不要留底？', options: ['留', '不留'] }] })
+  write('上下文/后台/业务/模块业务/g9.json', { topic: 'g9', title: '旧写法的主题', asks: [{ id: 'q-1', q: '旧的一条？' }] })
+}
+const theme = (t = 'g1') => pageData(P, '业务').BIZ['后台'].MODULES[t]
+withTheme()
+check('新写法的主题：七个文件合成一份，带 folder；没写的文件当成空的；旧写法的原样、不带 folder', theme().folder === true && theme().title === '开户' && theme().members.length === 1 && Array.isArray(theme().goals) && theme().mapping.goals.length === 0 && theme().asks.length === 2 && theme('g9').folder === undefined && theme('g9').topic === 'g9')
+check('没答的待定带记号；红点只数新写法的主题里没答的', theme().asks[0].sig && pageData(P, '业务').OPEN['后台/module/g1'] === 2 && !('后台/module/g9' in pageData(P, '业务').OPEN))
+r = act('答', { module: 'g1', ask: 'ask-1', text: '一个', sig: theme().asks[0].sig })
+check('答新写法主题的待定：写回 待定.json 的那一条，别的条、别的文件不动', r.ok && read(ASKS).asks[0].answer === '一个' && !!read(ASKS).asks[0].answeredAt && !read(ASKS).asks[1].answer && read(TH + '主题.json').title === '开户' && pageData(P, '业务').OPEN['后台/module/g1'] === 1, r)
+r = act('答', { module: 'g1', ask: 'ask-1', text: '不限' })
+check('答过的不再答', !r.ok && r.error.includes('已经答过了') && read(ASKS).asks[0].answer === '一个', r)
+withTheme(); { const sig = theme().asks[1].sig, d = read(ASKS); d.asks[1].options = ['留', '不留', '留一年']; write(ASKS, d)
+  r = act('答', { module: 'g1', ask: 'ask-2', text: '留', sig }) }
+check('待定在页面开着时改过：不记', !r.ok && r.error.includes('刷新') && !read(ASKS).asks[1].answer, r)
+withTheme(); write('现场.json', { now: [{ role: '业务', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }], waiting: [] })
+r = act('答', { module: 'g1', ask: 'ask-1', text: '一个' })
+check('业务正在改这个主题的文件夹：先答不了，页面数据上带着是谁在改', !r.ok && r.error.includes('业务') && theme().locked?.role === '业务' && !read(ASKS).asks[0].answer, r)
+withTheme()
+r = act('答', { module: 'g9', ask: 'q-1', text: '好' })
+check('旧写法的主题：页面上不答它的待定', !r.ok && r.error.includes('还是旧写法') && !read('上下文/后台/业务/模块业务/g9.json').asks[0].answer, r)
+{ const pg = pageData(P, '业务').PROGRESS.c1['业务'], um = pageData(P, '建模').BY_CX['后台'].UNMODELED
+  check('新写法的主题没有概念文件：它的概念照成员算（根成员和它装着的），模型里没有的照样列出来', um.some((x) => x.topic === 'g1' && x.concept === '卡') && !um.some((x) => x.concept === '账户'), { pg, um }) }
+// 屏的 step、模型的 trace 指着新写法主题里的号：工作台照主题的七个文件推出念给人听的几栏
+withTheme()
+write(TH + '目的.json', { goals: [{ id: 'g-1', desc: '替客户把账户开好。', addressed: 'flow', expl: '先填表，再存。', 'sub-goals': [
+  { id: 'g-1.1', desc: '客户的资料要记进账户。', addressed: 'feature', expl: '一件事。', 'sub-goals': [] }, { id: 'g-1.2', desc: '开好的账户能存钱。', addressed: 'feature', expl: '一件事。', 'sub-goals': [] }] }] })
+write(TH + '流程.json', { flows: [{ id: 'fl-1', name: '从填表到开好户', steps: [{ goal: 'g-1.1', who: '管理员', use: 'c-1' }, { goal: 'g-1.2', who: '管理员', use: 'c-3' }] }], tours: [] })
+write(TH + '应用层.json', { commands: [{ id: 'c-1', name: '照资料开账户' }, { id: 'c-2', name: '改手机号' }, { id: 'c-3', name: '存第一笔钱' }], queries: [{ id: 'q-1', name: '查看一个账户' }] })
+{ const a = screen('N-1', 'a'), b = screen('N-1', 'b'), sigA = a.sig
+  check('屏的 step 写目的号：推出它是主题流程的第几步、那一句目的；需求上带主题的名字', a.stepKind === '步' && a.stepFlow === '从填表到开好户' && a.stepNo === 1 && a.stepTitle === '客户的资料要记进账户。' && reqOf('N-1').topicTitle?.[0] === '开户', a)
+  check('屏的 step 写命令的号：推出命令的名字，不带流程和步号', b.stepKind === '命令' && b.stepTitle === '改手机号' && b.stepFlow === undefined && b.stepNo === undefined, b)
+  { const d = read(TH + '目的.json'); d.goals[0]['sub-goals'][0].desc = '客户的资料要一样不少记进账户。'; write(TH + '目的.json', d) }
+  check('主题里那一句目的改了：屏的记号不变（推出来的几栏不算进记号）', screen('N-1', 'a').sig === sigA && screen('N-1', 'a').stepTitle === '客户的资料要一样不少记进账户。')
+  { const d = read(UI + 'N-1.json'); d.views[0].screens[0].step = 'g-9'; write(UI + 'N-1.json', d) }
+  check('step 指不到的：不给这几栏', screen('N-1', 'a').stepKind === undefined && screen('N-1', 'a').stepTitle === undefined)
+  const fs2 = pageData(P, '建模').BY_CX['后台'].FLOW_STEPS
+  check('建模页拿到的是主题里的目的：键是主题号，流程里的步带流程的名字和第几步', fs2.g1?.title === '开户' && fs2.g1.goals['g-1.2'].flow === '从填表到开好户' && fs2.g1.goals['g-1.2'].no === 2 && fs2.g1.goals['g-1'].text === '替客户把账户开好。' && fs2.g1.goals['g-1'].flow === undefined && !('c-1' in fs2.g1.goals), fs2) }
+fs.rmSync(path.join(P, '上下文/后台/业务/模块业务'), { recursive: true, force: true })
 
 // —— 留言 ——
 reset()

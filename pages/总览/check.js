@@ -14,7 +14,7 @@ const click = (target) => els.main.handlers.click({ target });
 const before = (a, b) => main().indexOf(a) >= 0 && main().indexOf(a) < main().indexOf(b);
 const cases = [
   ['「等你答」里问题留在各页的：业务、界面各一行（单开链接是占位）', () => main().includes('<a class="onpage" href="#"><span class="pg">业务</span><span class="n">3</span><span class="t">条待答</span><span class="go">去答 ›</span></a><a class="onpage" href="#"><span class="pg">界面</span><span class="n">2</span><span class="t">条待答</span><span class="go">去答 ›</span></a>')],
-  ['首页两张「现在」卡', () => count(/class="now"/g) === 2 && main().includes('照流程「服务发生与申报」拆解调动') && main().includes('40 分钟') && main().includes('<b>N-02.2</b> 看她名下各笔基金还剩多少') && main().includes('第一期 11/24 还差 15 天')
+  ['首页两张「现在」卡', () => count(/class="now"/g) === 2 && main().includes('照主题「服务发生与申报」的流程拆解调动') && main().includes('40 分钟') && main().includes('<b>N-02.2</b> 看她名下各笔基金还剩多少') && main().includes('第一期 11/24 还差 15 天')
     && main().includes('写聊天 app 的概念「聊天」') && main().includes('25 分钟') && main().includes('<b>N-07.2</b> 听到协议已签，开聊天') && main().includes('第二期 12/5 还差 26 天') && main().includes('class="stg doing">业务 ● 在做</span>') && main().includes('class="stg">建模 ○</span>') && main().includes('业务/概念/聊天.json')
     && count(/class="ask" /g) === 3 && main().includes('class="act lean-on"') && main().includes('← 交回')],
   ['「现在」按 since 先后排', () => { if (!before('拆解调动', '写聊天 app 的概念')) return false; T.SCENE.now.reverse(); render(); const ok = before('拆解调动', '写聊天 app 的概念') && T.SCENE.now[0].role === '业务'; T.SCENE.now.reverse(); render(); return ok }],

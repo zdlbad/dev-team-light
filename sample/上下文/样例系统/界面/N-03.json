@@ -1,6 +1,7 @@
 {
   "req": "N-03",
   "title": "录一笔服务记录，扣她的基金",
+  "topic": "g5",
   "views": [
     {
       "who": "照护伙伴",
@@ -10,6 +11,7 @@
           "title": "录一笔服务",
           "file": "log.html",
           "decidedAt": null,
+          "step": "g-1.1.1",
           "shows": [
             "老人",
             "日期",

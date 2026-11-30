@@ -12,26 +12,29 @@ const edit = (rel, fn) => { const d = read(rel); fn(d); write(rel, d) }
 const run = (...args) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'check.js'), P, ...args], { encoding: 'utf8' }); return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') } }
 
 const A = '上下文/后台/', B = '上下文/手机/'
+// 新写法的主题：一个文件夹七个文件。干净的小项目里放在后台的 g1 下面，内容抄 sample 里的样板主题；手机那个上下文的 m1 也抄一份，给界面、模型指到别的主题、别的上下文时用
+const T1 = A + '业务/模块业务/g1/', T2 = B + '业务/模块业务/m1/', THEME_SRC = path.join(__dirname, '..', 'sample', '上下文', '样例系统', '业务', '模块业务', 'g2')
+const THEME_FILES = ['主题.json', '目的.json', '流程.json', '应用层.json', '成员.json', 'mapping.json', '待定.json']
 function clean() {
   fs.rmSync(P, { recursive: true, force: true })
   write('项目.json', { name: '检查用', contexts: [{ id: 'c1', name: '后台' }, { id: 'c2', name: '手机' }], kernel: { concepts: [] } })
   write('现场.json', { now: [], waiting: [] })
-  write(A + '业务/流程/01-开户.json', { file: '01-开户', title: '开户', steps: [{ id: 1, title: '填表', rules: [{ id: 'r-1', text: 'x', status: '定了' }], asks: [{ id: 'a-1', q: 'x' }] }, { id: 2, title: '存' }] })
-  write(B + '业务/流程/02-登录.json', { file: '02-登录', title: '登录', steps: [{ id: 1, title: '填号' }] })
-  write(A + '界面/N-1.json', { req: 'N-1', title: '开账户', flow: '01-开户', views: [{ who: '管理员', screens: [
-    { id: 'a', title: '填表', file: 'a.html', step: 1, shows: [], does: [{ act: '保存', to: 'b' }], asks: [{ id: 'a-1', q: '放几栏？' }] },
-    { id: 'b', title: '存好了', step: 2, shows: [], does: [{ act: '完', to: '完' }] }] }] })
+  // 界面：N-1 对着后台的主题 g1，一屏对着主题流程里的一步（写目的号），一屏对着不在流程里的一条命令；N-2 的 topic 写成数组，step 带主题号
+  write(A + '界面/N-1.json', { req: 'N-1', title: '开账户', topic: 'g1', views: [{ who: '管理员', screens: [
+    { id: 'a', title: '填表', file: 'a.html', step: 'g-1.1', shows: [], does: [{ act: '保存', to: 'b' }], asks: [{ id: 'a-1', q: '放几栏？' }] },
+    { id: 'b', title: '存好了', step: 'c-2', shows: [], does: [{ act: '完', to: '完' }] }] }] })
   write(A + '界面/N-1/a.html', '<input data-ask="a-1">')
   write(A + '界面/N-1/b.html', '<p>好了</p>')
-  write(B + '界面/N-2.json', { req: 'N-2', title: '登录', flow: ['02-登录'], views: [{ who: '老人', screens: [{ id: 'x', title: '填号', step: '02-登录/1', shows: [], does: [] }] }] })
+  write(B + '界面/N-2.json', { req: 'N-2', title: '登录', topic: ['m1'], views: [{ who: '老人', screens: [{ id: 'x', title: '填号', step: 'm1/q-2', shows: [], does: [] }] }] })
   write(B + '界面/N-2/x.html', '<p>填号</p>')
   write(A + '模型/全图.json', { edges: [{ from: 'acct', to: 'acct', label: 'x' }] })
-  write(A + '模型/g1/聚合/账户.json', { id: 'acct', title: '账户', members: [{ id: 'root', name: '账户', kind: '根', behaviors: [{ name: '换手机号' }] }, { id: 'code', name: '验证码', kind: '值对象' }], links: [{ from: 'root', to: 'code', label: 'x' }] })
+  write(A + '模型/g1/聚合/账户.json', { id: 'acct', title: '账户', members: [{ id: 'root', name: '账户', kind: '根', sources: { origins: [], facts: [{ event: '开了户', fact: '账号', fields: [], trace: { topic: 'g1', goal: 'g-1.1' } }] }, behaviors: [{ name: '换手机号', trace: { topic: 'g1', goal: 'g-3.2' } }] }, { id: 'code', name: '验证码', kind: '值对象' }], links: [{ from: 'root', to: 'code', label: 'x' }] })
   write(A + '模型/g1/调动/清单.json', { topic: 'g1', items: [
     { id: 'open', kind: '命令', name: '开账户', call: { aggregate: '账户', behavior: '新建' } },
     { id: 'change', kind: '命令', name: '改手机号', call: { aggregate: 'acct', behavior: '换手机号' } },
     { id: 'all', kind: '查询', name: '所有账户', call: { aggregate: '账户', read: true } }] })
-  write(A + '模型/g1/调动/01-开户.json', { file: '01-开户', rows: [{ ref: 'open', trace: { flow: '01-开户', step: '1' } }, { ref: 'all', trace: { flow: '手机 02-登录', step: 1 } }] })
+  // 流程索引：一条主题流程一份；行上的 trace 指着主题里的一句目的，别的上下文的再写 context
+  write(A + '模型/g1/调动/g1-fl-1.json', { file: 'g1-fl-1', rows: [{ ref: 'open', trace: { topic: 'g1', goal: 'g-1.1' } }, { ref: 'all', trace: { context: '手机', topic: 'm1', goal: 'g-1.2' } }] })
   write(A + '代码/结构.json', { base: '../packages', files: [
     { path: 'backend/src/account.ts', kind: '聚合根', model: { aggregate: 'acct', member: 'root', behaviors: ['换手机号'] } },
     { path: 'backend/src/change.ts', kind: '命令', model: { item: 'change' } },
@@ -40,27 +43,12 @@ function clean() {
   for (const f of ['backend/src/account.ts', 'backend/src/change.ts', 'web/src/Open.tsx']) write(A + '代码/伪代码/' + f + '.json', { file: f, blocks: [] })
   // 业务：两个主题，g2 分了两个子主题
   write(A + '业务/全局图.json', { background: '银行替人存钱，存了多少、取了多少都要记得清', topics: [{ id: 'g1', title: '开户', x: 0, y: 0, does: [], concepts: [] }, { id: 'g2', title: '记账', x: 1, y: 0, does: [], concepts: [] }], edges: [] })
-  write(A + '业务/概念/g1.json', { topic: 'g1', title: '开户', concepts: [{ id: 'acct', title: '账户', fields: ['户名', { title: '开户日期', note: '柜员照开户表开立账户的那一天' }, { title: '客户', note: '这个账户是谁的', ref: '客户档案', topic: '客户' }] }], external: [], edges: [] })
   write(A + '业务/概念/g2.json', { topic: 'g2', title: '记账', subs: [{ id: 'g2-1', title: '入账', x: 0, y: 0 }, { id: 'g2-2', title: '对账', x: 1, y: 0 }], edges: [{ from: 'g2-1', to: 'g2-2', label: 'x' }] })
   write(A + '业务/概念/g2/g2-1.json', { topic: 'g2', sub: 'g2-1', title: '入账', concepts: [], external: [], edges: [] })
   write(A + '业务/概念/g2/g2-2.json', { topic: 'g2', sub: 'g2-2', title: '对账', concepts: [], external: [], edges: [] })
-  // 模块业务：g1 一份；两份流程接上：开户的出口接存钱的入口
-  write(A + '业务/模块业务/g1.json', { topic: 'g1', title: '开户',
-    core: [{ title: '账户', why: '开户最后留下的是账户', sources: [{ steps: [{ data: '客户交来开户表', event: true, op: '创建', by: '柜员照开户表开立账户', fn: 'f-1' }] }], targets: [] }],
-    goals: [{ id: 'g-1', aim: '每位客户的钱都记在他自己的账户上', plan: '客户来存钱以前，先要有一个记在他名下的账户', source: '人 2026-01-05 说：钱要记到人头上', parts: [
-      { id: 'g-1.1', aim: '客户来存钱的时候，已经有一个记在他名下的账户', way: '柜员照开户表给客户开立一个账户', land: '账户-户名、开户日期', source: '人 2026-01-05 说：来了就能存' }] }],
-    intro: { context: '银行替人存钱', duty: '管开户，不管存取', concepts: [{ title: '账户', note: '一人存钱的那一份' }], users: [{ who: '柜员', aim: '开户', steps: ['照开户表开立账户'] }], usual: ['柜员照开户表开立账户'] },
-    groups: [{ title: '账户', functions: [
-    { id: 'f-1', title: '开立账户', intent: '给新客户开一个账户', subject: { title: '这位客户的账户', op: '创建', to: '账户开着，可以存钱', edits: ['户名：照开户表记下'] }, in: [{ title: '开户表', note: '客户填好交来的那一张' }], out: [], uses: [{ flow: '01-开户', step: 1 }] }] },
-    { title: '查询', functions: [
-    { id: 'f-3', title: '查看一个账户', who: '柜员', intent: '柜员办存取之前，先确认这个账户是谁的、还开不开着', subject: { title: '这位客户的账户', op: '查看' }, in: [{ title: '账号', note: '客户报的那一个' }], calls: [], returns: '户名、开户日期、账户开着还是销了' }] }],
-    chains: [{ id: 'c-1', title: '开了以后', after: { title: '账户', to: '开着' }, then: [{ kind: '新记录', title: '卡' }] }],
-    workflows: [{ id: 'w-1', title: '账户', states: [{ id: 's-1', title: '开着' }, { id: 's-2', title: '销了' }], moves: [{ from: 's-1', to: 's-2', label: '销户' }] }],
-    asks: [{ id: 'q-1', q: '一人能开几个？', lean: '一个', options: ['一个', '不限'] }] })
-  edit(A + '业务/流程/01-开户.json', (d) => { d.topic = 'g1'; d.exits = [{ text: '开好了去存钱', step: 2, flow: 'g1-02-存钱' }] })
-  write(A + '业务/流程/g1-02-存钱.json', { file: 'g1-02-存钱', title: '存钱', topic: 'g1', entries: [{ text: '开好了户', step: 1, flow: '01-开户' }], steps: [{ id: 1, title: '存' }, { id: '1a', title: '存不进', alt: '存得进吗', case: '存不进' }] })
+  // 模块业务：后台的 g1、手机的 m1 都是新写法的主题，一个文件夹七个文件，抄 sample 里样板主题的那七个
+  for (const x of THEME_FILES) for (const t of [T1, T2]) write(t + x, fs.readFileSync(path.join(THEME_SRC, x), 'utf8'))
   write(B + '业务/全局图.json', { background: '用的人要先登录才能聊天', topics: [{ id: 'm1', title: '登录' }], edges: [] })
-  edit(B + '业务/流程/02-登录.json', (d) => { d.topic = 'm1' })
   write(B + '代码/结构.json', { files: [{ path: 'src/Login.tsx', kind: '页面', screen: 'N-2/x' }, { path: 'src/push.ts', kind: '事件处理器', model: { context: '后台', item: 'open' } }] })
   for (const f of ['src/Login.tsx', 'src/push.ts']) write(B + '代码/伪代码/' + f + '.json', { file: f, blocks: [] })
   write('原料/坏的.json', '{ 这不是 JSON')   // 原料不看
@@ -78,25 +66,30 @@ function broken(name, breakIt, ...words) {
 
 clean()
 let r = run()
-check('干净的项目：没查出毛病，退出码 0（原料里的不看；别的上下文的流程、连着写的几屏都认）', r.code === 0 && r.out.includes('没查出毛病'), r.out)
+check('干净的项目：没查出毛病，退出码 0（原料里的不看；指到别的上下文的主题、连着写的几屏都认）', r.code === 0 && r.out.includes('没查出毛病'), r.out)
 r = run('不存在')
 check('上下文名写错了就说有哪几个', r.code === 1 && r.out.includes('后台'), r.out)
 r = spawnSync(process.execPath, [path.join(__dirname, 'check.js'), path.join(P, '上下文')], { encoding: 'utf8' })
 check('给的不是工作区就说用法', r.status === 1 && (r.stderr ?? '').includes('用法'))
 
 broken('JSON 读不出', () => write(A + '界面/N-1.json', '{ "req": '), 'JSON 读不出', 'N-1.json')
-broken('流程里规则号重复', () => edit(A + '业务/流程/01-开户.json', (d) => d.steps[1].rules = [{ id: 'r-1', text: 'y' }]), '规则号重复：r-1')
 broken('屏的小样文件不在', () => fs.rmSync(path.join(P, A, '界面/N-1/b.html')), '屏 b 的小样文件不在')
 broken('does 的 to 指不到屏', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].does[0].to = 'zz'), '指到的屏 zz')
-broken('flow 那份流程不在', () => edit(A + '界面/N-1.json', (d) => d.flow = '09-没有'), '「09-没有」')
-broken('step 那一步不在', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[1].step = 7), '没有第 7 步')
-broken('一段流程时 step 带了流程名', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].step = '01-开户/1'), '只写步号')
-broken('几段流程时 step 没带流程名', () => edit(B + '界面/N-2.json', (d) => d.views[0].screens[0].step = 1), '流程名/步号')
+broken('topic 写的主题没有照新结构写的文件夹', () => edit(A + '界面/N-1.json', (d) => d.topic = 'g9'), 'topic 写的主题「g9」在 业务/模块业务/ 下没有照新结构写的文件夹')
+broken('step 写的目的不是主题流程里的一步', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].step = 'g-3.2'), '屏 a 对着的 g-3.2：主题 g1 的流程里没有对着这一句目的的一步')
+broken('step 写的命令这个主题里没有', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[1].step = 'c-99'), '屏 b 对着的「c-99」：主题 g1 里没有这个号的命令或者查询')
+broken('一个主题时 step 带了主题号', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].step = 'g1/g-1.1'), '只写号，不带主题号')
+broken('几个主题时 step 没带主题号', () => edit(B + '界面/N-2.json', (d) => d.views[0].screens[0].step = 'q-2'), '要写成「主题号/号」')
+broken('屏写了 step，这一份没写 topic', () => edit(A + '界面/N-1.json', (d) => { delete d.topic }), '屏 a 写了 step，这一份却没写 topic')
 broken('小样里标的问题不在 asks 里', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].asks = []), 'data-ask="a-1"')
 broken('清单项调的聚合不在', () => edit(A + '模型/g1/调动/清单.json', (d) => d.items[0].call.aggregate = '基金'), '聚合「基金」')
 broken('清单项调的行为不在', () => edit(A + '模型/g1/调动/清单.json', (d) => d.items[1].call.behavior = '销号'), '行为「销号」')
-broken('流程索引引的清单项不在', () => edit(A + '模型/g1/调动/01-开户.json', (d) => d.rows[0].ref = 'nope'), '清单项「nope」')
-broken('流程索引对着的步不在', () => edit(A + '模型/g1/调动/01-开户.json', (d) => d.rows[1].trace.step = 9), '「手机 02-登录」里没有第 9 步')
+broken('流程索引引的清单项不在', () => edit(A + '模型/g1/调动/g1-fl-1.json', (d) => d.rows[0].ref = 'nope'), '清单项「nope」')
+broken('流程索引的 trace 指着的目的不在（别的上下文的主题）', () => edit(A + '模型/g1/调动/g1-fl-1.json', (d) => d.rows[1].trace.goal = 'g-9'), '第 2 行的 trace：主题 m1 的目的的树上没有「g-9」')
+broken('流程索引的 trace 指着的主题没有照新结构写的文件夹', () => edit(A + '模型/g1/调动/g1-fl-1.json', (d) => d.rows[0].trace.topic = 'g8'), '第 1 行的 trace 指的主题「g8」')
+broken('流程索引的 trace 写的上下文不在', () => edit(A + '模型/g1/调动/g1-fl-1.json', (d) => d.rows[1].trace.context = '网页'), 'context「网页」不是项目里的上下文')
+broken('聚合上行为的 trace 指着的目的不在', () => edit(A + '模型/g1/聚合/账户.json', (d) => d.members[0].behaviors[0].trace.goal = 'g-7'), '成员「账户」的行为「换手机号」的 trace：主题 g1 的目的的树上没有「g-7」')
+broken('聚合上来源的 trace 指着的目的不在', () => edit(A + '模型/g1/聚合/账户.json', (d) => d.members[0].sources.facts[0].trace.goal = 'g-8'), '来源里「开了户」那一条的 trace：主题 g1 的目的的树上没有「g-8」')
 broken('全图的线连着的不是聚合', () => edit(A + '模型/全图.json', (d) => d.edges[0].to = 'ghost'), '「ghost」不是这个上下文的聚合')
 broken('聚合里 links 的一头不是成员', () => edit(A + '模型/g1/聚合/账户.json', (d) => d.links[0].to = 'gone'), 'gone 不是这个聚合的成员')
 broken('结构指回的成员不在', () => edit(A + '代码/结构.json', (d) => d.files[0].model.member = 'entity'), '没有成员「entity」')
@@ -116,556 +109,267 @@ broken('子主题没有自己的概念文件', () => fs.rmSync(path.join(P, A, '
 broken('子主题之间的线一头不是子主题', () => edit(G2, (d) => d.edges.push({ from: 'g2-1', to: 'g9', label: 'x' })), 'g9 不是这个主题的子主题')
 broken('子文件夹里有图上没有的文件', () => write(A + '业务/概念/g2/g2-3.json', { topic: 'g2', sub: 'g2-3' }), '子主题图上没有 g2-3', 'g2-3.json')
 broken('子主题文件的 sub 写错了', () => edit(A + '业务/概念/g2/g2-2.json', (d) => { d.sub = 'g2-1' }), 'sub 要写子主题号 g2-2', 'g2-2.json')
-broken('主题没分子主题却有子文件夹', () => write(A + '业务/概念/g1/g1-1.json', { topic: 'g1', sub: 'g1-1' }), '概念/g1/ 下有子主题的文件', 'g1.json')
+broken('主题没分子主题却有子文件夹', () => { write(A + '业务/概念/g1.json', { topic: 'g1', title: '开户', concepts: [], external: [], edges: [] }); write(A + '业务/概念/g1/g1-1.json', { topic: 'g1', sub: 'g1-1' }) }, '概念/g1/ 下有子主题的文件', 'g1.json')
 
-const M1 = A + '业务/模块业务/g1.json', fn1 = (d) => d.groups[0].functions[0]
-// 旧的 purposes 写法：没写 goals 的主题，原来对业务目的的检查都照旧，另外只多一条提醒「业务目的改成写目的的树（goals）了」
-const PUR = () => [{ text: '每位客户的钱都记在他自己的账户上', from: '银行替人存钱', source: '人 2026-01-05 说：钱要记到人头上', needs: [{ aim: '客户来存钱的时候，已经有一个记在他名下的账户', text: '开户时照开户表给客户开立一个账户', source: '人 2026-01-05 说：来了就能存', cores: ['账户'], fns: ['f-1', 'f-3'], chains: ['c-1'] }] }]
-function cleanP() { clean(); edit(M1, (d) => { delete d.goals; d.purposes = PUR() }) }
-function brokenP(name, breakIt, ...words) {
-  cleanP(); breakIt()
-  const r = run()
-  check(name, r.code === 1 && words.every((w) => r.out.includes(w)), r.out)
-}
-// 旧的 purposes 写法上没有别的毛病：只有「业务目的改成写目的的树」那一条提醒
-const onlyMove = (r) => r.code === 0 && r.out.includes('这个主题的业务目的还写在 purposes 里：业务目的改成写目的的树（goals）了') && r.out.includes('0 处错，1 处提醒')
-cleanP()
-r = run()
-check('写了 purposes、没写 goals 的主题：原来的检查照旧，另提醒一条业务目的改成写目的的树（goals）了', onlyMove(r), r.out)
-broken('功能号重复', () => edit(M1, (d) => d.groups.push({ title: '卡', functions: [{ ...fn1(d), title: '又一项' }] })), '功能号重复：f-1', 'g1.json')
-broken('核心数据指着没有的功能', () => edit(M1, (d) => { d.core = [{ title: '账户', why: '为什么', sources: [{ steps: [{ data: '申请', by: '照申请开立', fn: 'f-99' }] }], targets: [] }] }), '指着的功能 f-99 在这个主题里没有')
-broken('核心数据的起点指着没有的功能', () => edit(M1, (d) => { d.core[0].sources = [{ heads: [{ steps: [{ data: '客户来电', event: true, by: '柜员记下', fn: 'f-98' }] }, { steps: [{ data: '客户上门', event: true, by: '柜员记下', fn: 'f-1' }] }], steps: [{ data: '开户表', by: '照开户表开立账户', fn: 'f-1' }] }] }), '指着的功能 f-98 在这个主题里没有')
-broken('核心数据的去处写的主题对不上全局图', () => edit(M1, (d) => { d.core[0].targets.push({ by: '柜员记进总账', data: '总账', topic: '没有的主题' }) }), '来路或去处写的主题「没有的主题」不是全局图上的主题名')
-broken('看板线上的 op 不是那三个词', () => edit(M1, (d) => { d.core[0].sources[0].steps[0].op = '新增' }), 'op 写的是「新增」：只能写创建、更新、删除')
-broken('功能业务数据的 op 不是那三个词', () => edit(M1, (d) => { fn1(d).subject.op = '修改' }), '业务数据 op 写的是「修改」')
-broken('功能没写业务数据', () => edit(M1, (d) => { delete fn1(d).subject }), '功能 f-1（开立账户）没写业务数据')
-broken('功能没写操作意图', () => edit(M1, (d) => { fn1(d).intent = '' }), '没写操作意图')
-brokenP('更细的目的落到的不是这个主题的核心数据', () => edit(M1, (d) => { d.purposes[0].needs[0].cores = ['总账'] }), '落到的「总账」不是这个主题的核心数据')
-brokenP('更细的目的落到的功能没有', () => edit(M1, (d) => { d.purposes[0].needs[0].fns = ['f-77'] }), '落到的功能 f-77 在这个主题里没有')
-cleanP(); edit(M1, (d) => { delete d.purposes })
-r = run()
-check('没拆过的主题（没写顶层 rules）没写业务目的，也没写 goals、jobs：提醒没写目的的树，不再提醒写 purposes', r.code === 0 && r.out.includes('没写目的的树（goals）') && !r.out.includes('没写业务目的（purposes）') && r.out.includes('0 处错，1 处提醒'), r.out)
-cleanP(); edit(M1, (d) => { const p = d.purposes[0]; delete p.from; delete p.source; d.asks = []; p.needs[0].cores = [] })
-r = run()
-check('业务目的没写对着背景哪一句、没出处也没问人、核心数据没有目的落到它上面：只提醒', r.code === 0 && r.out.includes('没写它对着背景里的哪一句') && r.out.includes('没写出处（source），待定里也没有问人') && r.out.includes('核心数据「账户」没有哪一条更细的目的落到它上面'), r.out)
-cleanP(); edit(M1, (d) => { delete d.purposes[0].source; d.asks = [{ id: 'q-9', q: '这条业务目的对不对？' }] })
-r = run()
-check('业务目的没出处、但待定里问着人：不提醒出处', r.code === 0 && !r.out.includes('没写出处（source）'), r.out)
-cleanP(); edit(M1, (d) => { d.purposes[0].needs[0].cores = []; d.asks = [{ id: 'q-9', q: '账户接不上业务目的，它是为了什么？' }] })
-r = run()
-check('核心数据没有目的落到它上面、但待定里问着它：不提醒', r.code === 0 && !r.out.includes('没有哪一条更细的目的落到它上面'), r.out)
+// —— 业务：全局图；旧写法的流程文件 ——
 clean(); edit(A + '业务/全局图.json', (d) => { delete d.background })
 r = run()
 check('全局图没写背景：只提醒', r.code === 0 && r.out.includes('全局图没写背景（background）'), r.out)
-broken('功能指着的流程步没有', () => edit(M1, (d) => { fn1(d).uses = [{ flow: '01-开户', step: 9 }] }), '「01-开户」第 9 步没有')
-broken('功能指着的流程没有', () => edit(M1, (d) => { fn1(d).uses = [{ flow: '99-没有', step: 1 }] }), '「99-没有」在 业务/流程/ 下没有')
-broken('要用到的数据没写名字', () => edit(M1, (d) => { fn1(d).in.push({ note: '没名字' }) }), '功能 f-1（开立账户）要用到的数据有一样没写名字')
-clean(); edit(M1, (d) => { fn1(d).in = ['开户表', { title: '身份证' }] })
+// 业务/流程/ 下还留着旧写法的流程文件：里面写得再乱也不查，只提醒一句
+clean(); write(A + '业务/流程/01-开户.json', { file: '01-开户', title: '开户', topic: 'g9', steps: [{ id: 1, title: '填表', rules: [{ id: 'r-1' }, { id: 'r-1' }] }, { id: 1, title: '存', alt: '存得进吗' }], exits: [{ text: '去存钱', step: 7, flow: '00-没有' }] })
 r = run()
-check('要用到的数据没写解释或例子：只提醒，只写名字的旧写法也认', r.code === 0 && r.out.includes('要用到的「开户表」没写解释或例子') && r.out.includes('要用到的「身份证」没写解释或例子'), r.out)
-clean(); edit(M1, (d) => { d.core.push({ title: '开户表', why: '也要留下', sources: [], targets: [] }); d.core[0].sources = [{ steps: [{ data: '客户上门', event: true, by: '柜员发一张开户表', fn: 'f-1' }, { data: '开户表', by: '照开户表开立账户', fn: 'f-1' }] }] })
+check('旧写法的流程文件：只提醒一句并进主题的七个文件，里面的毛病不再查', r.code === 0 && r.out.includes('旧写法的流程文件，主题改写时把内容并进主题的七个文件') && r.out.includes('业务/流程/01-开户.json') && r.out.includes('0 处错，1 处提醒'), r.out)
+// 界面、模型上还写着指旧流程文件的栏：只提醒改接，不算错
+clean(); edit(A + '界面/N-1.json', (d) => { delete d.topic; d.flow = '01-开户'; d.views[0].screens[0].step = 1; d.views[0].screens[1].step = 2 })
 r = run()
-check('核心数据的来路中途经过另一样核心数据：只提醒', r.code === 0 && r.out.includes('来路中途经过了另一样核心数据「开户表」'), r.out)
-clean(); edit(M1, (d) => { delete d.core[0].sources[0].steps[0].op; delete fn1(d).subject.op })
+check('界面还写着 flow：只提醒改成 topic，它的 step 不查', r.code === 0 && r.out.includes('flow 是旧写法') && r.out.includes('界面/N-1.json') && r.out.includes('0 处错，1 处提醒'), r.out)
+clean(); edit(A + '模型/g1/调动/g1-fl-1.json', (d) => { d.rows[0].trace = { flow: '01-开户', step: '1' } }); edit(A + '模型/g1/聚合/账户.json', (d) => { d.members[0].behaviors[0].trace = { flow: '01-开户', step: '2' } })
 r = run()
-check('线上和功能上没标做了什么：只提醒', r.code === 0 && r.out.includes('有 1 段没标做了什么（op）') && r.out.includes('业务数据没标做了什么（subject.op）'), r.out)
-clean(); edit(M1, (d) => { d.core[0].sources[0].steps[0].op = '更新'; delete fn1(d).subject.edits; d.core[0].sources.push({ change: true, steps: [{ data: '客户改名', event: true, op: '更新', by: '柜员改户名', fn: 'f-1' }] }) })
-r = run()
-check('来路最后一步不是创建、标着 change 的来路、没列动了哪几项：只提醒', r.code === 0 && r.out.includes('最后一步是「更新」') && r.out.includes('标着 change') && r.out.includes('没列出动了业务数据的哪几项'), r.out)
-clean(); edit(M1, (d) => { d.intro.concepts.push({ title: '开户表', note: '客户填的那一张' }, { title: '利率表', note: '照它算利息' }, { title: '户名', note: '账户上写的名字' }); d.uses = [{ title: '利率表' }]; d.core[0].parts = ['户名'] })
-r = run()
-check('核心概念在看板上找不到：只提醒；装着的、用到的资料算找得到', r.code === 0 && r.out.includes('核心概念「开户表」在核心数据的看板上找不到') && !r.out.includes('核心概念「利率表」') && !r.out.includes('核心概念「户名」'), r.out)
-clean(); edit(M1, (d) => { delete d.intro })
-r = run()
-check('没写介绍：只提醒', r.code === 0 && r.out.includes('没写介绍（intro）'), r.out)
-clean(); edit(M1, (d) => { delete d.intro.usual; d.intro.concepts = []; d.intro.users.push({ who: '主管', aim: '批' }) })
-r = run()
-check('介绍缺了哪几样、使用角色没写步骤：只提醒', r.code === 0 && r.out.includes('介绍缺了：核心概念（concepts）、一般怎么用（usual）') && r.out.includes('介绍里的「主管」没写按先后做哪几件事'), r.out)
-broken('响应号重复', () => edit(M1, (d) => d.chains.push({ ...d.chains[0] })), '响应号重复：c-1')
-broken('状态转换流程的线一头不是状态', () => edit(M1, (d) => d.workflows[0].moves.push({ from: 's-2', to: 's-9', label: 'x' })), 's-9 不是它的状态')
-brokenP('更细的目的落到的响应没有', () => edit(M1, (d) => { d.purposes[0].needs[0].chains = ['c-9'] }), '落到的响应 c-9 在这个主题里没有')
-brokenP('更细的目的落到的数据找不到', () => edit(M1, (d) => { d.purposes[0].needs[0].data = ['总账'] }), '落到的数据「总账」在概念图、核心概念和看板上都找不到')
-brokenP('更细的目的和做法都没写', () => edit(M1, (d) => { const n = d.purposes[0].needs[0]; delete n.aim; delete n.text }), '既没写更细的目的（aim）也没写做法（text）')
-broken('主要流程速览用到的功能没有', () => edit(M1, (d) => { d.tours = [{ title: '开一个户', note: '最常走的', steps: [{ by: '柜员', text: '照开户表开立账户', concepts: ['账户'], fns: ['f-1'] }, { by: '柜员', text: '发卡', fns: ['f-8'] }] }] }), '主要流程速览「开一个户」里用到的功能 f-8 在这个主题里没有')
-broken('分段里的状态不是它的状态、分进两段、漏了一个', () => edit(M1, (d) => { d.workflows[0].states.push({ id: 's-3', title: '冻着' }); d.workflows[0].stages = [{ title: '前', states: ['s-1', 's-2'] }, { title: '后', states: ['s-2', 's-7'] }] }), '分段（stages）里的 s-7 不是它的状态', '状态 s-2 分进了不止一段', '状态 s-3 没有分进哪一段')
-broken('概念的 fields 不是一列栏名', () => edit(A + '业务/概念/g1.json', (d) => { d.concepts[0].fields = '户名、开户日期' }), '概念「账户」的 fields 要写成一列栏')
-clean(); edit(M1, (d) => { d.tours = [{ title: '开一个户', note: '最常走的', steps: [{ by: '柜员', text: '照开户表开立账户', concepts: ['账户'], fns: ['f-1'] }, { by: '发卡中心', text: '照账户制卡' }] }]; d.workflows[0].stages = [{ title: '前', states: ['s-1'] }, { title: '后', states: ['s-2'] }] })
-r = run()
-check('写了主要流程速览、分了段的状态图：查不出毛病', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-cleanP(); edit(M1, (d) => { delete d.purposes[0].needs[0].aim; d.purposes[0].needs[0].chains = []; d.groups[0].functions.push({ id: 'f-2', title: '销户', intent: '客户不再用这个账户的时候把它关掉', subject: { title: '这位客户的账户', op: '更新', to: '账户销了', edits: ['状态：开着 → 销了'] }, in: [], out: [] }) })
-r = run()
-check('没写更细的目的、功能和响应没挂上：只提醒', r.code === 0 && r.out.includes('没写更细的目的（aim）') && r.out.includes('有 1 项功能没有挂到哪一条更细的目的上：f-2') && r.out.includes('有 1 条响应没有挂到哪一条更细的目的上：c-1'), r.out)
-clean(); edit(A + '业务/概念/g1.json', (d) => { d.concepts.push({ id: 'name', title: '户名' }, { id: 'card', title: '卡' }, { id: 'rate', title: '利率表' }); d.edges = [{ id: 'e1', from: 'acct', to: 'card', label: '装着', tree: true }] }); edit(M1, (d) => { d.core[0].parts = ['户名'] })
-r = run()
-check('parts 和上下层的线对不上、概念图上的概念业务里没出现：只提醒', r.code === 0 && r.out.includes('parts 里写着「户名」，概念图上没有用上下层的线') && r.out.includes('概念图上「卡」用上下层的线连在核心数据「账户」下面，它的 parts 里没写') && r.out.includes('概念图上的「卡、利率表」在这份业务里没有出现'), r.out)
-clean(); edit(M1, (d) => { d.workflows[0].title = '账户的一生'; d.uses = [{ title: '利率表' }]; d.core[0].targets.push({ op: '创建', by: '柜员照账户请记账那边开一本分户账', data: '分户账', topic: '记账' }) })
-r = run()
-check('状态转换流程的名字对不上概念、用到的资料没写说明、交给别的主题的数据没写功能号：只提醒', r.code === 0 && r.out.includes('状态转换流程 w-1（账户的一生）的名字对不上任何一个概念') && r.out.includes('用到的资料「利率表」没写说明（note）') && r.out.includes('去到主题「记账」的「分户账」没写功能号（fn）'), r.out)
-clean(); edit(A + '业务/概念/g1.json', (d) => { d.concepts.push({ id: 'form', title: '开户表' }) }); edit(M1, (d) => { d.intro.concepts.push({ title: '开户表', note: '客户填的那一张' }); d.core[0].sources[0].steps[0].data = '开户表'; delete d.core[0].sources[0].steps[0].event; fn1(d).subject.title = '照这张开户表开出来的账户'; fn1(d).source = '代码 src/account/open.ts' }); write(A + '业务/模块业务/g2.json', { topic: 'g2', title: '记账', groups: [{ title: '分户账', functions: [{ id: 'f-1', title: '开分户账', intent: '给新账户开一本分户账', subject: { title: '分户账', op: '创建', to: '分户账开好', edits: ['余额：记下 0'] }, in: [], out: [], source: '代码 src/account/open.ts' }] }] })
-r = run()
-check('业务数据名字里不止一个概念名、出处和别的主题的功能是同一个代码文件：只提醒', r.code === 0 && r.out.includes('认得出不止一个概念名：账户、开户表') || r.out.includes('认得出不止一个概念名：开户表、账户'), r.out)
-check('出处和别的主题的功能是同一个代码文件：提醒里写着文件和主题', r.out.includes('的出处 src/account/open.ts 也是别的主题（g2）里功能的出处'), r.out)
-clean(); edit(M1, (d) => { fn1(d).subject.title = '已发邮件（消息通知）'; d.intro.concepts.push({ title: '已发邮件', note: '发出去的一封' }, { title: '消息通知', note: '别的主题' }); d.uses = [{ title: '已发邮件', note: '发出去的一封' }, { title: '消息通知', note: '别的主题' }] })
-r = run()
-check('业务数据名字后面括号里的主题名不算概念名', r.code === 0 && !r.out.includes('认得出不止一个概念名'), r.out)
-broken('概念的栏是对象却没写 title', () => edit(A + '业务/概念/g1.json', (d) => { d.concepts[0].fields = ['户名', { note: '开户的那一天' }] }), '概念「账户」的 fields 要写成一列栏')
-clean(); edit(A + '业务/概念/g1.json', (d) => { d.concepts[0].fields.push('状态（开着、销了）') }); edit(M1, (d) => { fn1(d).subject.edits = ['账户 › 户名：照开户表记下', '账户 › 开户日期：记下当天', '账户 › 余额、利率：记下 0', '卡 › 卡号：照号段发一个'] })
-r = run()
-check('栏名带括号、edits 里的栏名在概念的栏里找不到：只提醒', r.code === 0 && r.out.includes('概念「账户」的栏名带括号：状态（开着、销了）') && r.out.includes('的 edits 里「账户 › 余额、利率」的栏名在那个概念的栏（fields）里找不到'), r.out)
-check('edits 里对得上的栏、这个主题的概念图上没有的概念：不提醒', !r.out.includes('账户 › 户名') && !r.out.includes('账户 › 开户日期') && !r.out.includes('卡 › 卡号'), r.out)
-cleanP(); edit(M1, (d) => { delete d.purposes[0].needs[0].source; d.asks = [] })
-r = run()
-check('更细的目的没出处也没问人：只提醒', r.code === 0 && r.out.includes('有 1 条更细的目的没写出处（source），待定里也没有问人'), r.out)
-cleanP(); edit(M1, (d) => { delete d.purposes[0].needs[0].source })
-r = run()
-check('更细的目的没出处、但待定里问着人：不提醒', r.code === 0 && !r.out.includes('条更细的目的没写出处'), r.out)
-clean(); edit(A + '业务/概念/g1.json', (d) => { d.concepts.push({ id: 'slip', title: '回单' }) }); edit(M1, (d) => { d.concepts = [{ title: '回单', actions: [] }] })
-r = run()
-check('只列在模块文件 concepts 里的概念，算在这份业务里出现了', r.code === 0 && !r.out.includes('在这份业务里没有出现'), r.out)
-broken('模块业务的待定号重复', () => edit(M1, (d) => d.asks.push({ id: 'q-1', q: '又一个？' })), '问题号重复：q-1', 'g1.json')
-broken('模块业务的主题号写错', () => edit(M1, (d) => { d.topic = 'g2' }), 'topic 要写主题号 g1')
-broken('模块业务的文件不是全局图上的主题', () => write(A + '业务/模块业务/g7.json', { topic: 'g7', groups: [] }), 'g7 不是全局图上的主题')
-broken('流程的主题不在全局图上', () => edit(A + '业务/流程/01-开户.json', (d) => { d.topic = 'g9' }), 'topic 写的 g9 不是全局图上的主题')
-broken('出口接的步没有', () => edit(A + '业务/流程/01-开户.json', (d) => { d.exits[0].step = 7 }), '出口「开好了去存钱」接的第 7 步这一份里没有')
-broken('出口那一头没写回来', () => edit(A + '业务/流程/g1-02-存钱.json', (d) => { d.entries = [] }), '出口接着「g1-02-存钱」，那一份的 entries 里没写回到「01-开户」')
-broken('入口写的流程没有', () => edit(A + '业务/流程/g1-02-存钱.json', (d) => { d.entries[0].flow = '00-没有' }), '入口「开好了户」写的流程「00-没有」')
-broken('alt 的步没写 case', () => edit(A + '业务/流程/g1-02-存钱.json', (d) => { delete d.steps[1].case }), '第 1a 步写了 alt，没写 case')
-clean(); edit(A + '业务/流程/01-开户.json', (d) => { delete d.topic })
-r = run()
-check('流程没写 topic：只提醒', r.code === 0 && r.out.includes('提醒') && r.out.includes('没写 topic'), r.out)
-clean(); edit(A + '业务/概念/g1.json', (d) => { d.concepts = [{ id: 'a', title: '账户' }, { id: 'b', title: '卡' }]; d.edges = [{ id: '1', from: 'a', to: 'b', label: '开了发卡' }, { id: '2', from: 'b', to: 'a', label: '卡挂在账户下' }] })
-r = run()
-check('同样两样数据之间两条线：提醒并成一条', r.code === 0 && r.out.includes('a ↔ b 之间有 2 条线'), r.out)
+check('模型的 trace 还写着 flow、step：只提醒改成 { topic, goal }', r.code === 0 && r.out.includes('第 1 行的 trace 还是旧写法') && r.out.includes('行为「换手机号」的 trace 还是旧写法') && r.out.includes('0 处错，2 处提醒'), r.out)
 
-// —— 拆过的写法：主题的模块文件写了顶层 rules，才查规则、行为、服务这一层 ——
-clean(); edit(M1, (d) => { delete fn1(d).subject.edits; fn1(d).calls = [] })
-r = run()
-check('写了 calls 的功能（哪怕是空的一列）：不提醒没列 subject.edits', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-clean(); edit(M1, (d) => { delete fn1(d).subject.edits })
-r = run()
-check('没写 calls 的功能：照旧提醒没列 subject.edits', r.code === 0 && r.out.includes('功能 f-1（开立账户）没列出动了业务数据的哪几项（subject.edits）'), r.out)
-cleanP(); edit(M1, (d) => {
-  d.core[0].keeps = ['r-91']
-  d.core[0].actions = [{ id: 'act-1', title: '开立', rules: ['r-92'], for: '9.9', steps: [{ text: '记下户名', on: ['没有的名字'] }] }, { id: 'act-1', title: '又一个' }]
-  fn1(d).rules = ['r-93']; fn1(d).services = ['s-9']
-  Object.assign(d.chains[0], { rules: ['r-94'], calls: ['act-9'], callsWhen: { 'act-8': '账户开着' } })
-  d.services = [{ id: 's-1', title: '取号', rules: ['r-95'], for: '7' }, { id: 's-1', title: '又取号' }]
-  d.workflows[0].moves[0].act = 'act-7'
-  d.concepts = [{ title: '账户', keeps: ['r-96'], actions: [{ id: 'act-1', title: '又一个', rules: ['r-97'], for: '9.9' }] }, { keeps: [] }]
-})
-r = run()
-check('没写顶层 rules、也没写 goals 和 jobs 的主题：规则、行为、服务这一层一条都不查（顶层 concepts 也不查）', onlyMove(r), r.out)
-
-const C1 = A + '业务/概念/g1.json'
-const EX = [{ given: '开户表上户名没填', when: '柜员开立账户', then: '开不了，告诉柜员缺户名' }]
-// 拆过的小项目里，新写法和旧的 purposes 写法共用的那一半：顶层 rules、keeps 和行为、功能的 rules 和 calls 和 steps、响应、服务、状态转换流程的线指着行为。for 一处都不写。
-// 开户表不是核心数据、但自己有状态（交来了、办结了）：它列在顶层 concepts 里，有自己的 keeps 和一个行为 act-4，功能 f-1 叫这个行为
-function splitBase() {
-  clean()
-  edit(C1, (d) => { d.concepts.push({ id: 'form', title: '开户表', fields: ['状态'] }); d.edges.push({ id: '1', from: 'acct', to: 'form', label: '照哪一张开户表开的', tree: true }) })
-  edit(C1, (d) => { d.concepts[0].fields = [{ title: '户名', note: '账户上写的名字' }, { title: '开户日期', note: '柜员照开户表开立账户的那一天' }, { title: '客户', note: '这个账户是谁的', ref: '客户档案', topic: '客户' }] })
-  edit(M1, (d) => {
-    d.rules = [
-      { id: 'r-1', kind: '做之前要满足的', short: '检查开户表，填全了才能开', text: '开户表上的每一栏都填了，才能开立账户。', source: '人 2026-01-05 说', why: '账户要记到人头上', examples: EX },
-      { id: 'r-2', kind: '一直要守的', short: '户名不能空', text: '账户的户名一直不能是空的。', source: '人 2026-01-05 说', covers: ['账户 › 户名'], examples: EX },
-      { id: 'r-3', kind: '状态能不能走', short: '检查状态，开着才能销', text: '账户开着才能销户。', source: '人 2026-01-05 说', examples: [{ given: '账户已经销了', when: '柜员再销一次', then: '销不了' }] },
-      { id: 'r-4', kind: '怎么算的', short: '定出账号，照开户的日子和当天的序号', text: '账号是开户的日子加上当天的序号。', source: '人 2026-01-05 说', items: ['日子写成八位数字', '序号从 1 起，一天之内不重'] },
-      { id: 'r-5', kind: '做之前要满足的', short: '检查账户，开着才发卡', text: '账户开着才给它发卡。', source: '人 2026-01-05 说', examples: [{ given: '账户销了', when: '账户已开的消息到了', then: '不发卡' }] },
-      { id: 'r-6', kind: '一直要守的', short: '开户表办结以后不改', text: '开户表办结以后，上面的内容不再改。', source: '人 2026-01-05 说', covers: ['开户表'], examples: [{ given: '开户表已经办结了', when: '柜员改上面的户名', then: '改不了' }] },
-      { id: 'r-7', kind: '状态能不能走', short: '检查开户表的状态，交来了才能办结', text: '开户表交来了才能办结。', source: '人 2026-01-05 说', examples: [{ given: '开户表已经办结了', when: '柜员再办结一次', then: '办不了' }] }]
-    d.core[0].keeps = ['r-2']
-    d.core[0].parts = ['开户表']
-    d.concepts = [{ title: '开户表', keeps: ['r-6'], actions: [
-      { id: 'act-4', title: '走到办结了', from: '交来了', to: '办结了', why: '照它开好了账户的开户表不再办第二次', does: '账户开好以后，把这张开户表记成办结了', rules: ['r-7'], edits: ['状态：交来了 → 办结了'], steps: [{ text: '把状态改成办结了', on: ['状态'] }] }] }]
-    d.core[0].actions = [
-      { id: 'act-1', title: '开立', to: '开着', why: '客户来了就能存', does: '照开户表记下户名，账户开着', rules: [], in: [{ title: '开户表', note: '客户填好交来的那一张' }],
-        edits: ['户名：照开户表记下', '开户日期: 记下当天'], out: [{ kind: '事件', title: '账户已开：带着户名和开户日期' }],
-        steps: [{ text: '记下户名和开户日期', on: ['户名', '开户日期'] }, { text: '告知账户已开', on: ['账户已开'] }] },
-      { id: 'act-2', title: '记下发了卡', does: '记下这个账户发了一张卡', rules: [], out: [{ kind: '新记录', title: '卡' }], steps: [{ text: '记下发的那一张卡', on: ['卡'] }] },
-      { id: 'act-3', title: '走到销了', from: '开着', to: '销了', does: '账户销了，不能再存钱', rules: ['r-3'], edits: ['状态：开着 → 销了'], steps: [{ text: '把状态改成销了', on: ['状态'] }] }]
-    const f = fn1(d)
-    delete f.subject.edits
-    Object.assign(f, { who: '柜员', rules: ['r-1'], services: ['s-1'], calls: ['act-1', 'act-4'], out: [{ kind: '通知', title: '开户通知:告诉客户账号' }],
-      steps: [{ text: '取一个新的账号' }, { call: { topic: '客户', title: '查客户档案' }, text: '调用客户的功能：查客户档案' }, { call: { topic: '记账', title: '开分户账' }, text: '调用记账的功能：开分户账' }, { text: '通知客户账户开好了', on: ['开户通知'] }] })
-    d.groups[0].functions.push({ id: 'f-2', title: '销户', intent: '客户不再用这个账户的时候把它关掉', subject: { title: '这位客户的账户', op: '更新', to: '账户销了' }, in: [], out: [],
-      rules: ['客户本人来才能销'], calls: ['act-3'], steps: [{ text: '核对来的人是客户本人' }] })
-    Object.assign(d.chains[0], { rules: ['r-5'], calls: ['act-2'] })
-    d.services = [{ id: 's-1', title: '取一个新的账号', does: '给新开的账户取一个不重的账号', why: '每个账户要认得出来', in: [{ title: '开户的日子', note: '柜员开立账户的那一天' }], rules: ['r-4'], steps: [{ text: '照当天已经开出的账户数往后排一个' }], returns: '账号' }]
-    d.workflows[0].moves[0].act = 'act-3'
-    d.workflows.push({ id: 'w-2', title: '开户表', states: [{ id: 's-1', title: '交来了' }, { id: 's-2', title: '办结了' }], moves: [{ from: 's-1', to: 's-2', label: '账户开好了', act: 'act-4' }] })
-  })
+// —— 模块业务：新写法一个主题一个文件夹（七个文件），由 tools/check-theme.js 查；这里看 tools/check.js 把它查出来的照样报出来，报在对的文件上 ——
+// 干净的小项目里 g1 的那个文件夹，是抄 sample 里样板主题的七个文件。下面一次改坏一处：d 是七个文件（键是文件名），改完写回去；删掉一个键就是删掉那个文件
+const loadT = () => Object.fromEntries(THEME_FILES.map((x) => [x, read(T1 + x)]))
+const saveT = (d) => { for (const x of THEME_FILES) { if (x in d) write(T1 + x, d[x]); else fs.rmSync(path.join(P, T1 + x), { force: true }) } for (const x of Object.keys(d)) if (!THEME_FILES.includes(x)) write(T1 + x, d[x]) }
+// 按号找：目的、命令和查询、成员、行为、领域服务、mapping 里的条目、待定。样板里的号变了，这里找不到会直接报出来
+const goal = (d, id) => { let hit = null; (function w(l) { for (const n of l) { if (n.id === id) hit = n; w(n['sub-goals'] || []) } })(d['目的.json'].goals); if (!hit) throw new Error('样板里没有目的 ' + id); return hit }
+const feat = (d, id) => { const a = d['应用层.json'], o = [...a.commands, ...a.queries, ...a.handlers, ...a['scheduled-sys-jobs']].find((x) => x.id === id); if (!o) throw new Error('样板里没有 ' + id); return o }
+const member = (d, name) => { const m = d['成员.json'].members.find((x) => x.name === name); if (!m) throw new Error('样板里没有成员 ' + name); return m }
+const beh = (d, id) => { for (const m of d['成员.json'].members) for (const b of m.behaviors) if (b.id === id) return b; throw new Error('样板里没有行为 ' + id) }
+const svc = (d, id) => { const x = (d['成员.json'].services || []).find((y) => y.id === id); if (!x) throw new Error('样板里没有领域服务 ' + id); return x }
+const mgoal = (d, id) => d['mapping.json'].mapping.goals.find((x) => x.goal === id)
+const mcons = (d, id) => d['mapping.json'].mapping.constraints.find((x) => x.constraint === id)
+const ask = (d, id) => { const a = d['待定.json'].asks.find((x) => x.id === id); if (!a) throw new Error('样板里没有待定 ' + id); return a }
+// 每一种：改坏了什么、该由 tools/check-theme.js 的哪一条查出来、怎么改；第四栏写「提醒」的，那一条是当提醒报的（同一处改动别的条目报不报错不管）
+const THEME_CASES = [
+  ['领域服务里有外部命令：在 ds-1 里加一步外部命令', '服2', d => { svc(d, 'ds-1').steps.push({ kind: '外部命令', ref: { topic: '服务发生与申报', title: '记一笔' } }); }],
+  ['领域服务里有「发出事件」：在 ds-1 里加一步', '服2', d => { svc(d, 'ds-1').steps.push({ kind: '发出事件', ref: 'e-1' }); }],
+  ['领域服务的步骤种类不是定好的：ds-1 第 1 步的 kind 改成「保存」', '服2', d => { svc(d, 'ds-1').steps[0].kind = '保存'; }],
+  ['领域服务调用的行为不存在：ds-1 第 3 步调用 b-99', '服2', d => { svc(d, 'ds-1').steps[2].ref = 'b-99'; }],
+  ['命令调用的领域服务不存在：c-3 第 3 步的 ref 改成 ds-9', '服5', d => { feat(d, 'c-3').steps[2].ref = 'ds-9'; }],
+  ['行为里调用了领域服务：在 b-3 里加一步调用 ds-1', '服5', d => { beh(d, 'b-3').steps.push({ kind: '调用行为', ref: 'ds-1' }); }],
+  ['跨成员的目的在 mapping 里没有写 service：去掉 g-1.2.2 条目里的 service', '服3', d => { delete mgoal(d, 'g-1.2.2').service; }],
+  ['mapping 里写了 service，树上却不是跨成员的目的：给 g-3.2 的条目也写上 service', '服3', d => { mgoal(d, 'g-3.2').service = 'ds-1'; }],
+  ['领域服务里调用的行为，在那一句下面没有子目的：删掉 g-1.2.2.4 和它在 mapping 里的条目', '服4', d => { const p = goal(d, 'g-1.2.2'); p['sub-goals'] = p['sub-goals'].filter(k => k.id !== 'g-1.2.2.4'); const g = d['mapping.json'].mapping.goals; g.splice(g.findIndex(x => x.goal === 'g-1.2.2.4'), 1); }],
+  ['公式的目的挂在跨成员的目的下面，可那项领域服务没有用它：把 ds-1 用 b-5 的那一步改成一句话', '答4', d => { svc(d, 'ds-1').steps[1] = '算出这一次分到多少钱。'; }],
+  ['领域服务的号写法不对：ds-1 写成 s-1（命令里、mapping 里跟着改）', '号1', d => { svc(d, 'ds-1').id = 's-1'; feat(d, 'c-3').steps[2].ref = 's-1'; mgoal(d, 'g-1.2.2').service = 's-1'; }],
+  ['领域服务对着的那一句写成了最下面的目的：g-1.2.2 去掉子目的，写上 stop「一项领域服务办得成」', '树2', d => { const g = goal(d, 'g-1.2.2'); delete g['sub-goals']; delete g.addressed; delete g.expl; g.stop = '一项领域服务办得成：照档案落到基金上。'; }],
+  ['领域服务的 steps 不是数组：ds-1 的 steps 写成一句话', '服1', d => { svc(d, 'ds-1').steps = '照档案开账户'; }],
+  ['领域服务没有谁调用（只提醒）：c-3 第 3 步改成一步查询', '服6', d => { feat(d, 'c-3').steps[2] = { kind: '用查询', ref: 'q-3' }; }, '提醒'],
+  ['跨成员的目的下面挂了停在查询上的一句（只提醒）：g-1.2.2.1 的 stop 改成「一条查询办得成」', '服7', d => { goal(d, 'g-1.2.2.1').stop = '一条查询办得成：查一下就知道。'; }, '提醒'],
+  // 事件、属性上的几处小规矩（2026-11-30 照常理先定的）
+  ['事件没有响应听、也没有标给别的主题听（只提醒）：去掉 e-1 的 exposed-to', '事2', d => { delete d['应用层.json'].events.find(e => e.id === 'e-1')['exposed-to']; }, '提醒'],
+  ['事件的 exposed-to 不是数组：e-1 的 exposed-to 写成一句话', '事4', d => { d['应用层.json'].events.find(e => e.id === 'e-1')['exposed-to'] = '聊天 app'; }],
+  ['行为产生的事件，发出它的命令没有调用这个行为：b-1 的副作用里也写上 e-1', '行3', d => { const e = beh(d, 'b-1').effects; e.events = [...(e.events || []), 'e-1']; }],
+  ['外部成员索引的 many 写成 false：参与者档案的「批了的服务类型」', '成9', d => { member(d, '参与者档案').attrs.find(a => a.name === '批了的服务类型').many = false; }],
+  ['不是外部成员索引的一栏写了 many（只提醒）：参与者档案的「共付比例」写上 many', '文5', d => { member(d, '参与者档案').attrs.find(a => a.name === '共付比例').many = true; }, '提醒'],
+  // 待定（2026-11-30 加的第七个文件）
+  ['少了第七个文件：把 待定.json 删掉', '文1', d => { delete d['待定.json']; }],
+  ['待定的号写成了查询那种：ask-1 写成 q-9', '待1', d => { ask(d, 'ask-1').id = 'q-9'; }],
+  ['待定的号重复：ask-2 的号也写成 ask-1', '号2', d => { ask(d, 'ask-2').id = 'ask-1'; }],
+  ['待定没有问的话：去掉 ask-3 的 q', '待1', d => { delete ask(d, 'ask-3').q; }],
+  ['待定指着树上没有的目的：ask-2 的 about 指到 g-9', '待2', d => { ask(d, 'ask-2').about = { goal: 'g-9' }; }],
+  ['待定一条指了两样：ask-4 的 about 又写上 goal', '待2', d => { ask(d, 'ask-4').about.goal = 'g-1'; }],
+  ['待定指着的步骤号超出了：ask-6 指到 b-3 第 9 步', '待2', d => { ask(d, 'ask-6').about.step = 9; }],
+  ['待定指着成员上没有的属性：ask-5 指到「参与者档案-不存在的一栏」', '待2', d => { ask(d, 'ask-5').about.attr = '参与者档案-不存在的一栏'; }],
+  ['待定指着不存在的成员：ask-9 的 about 改成指「她的钱」这个成员', '待2', d => { ask(d, 'ask-9').about = { member: '她的钱' }; }],
+  ['目的上又写了 doubt：给 g-2.2 写上 doubt', '待3', d => { goal(d, 'g-2.2').doubt = '每一笔扣款要不要留一条记录，还没有问过。'; }],
+  ['答案那一边的步骤上写了 doubt：给 b-3 第 1 步写上 doubt', '待3', d => { beh(d, 'b-3').steps[0].doubt = '没签协议能不能分到资金还没有定。'; }],
+  ['待定的选项只有一个：ask-2 的 options 只留一个', '待4', d => { ask(d, 'ask-2').options = ['是这个目的']; }],
+  ['待定的偏向不是选项里的一个（只提醒）：ask-3 的 lean 改成「再想想」', '待5', d => { ask(d, 'ask-3').lean = '再想想'; }, '提醒'],
+  ['答了的待定还留在文件里（只提醒）：给 ask-5 写上 answer', '待6', d => { const a = ask(d, 'ask-5'); a.answer = '只是留一份底，不为哪一条目的'; a.answeredAt = '2026-11-30'; }, '提醒'],
+  ['待定问的话不是问句（只提醒）：ask-8 的 q 改成一句陈述', '待7', d => { ask(d, 'ask-8').q = '分到的钱怎么分到各个账户，原料里没有写。'; }, '提醒'],
+  ['待定的 about 里有不认识的键（只提醒）：ask-10 的 about 加一个 flow', '文5', d => { ask(d, 'ask-10').about.flow = 'fl-1'; }, '提醒'],
+]
+for (const [what, code, mutate, level] of THEME_CASES) {
+  clean(); const d = loadT(); mutate(d); saveT(d)
+  r = run()
+  check('新写法的主题：' + what, r.out.includes('〔' + code + '〕') && r.out.includes('业务/模块业务/g1') && (level === '提醒' ? r.out.split('\n').some((l) => l.includes('提醒：') && l.includes('〔' + code + '〕')) : r.code === 1), r.out)
 }
-// 拆过的小项目，新写法：目的的树（goals）、各角色要办成的事（jobs）、流程表（flows）、主要流程速览的 jobs、状态转换流程的 done 和 open；规则的 for 指着角色的步骤号，留记录那一类指着目的号。
-// 树上四个到得了的目的的途径是行为（act-4 是概念「开户表」的行为），一个是交给记账办的外部调用；步骤 j-1.1 的功能 f-1 叫了 act-1、act-4，又有一步调用记账的「开分户账」，一共达成三个目的；j-2.1 只是查看
-function split() {
-  splitBase()
-  edit(M1, (d) => {
-    d.goals = [{ id: 'g-1', aim: '每位客户的钱都记在他自己的账户上', plan: '客户来存钱以前，先要有一个记在他名下的账户；客户不用的账户能关掉', source: '人 2026-01-05 说：钱要记到人头上', parts: [
-      { id: 'g-1.1', aim: '客户来存钱的时候，已经有一个记在他名下的账户', plan: '账户开立了、照它开户的开户表办结了、记账那边的分户账开好了，这三样都要成立；记下发的卡要等账户开着', source: '人 2026-01-05 说：来了就能存', parts: [
-        { id: 'g-1.1.1', aim: '客户来了就能存', way: '账户-开立', act: 'act-1', land: '账户-户名、开户日期、开着' },
-        { id: 'g-1.1.2', aim: '照它开好了账户的开户表不再办第二次', way: '开户表-走到办结了', act: 'act-4', land: '开户表-状态' },
-        { id: 'g-1.1.3', aim: '账户发了哪一张卡记得下来', way: '账户-记下发了卡', act: 'act-2', land: '账户', made: true },
-        { id: 'g-1.1.4', aim: '记账那边有这个账户的分户账', way: '外部调用-记账-开分户账', land: '向记账发出的一次请求', made: true }] },
-      { id: 'g-1.2', aim: '客户不用的账户能关掉', way: '账户-走到销了', act: 'act-3', land: '账户-销了', made: true, doubt: '销了的账户还留不留着，原料没讲' }] }]
-    d.jobs = [
-      { id: 'j-1', by: '柜员', title: '给新客户开好一个账户', done: '账户开着，客户拿到了账号', steps: [
-        { id: 'j-1.1', title: '照开户表开立账户', why: '客户来了就能存', note: '客户在柜台等着', fns: ['f-1'] },
-        { id: 'j-1.2', title: '给开好的账户发卡', sys: true, chains: ['c-1'] }] },
-      { id: 'j-2', by: '柜员', title: '替客户关掉不用的账户', done: '账户销了', steps: [
-        { id: 'j-2.1', title: '查看这个账户', fns: ['f-3'] },
-        { id: 'j-2.2', title: '销户', fns: ['f-2'] }] }]
-    d.flows = [{ title: '从客户来开户到账户不用了关掉', purpose: '每位客户的钱都记在他自己的账户上', why: '账户是从开户表开出来的，关掉的也是同一个账户', stages: [
-      { title: '开立账户', states: ['交来了', '办结了', '开着'], note: '柜员一次办完', parts: ['j-1.1', 'j-1.2'] },
-      { title: '账户不用了', states: ['销了'], roads: [{ title: '客户本人来销户', parts: ['j-2.1', 'j-2.2'] }] }],
-      anytime: { title: '随时可以查看账户', parts: ['j-2.1'] } }]
-    d.tours = [{ title: '开一个户', note: '最常走的', steps: [
-      { by: '柜员', text: '照开户表开立账户', concepts: ['账户'], fns: ['f-1'], stage: '开立账户', jobs: ['j-1.1'] },
-      { by: '系统', text: '给开好的账户发卡', stage: '开立账户', jobs: ['j-1.2'] }] }]
-    Object.assign(d.workflows[0], { done: ['s-1'], open: 'act-1' })
-    d.workflows[1].done = 's-2'
-    for (const [i, v] of [[0, 'j-1.1'], [1, 'g-1'], [2, 'j-2.2'], [3, 'j-1.1']]) d.rules[i].for = v
-  })
+// —— 新写法的主题，第二批：直接叫 tools/check-theme.js 查一个文件夹。拿 sample 里两个样板主题 g2、g5 的拷贝，一次改坏一处，看该报的那一条报不报 ——
+// 两个样板里都没有的东西（定时任务、操作日志、指到别的根里面一个实体的栏），先往拷贝上加一小块（加完应该还是没有错），再改坏
+const { check: checkTheme, CHECKS: THEME_CHECKS } = require('./check-theme.js')
+const SAMPLE_THEME = (t) => path.join(__dirname, '..', 'sample', '上下文', '样例系统', '业务', '模块业务', t)
+const loadS = (t) => Object.fromEntries(THEME_FILES.map((x) => [x, JSON.parse(fs.readFileSync(path.join(SAMPLE_THEME(t), x), 'utf8'))]))
+const TDIR = path.join(P, '_主题')
+const checkT = (d) => { fs.rmSync(TDIR, { recursive: true, force: true }); fs.mkdirSync(TDIR, { recursive: true }); for (const x of Object.keys(d)) fs.writeFileSync(path.join(TDIR, x), JSON.stringify(d[x], null, 2)); const r = checkTheme(TDIR); fs.rmSync(TDIR, { recursive: true, force: true }); return r }
+const flow = (d, id) => { const f = d['流程.json'].flows.find((x) => x.id === id); if (!f) throw new Error('样板里没有流程 ' + id); return f }
+const attr = (d, m, name) => { const a = member(d, m).attrs.find((x) => x.name === name); if (!a) throw new Error('样板里成员 ' + m + ' 没有属性 ' + name); return a }
+const kid = (d, m, name) => { const c = (member(d, m).children || []).find((x) => x.name === name); if (!c) throw new Error('样板里成员 ' + m + ' 没有装着 ' + name); return c }
+const ev = (d, id) => { const e = d['应用层.json'].events.find((x) => x.id === id); if (!e) throw new Error('样板里没有事件 ' + id); return e }
+const dropMG = (d, id) => { const g = d['mapping.json'].mapping.goals; g.splice(g.findIndex((x) => x.goal === id), 1) }
+// 加的三小块
+const addJob = (d) => {   // 一项定时任务：它自己只有一步外部命令，对着一句停在「别的主题的一条命令办得成」的目的
+  goal(d, 'g-2')['sub-goals'].push({ id: 'g-2.4', desc: '余额快用完的基金账户，每天有人被提醒到。', stop: '别的主题的一条命令办得成：提醒由聊天 app 发，这边只能请它发。', made: true })
+  d['应用层.json']['scheduled-sys-jobs'].push({ id: 'sj-1', name: '每天提醒余额快用完的基金账户', at: '每天早上', steps: [{ kind: '外部命令', ref: { topic: '聊天 app', title: '发一条提醒' }, note: '带着是哪一位老人的哪一个基金账户、还剩多少。' }] })
+  d['mapping.json'].mapping.goals.push({ goal: 'g-2.4', feature: 'sj-1' })
 }
-// 拆过的小项目，旧的 purposes 写法：目的写了固定的号（p-1、p-1.1），规则、行为、服务、概念的栏的 for 照号写。它守住原来对 purposes 和 for 的那些检查
-function splitP() {
-  splitBase()
-  edit(C1, (d) => { Object.assign(d.concepts[0].fields[0], { for: 'p-1', why: '钱记到人头上，要知道是谁的' }); Object.assign(d.concepts[0].fields[1], { for: 'p-1.1', why: '知道从哪一天起可以存钱' }) })
-  edit(M1, (d) => {
-    delete d.goals
-    d.purposes = PUR()
-    d.purposes[0].id = 'p-1'
-    Object.assign(d.purposes[0].needs[0], { id: 'p-1.1', fns: ['f-1', 'f-2', 'f-3'] })
-    for (const [x, v] of [[d.rules[0], 'p-1.1'], [d.rules[1], 'p-1'], [d.rules[2], 'p-1.1'], [d.rules[3], 'p-1.1'], [act(d, 0), 'p-1.1'], [act(d, 1), 'p-1'], [act(d, 2), 'p-1.1'], [cact(d), 'p-1.1'], [d.services[0], 'p-1.1']]) x.for = v
-  })
+const addLog = (d) => {   // 基金账户带一份操作日志：根上一栏审计，装着同名的一组值对象
+  const m = member(d, '基金账户'); m.attrs.push({ name: '操作日志', class: '审计', note: '每扣一笔、每补一次额度留一条。' })
+  ;(m.children ??= []).push({ name: '操作日志', kind: '值对象', many: true, rel: '一个基金账户上每扣一笔、每补一次额度留一条', attrs: [{ name: '做了什么', class: '业务属性' }, { name: '哪一天', class: '业务属性' }] })
 }
-const fn2 = (d) => d.groups[0].functions[1], act = (d, i) => d.core[0].actions[i]
-// 顶层 concepts 里的那个概念（开户表）和它的行为；整个主题的行为：核心数据的和概念的
-const con = (d) => d.concepts[0], cact = (d) => d.concepts[0].actions[0], acts = (d) => [...d.core[0].actions, ...d.concepts.flatMap((k) => k.actions ?? [])]
-// 在拆过的写法上弄坏一处：退出码 1，输出里要有这几个字
-function brokenS(name, breakIt, ...words) {
-  split(); breakIt()
-  const r = run()
-  check(name, r.code === 1 && words.every((w) => r.out.includes(w)), r.out)
-  return r
+const addInner = (d) => {   // 参与者档案装着一组实体「联系人」；基金账户上一栏记着其中一位联系人在档案里的序号
+  const m = member(d, '参与者档案'); m.attrs.push({ name: '联系人', class: '业务概念', note: '替老人拿主意、收信的人。' })
+  ;(m.children ??= []).push({ name: '联系人', kind: '实体', many: true, rel: '一份参与者档案上有一位或者几位联系人', attrs: [{ name: '序号', class: '标识', note: '只在这一份档案里不重复。' }, { name: '姓名', class: '业务属性' }] })
+  member(d, '基金账户').attrs.push({ name: '对账单寄给哪位联系人', class: '外部成员索引', to: { member: '参与者档案', inner: '联系人' }, note: '记的是那位联系人在她档案里的序号。' })
 }
-// 在拆过的写法上改一处，只该出提醒：退出码 0，输出里要有这几个字
-function warnS(name, changeIt, ...words) {
-  split(); changeIt()
-  const r = run()
-  check(name, r.code === 0 && words.every((w) => r.out.includes(w)), r.out)
-  return r
+for (const [what, t, add] of [['g2 原样', 'g2'], ['g5 原样', 'g5'], ['g2 加一项定时任务', 'g2', addJob], ['g2 的基金账户加一份操作日志', 'g2', addLog], ['g2 加一栏指到参与者档案里面的一位联系人', 'g2', addInner]]) {
+  const d = loadS(t); if (add) add(d); const res = checkT(d)
+  check('样板主题没有错：' + what, res.errs.length === 0, res.errs.map((e) => e.text).join('\n'))
 }
-
-// 在拆过的、旧的 purposes 写法上弄坏一处：退出码 1，输出里要有这几个字
-function brokenSP(name, breakIt, ...words) {
-  splitP(); breakIt()
-  const r = run()
-  check(name, r.code === 1 && words.every((w) => r.out.includes(w)), r.out)
-  return r
+// 每一种：改坏了什么、该由哪一条查出来、拿哪个样板、怎么改；第五栏写「提醒」的，看的是新多出来的提醒
+const THEME_CASES2 = [
+  // 文件、号
+  ['文件夹里多了一个文件（只提醒）：多放一个 概念.json', '文2', 'g2', (d) => { d['概念.json'] = { concepts: [] } }, '提醒'],
+  ['顶层少了一个键：去掉 应用层.json 的 events', '文3', 'g2', (d) => { delete d['应用层.json'].events }],
+  ['顶层的键放错了文件：把 tours 挪到 主题.json 里', '文4', 'g2', (d) => { d['主题.json'].tours = d['流程.json'].tours; delete d['流程.json'].tours }],
+  ['主题.json 没有写 summary（只提醒）', '文6', 'g2', (d) => { delete d['主题.json'].summary }, '提醒'],
+  ['号的写法不对：g-1.1 的号写成 g-7', '号1', 'g2', (d) => { goal(d, 'g-1.1').id = 'g-7' }],
+  ['号重复：第二条命令的号也写成 c-1', '号2', 'g2', (d) => { d['应用层.json'].commands[1].id = 'c-1' }],
+  ['约束的号没有接在它挂着的目的后面：g-1.1/c1 写成 g-9/c1', '号3', 'g2', (d) => { goal(d, 'g-1.1').constraints[0].id = 'g-9/c1' }],
+  // 目的的树
+  ['有子目的的目的没有写 expl：去掉 g-1.1 的 expl', '树1', 'g2', (d) => { delete goal(d, 'g-1.1').expl }],
+  ['addressed 不是那四个值：g-2 写成 split', '树1', 'g2', (d) => { goal(d, 'g-2').addressed = 'split' }],
+  ['stop 的开头不是定好的几种：g-2.2 的 stop 改成「记下来就行」', '树2', 'g2', (d) => { goal(d, 'g-2.2').stop = '记下来就行：不用再拆。' }],
+  ['没有子目的的目的写了 expl（只提醒）：g-2.2', '树3', 'g2', (d) => { goal(d, 'g-2.2').expl = '不用拆。' }, '提醒'],
+  ['stop 只有开头、没有接为什么（只提醒）：g-2.2', '树3', 'g2', (d) => { goal(d, 'g-2.2').stop = '一个成员的属性记得下' }, '提醒'],
+  ['并列的两句一样：g-2.3 的句子抄成和 g-2.2 一样', '树4', 'g2', (d) => { goal(d, 'g-2.3').desc = goal(d, 'g-2.2').desc }],
+  ['一句没有 desc：去掉 g-2.3 的 desc', '树4', 'g2', (d) => { delete goal(d, 'g-2.3').desc }],
+  ['步骤下面放了只落在值上的一句（只提醒）：g-3.2.1 的 stop 改成「一个成员的属性记得下」', '树5', 'g2', (d) => { goal(d, 'g-3.2.1').stop = '一个成员的属性记得下：记在档案上。' }, '提醒'],
+  // 树上每一句由什么回答
+  ['目的在 mapping 里没有条目：删掉 g-3.1 的那一条', '答1', 'g2', (d) => { dropMG(d, 'g-3.1') }],
+  ['拆成几面的目的在 mapping 里有了条目：给 g-2 加一条', '答1', 'g2', (d) => { d['mapping.json'].mapping.goals.push({ goal: 'g-2', feature: 'c-1' }) }],
+  ['步骤指着一个不存在的命令：g-3.2 的 feature 改成 c-99', '答2', 'g2', (d) => { mgoal(d, 'g-3.2').feature = 'c-99' }],
+  ['被流程回答的目的指着不存在的流程：g-1 的 flow 改成 fl-9', '答2', 'g2', (d) => { mgoal(d, 'g-1').flow = 'fl-9' }],
+  ['最下面的目的指着不存在的行为：g-1.1.1 的 action 指到 b-99', '答3', 'g2', (d) => { mgoal(d, 'g-1.1.1').action.ref = 'b-99' }],
+  ['公式算得出的那一句指着一个修改的行为：g-1.2.2.1 的 action 指到 b-6', '答3', 'g2', (d) => { mgoal(d, 'g-1.2.2.1').action = { kind: '公式的计算', ref: 'b-6' } }],
+  ['对着行为的那一句挂错了地方：g-3.2.1 指到 b-3，可上面那一步的命令没有调用 b-3', '答4', 'g2', (d) => { mgoal(d, 'g-3.2.1').action.ref = 'b-3' }],
+  ['只落在值上的目的挂到了一个步骤下面：把 g-2.2 挪到 g-2.1 下面', '答5', 'g2', (d) => { const p = goal(d, 'g-2'), x = goal(d, 'g-2.2'); p['sub-goals'] = p['sub-goals'].filter((k) => k.id !== 'g-2.2'); x.id = 'g-2.1.3'; goal(d, 'g-2.1')['sub-goals'].push(x); mgoal(d, 'g-2.2').goal = 'g-2.1.3'; for (const a of d['待定.json'].asks) if (a.about?.goal === 'g-2.2') a.about.goal = 'g-2.1.3' }],
+  ['停在查询上的目的指着一条命令：g-2.3 的 feature 改成 c-1', '答6', 'g2', (d) => { mgoal(d, 'g-2.3').feature = 'c-1' }],
+  ['停在外部调用的目的指着的不是外部命令：g-2.1.2 的 external 改成第 5 步', '答7', 'g2', (d) => { mgoal(d, 'g-2.1.2').external.step = 5 }],
+  ['fact 里写了成员上没有的属性：g-2.2 的 fact 加一个「基金账户-不存在的一栏」', '答8', 'g2', (d) => { mgoal(d, 'g-2.2').fact.push('基金账户-不存在的一栏') }],
+  ['fact 里写了事件表里没有的事件：g-3.2.1 的 fact 加 e-9', '答8', 'g2', (d) => { mgoal(d, 'g-3.2.1').fact.push('e-9') }],
+  ['挂在一步下面的响应，听的不是那一步发出的事件：h-1 的 listen 改成 e-3', '答9', 'g5', (d) => { feat(d, 'h-1').listen = 'e-3' }],
+  ['行为对着的几处句子不一样：改掉 g-1.1.3.1 的句子（它和 g-1.1.1.1 对着同一个行为）', '答10', 'g5', (d) => { goal(d, 'g-1.1.3.1').desc = '老人交来的这一张收据记下了。' }],
+  ['多了一个不对着树上哪一句的行为：给基金账户加一个 b-9', '答10', 'g2', (d) => { member(d, '基金账户').behaviors.push({ id: 'b-9', name: '停用', kind: '修改的行为', in: [], steps: ['把这个账户记成停用。'], effects: { attrs: ['余额'], events: [] } }) }],
+  ['对着行为的条目，fact 和行为的副作用不一样（只提醒）：把 g-3.2.1 的 fact 清空', '答11', 'g2', (d) => { mgoal(d, 'g-3.2.1').fact = [] }, '提醒'],
+  ['mapping 的一条写了两种回答：g-3.2 又写 feature 又写 flow', '答12', 'g2', (d) => { mgoal(d, 'g-3.2').flow = 'fl-1' }],
+  // 约束
+  ['约束在 mapping 里没有条目：删掉 g-2.1/c1 的那一条', '约1', 'g2', (d) => { const c = d['mapping.json'].mapping.constraints; c.splice(c.findIndex((x) => x.constraint === 'g-2.1/c1'), 1) }],
+  ['约束没有出处：去掉 g-1.1/c1 的 source', '约1', 'g2', (d) => { delete goal(d, 'g-1.1').constraints[0].source }],
+  ['约束的 way 不是三种里的一种：g-1.1/c1 写成「挡住」', '约2', 'g2', (d) => { mcons(d, 'g-1.1/c1').way = '挡住' }],
+  ['拦下的约束指着的不是规则的检查：g-2.1/c1 指到 c-4 第 5 步（调用行为）', '约3', 'g2', (d) => { mcons(d, 'g-2.1/c1').rule = { in: 'c-4', step: 5 } }],
+  ['约束指着的那一步找不到：g-2.1/c1 指到 c-4 第 9 步', '约3', 'g2', (d) => { mcons(d, 'g-2.1/c1').rule = { in: 'c-4', step: 9 } }],
+  ['约束的回答不在挂着它的目的下面：g-1.1/c1 指到 c-4 第 2 步', '约4', 'g2', (d) => { mcons(d, 'g-1.1/c1').rule = { in: 'c-4', step: 2 } }],
+  ['不提供行为的约束，covers 里的属性有行为会改：g-1.1.1/c1 的 covers 写上「参与者档案-她在哪一段」', '约5', 'g2', (d) => { mcons(d, 'g-1.1.1/c1').covers = ['参与者档案-她在哪一段'] }],
+  ['不提供行为的约束写了测试：g-1.1.1/c1 加 tests', '约5', 'g2', (d) => { mcons(d, 'g-1.1.1/c1').tests = ['b-1/t1'] }],
+  ['不提供行为的约束 covers 空着（只提醒）：g-1.1.1/c1', '约6', 'g2', (d) => { mcons(d, 'g-1.1.1/c1').covers = [] }, '提醒'],
+  ['拦下的约束没有测试（只提醒）：g-2.1/c1 的 tests 清空，测试上的 guards 也拿掉', '约7', 'g2', (d) => { mcons(d, 'g-2.1/c1').tests = []; for (const x of feat(d, 'c-4').tests) if (x.guards === 'g-2.1/c1') delete x.guards }, '提醒'],
+  ['约束指着的测试不在回答它的命令上：g-1.1/c1 的 tests 加 c-4/t1', '约8', 'g2', (d) => { mcons(d, 'g-1.1/c1').tests.push('c-4/t1') }],
+  ['一条约束有两种回答：给拦下的 g-1.1/c1 再写上 covers', '约9', 'g2', (d) => { mcons(d, 'g-1.1/c1').covers = ['参与者档案-My Aged Care 编号'] }],
+  ['测试的 guards 和 mapping 对不上：从 g-1.1/c1 的 tests 里拿掉 c-1/t1', '约10', 'g2', (d) => { const m = mcons(d, 'g-1.1/c1'); m.tests = m.tests.filter((x) => x !== 'c-1/t1') }],
+  ['不守约束的检查没有写为了什么（只提醒）：去掉 b-2 第 1 步的 note', '约12', 'g2', (d) => { delete beh(d, 'b-2').steps[0].note }, '提醒'],
+  // 步骤
+  ['步骤的种类不是定好的：c-1 第 1 步的 kind 改成「查一下」', '步1', 'g2', (d) => { feat(d, 'c-1').steps[0].kind = '查一下' }],
+  ['行为里有外部命令：在 b-2 里加一步外部命令', '步1', 'g2', (d) => { beh(d, 'b-2').steps.push({ kind: '外部命令', ref: { topic: '聊天 app', title: '放进一条' } }) }],
+  ['命令直接用了公式：c-3 加一步用公式 b-4', '步1', 'g2', (d) => { feat(d, 'c-3').steps.push({ kind: '用公式', ref: 'b-4' }) }],
+  ['行为里有「发出事件」：在 b-2 里加一步', '步2', 'g2', (d) => { beh(d, 'b-2').steps.push({ kind: '发出事件', ref: 'e-1' }) }],
+  ['命令的一步只是一句话、没有写种类（只提醒）：c-3 加一步', '步3', 'g2', (d) => { feat(d, 'c-3').steps.push('最后把结果给回页面。') }, '提醒'],
+  ['查询里改了东西（只提醒）：q-2 加一步调用行为 b-2', '步3', 'g2', (d) => { feat(d, 'q-2').steps.push({ kind: '调用行为', ref: 'b-2' }) }, '提醒'],
+  ['步骤的 ref 指着不存在的号：c-1 第 3 步调用 b-99', '步4', 'g2', (d) => { feat(d, 'c-1').steps[2].ref = 'b-99' }],
+  ['删掉一个行为：把 b-7「扣」从成员里删掉', '步4', 'g2', (d) => { const m = member(d, '基金账户'); m.behaviors = m.behaviors.filter((b) => b.id !== 'b-7') }],
+  ['用的查询不存在：c-1 第 1 步用 q-99', '步5', 'g2', (d) => { feat(d, 'c-1').steps[0].ref = 'q-99' }],
+  ['发出的事件不是这条命令自己的：c-1 加一步发出 e-1', '步5', 'g2', (d) => { feat(d, 'c-1').steps.push({ kind: '发出事件', ref: 'e-1' }) }],
+  ['规则的检查没有短话：去掉 c-1 第 2 步的 short', '步6', 'g2', (d) => { delete feat(d, 'c-1').steps[1].short }],
+  ['from 指着后面的步骤：c-1 第 2 步的 from 写成 [5]', '步7', 'g2', (d) => { feat(d, 'c-1').steps[1].from = [5] }],
+  ['外部查询的 ref 没有写全：c-2 第 1 步的 ref 去掉 title', '步7', 'g2', (d) => { delete feat(d, 'c-2').steps[0].ref.title }],
+  ['命令里多了一步没有目的对着的外部命令：c-1 加一步外部命令', '步8', 'g2', (d) => { feat(d, 'c-1').steps.push({ kind: '外部命令', ref: { topic: '聊天 app', title: '放进一条' } }) }],
+  // 命令、查询、响应、定时任务
+  ['响应听的事件不存在：h-1 的 listen 改成 e-99', '动1', 'g5', (d) => { feat(d, 'h-1').listen = 'e-99' }],
+  ['定时任务没有写什么时候：加一项定时任务，再去掉它的 at', '动1', 'g2', (d) => { addJob(d); delete feat(d, 'sj-1').at }],
+  ['多了一条不对着树上哪一句的命令：加一条 c-16', '动2', 'g2', (d) => { d['应用层.json'].commands.push({ id: 'c-16', name: '多出来的一条命令', who: ['照护伙伴'], in: [], steps: [] }) }],
+  ['多了一项不对着树上哪一句的定时任务：加一项，mapping 里不写', '动2', 'g2', (d) => { addJob(d); dropMG(d, 'g-2.4'); const p = goal(d, 'g-2'); p['sub-goals'] = p['sub-goals'].filter((k) => k.id !== 'g-2.4') }],
+  ['who 没有写成数组：c-1 的 who 写成一个字', '动3', 'g2', (d) => { feat(d, 'c-1').who = '照护伙伴' }],
+  ['命令没有名字：去掉 c-2 的 name', '动3', 'g2', (d) => { delete feat(d, 'c-2').name }],
+  ['命令没有写谁能做、也没有写给哪个主题调用（只提醒）：去掉 c-8 的 exposed-to', '动4', 'g5', (d) => { delete feat(d, 'c-8')['exposed-to'] }, '提醒'],
+  // 行为
+  ['行为的 kind 不是两类里的一类：b-2 写成「改」', '行1', 'g2', (d) => { beh(d, 'b-2').kind = '改' }],
+  ['副作用里写了成员上没有的属性：b-2 的 effects.attrs 加「审核意见」', '行2', 'g2', (d) => { beh(d, 'b-2').effects.attrs.push('审核意见') }],
+  ['公式读了成员上没有的属性：b-4 的 reads 加「不存在的一栏」', '行2', 'g2', (d) => { beh(d, 'b-4').reads.push('不存在的一栏') }],
+  ['行为的副作用里写了不是它产生的事件：b-3 的 events 写上 e-1', '行3', 'g2', (d) => { beh(d, 'b-3').effects.events = ['e-1'] }],
+  ['公式带了副作用：给 b-4 加 effects', '行4', 'g2', (d) => { beh(d, 'b-4').effects = { attrs: ['批到的分级和路径-分级'], events: [] } }],
+  ['副作用里状态的取值不存在：b-2 的 state.to 改成「签完了」', '行5', 'g2', (d) => { beh(d, 'b-2').effects.state.to = '签完了' }],
+  ['走到两个状态里的一个，其中一个不是状态的取值：b-7 的 state.to 写成 [审核通过, 审完了]', '行5', 'g5', (d) => { beh(d, 'b-7').effects.state.to = ['审核通过', '审完了'] }],
+  ['没有状态那一栏的成员写了 state：基金账户的 b-7', '行5', 'g2', (d) => { beh(d, 'b-7').effects.state = { to: '扣过了' } }],
+  ['修改的行为没有写副作用（只提醒）：去掉 b-8 的 effects', '行6', 'g2', (d) => { delete beh(d, 'b-8').effects }, '提醒'],
+  // 事件
+  ['事件没有命令发出：去掉 c-2 里发出 e-1 的那一步', '事1', 'g2', (d) => { const c = feat(d, 'c-2'); c.steps = c.steps.filter((s) => !(s.kind === '发出事件' && s.ref === 'e-1')) }],
+  ['事件的 by 写成了行为（by 写发出它的命令）：e-1 的 by 改成 b-2', '事1', 'g2', (d) => { ev(d, 'e-1').by = 'b-2' }],
+  ['几条命令都发出的事件，by 的一列里有一条不发出它：e-1 的 by 加上 c-2', '事1', 'g5', (d) => { ev(d, 'e-1').by.push('c-2') }],
+  // 流程、速览
+  ['流程没有名字：去掉 fl-1 的 name', '流1', 'g2', (d) => { delete flow(d, 'fl-1').name }],
+  ['流程少一步：去掉 fl-1 的最后一步', '流2', 'g2', (d) => { flow(d, 'fl-1').steps.pop() }],
+  ['流程的步骤先后和树上不一样：fl-2 的两步对调', '流2', 'g5', (d) => { flow(d, 'fl-2').steps.reverse() }],
+  ['流程上的人不在命令许的人里：fl-1 第 1 步的谁做改成「财务」', '流3', 'g2', (d) => { flow(d, 'fl-1').steps[0].who = '财务' }],
+  ['流程这一步用的和 mapping 里的不一样：fl-1 第 1 步改成用 c-2', '流3', 'g2', (d) => { flow(d, 'fl-1').steps[0].use = 'c-2' }],
+  ['对着并列的目的的一步没有写 routes：fl-1 第 1 步去掉 routes', '流3', 'g5', (d) => { delete flow(d, 'fl-1').steps[0].routes }],
+  ['流程的一步用了命令、没有写谁做：去掉 fl-1 第 1 步的 who', '流4', 'g2', (d) => { delete flow(d, 'fl-1').steps[0].who }],
+  ['routes 里的一条路不是那个并列的目的的子目的：第二条路的 goal 改成 g-1.2', '流4', 'g5', (d) => { flow(d, 'fl-1').steps[0].routes[1].goal = 'g-1.2' }],
+  ['只给别的主题调用的命令排进了流程：fl-1 第 2 步改成用 c-8', '流5', 'g5', (d) => { flow(d, 'fl-1').steps[1].use = 'c-8' }],
+  ['并列的目的下面有子目的没有排成一条路（只提醒）：fl-1 第 1 步去掉最后一条路', '流6', 'g5', (d) => { flow(d, 'fl-1').steps[0].routes.pop() }, '提醒'],
+  ['速览在一个分路的地方没有选：第一条速览的 picks 清空', '览1', 'g5', (d) => { d['流程.json'].tours[0].picks = [] }],
+  ['速览的 holds 写了不带条件的东西：第一条速览的 holds 加 g-1.2', '览2', 'g5', (d) => { d['流程.json'].tours[0].holds.push('g-1.2') }],
+  ['速览的 picks 不是数组：第一条写成一个号', '览3', 'g5', (d) => { d['流程.json'].tours[0].picks = 'g-1.1.2' }],
+  ['速览没有标题：去掉第一条速览的 title', '览3', 'g2', (d) => { delete d['流程.json'].tours[0].title }],
+  ['速览写了 holds 没有写 case（只提醒）：去掉第一条速览的 case', '览4', 'g5', (d) => { delete d['流程.json'].tours[0].case }, '提醒'],
+  // 成员
+  ['属性的分类不是定好的：参与者档案的「建档日期」写成「普通属性」', '成1', 'g2', (d) => { attr(d, '参与者档案', '建档日期').class = '普通属性' }],
+  ['装着的东西的 kind 写成「子成员」：参与者档案的批到的分级和路径', '成2', 'g2', (d) => { kid(d, '参与者档案', '批到的分级和路径').kind = '子成员' }],
+  ['many 写成 false：月结单的月结单明细', '成2', 'g5', (d) => { kid(d, '月结单', '月结单明细').many = false }],
+  ['审计那一栏指不到一组值对象：基金账户加一份操作日志，再把它改成只有一个（去掉 many）', '成3', 'g2', (d) => { addLog(d); delete kid(d, '基金账户', '操作日志').many }],
+  ['to 的 inner 指着根成员里没有的实体：加一栏指到参与者档案里面的联系人，再把 inner 改成「家属」', '成4', 'g2', (d) => { addInner(d); attr(d, '基金账户', '对账单寄给哪位联系人').to.inner = '家属' }],
+  ['记了根内的号、却没有另一栏指着那个根：加那一栏，再去掉基金账户「哪位老人名下的」的 to', '成4', 'g2', (d) => { addInner(d); delete attr(d, '基金账户', '哪位老人名下的').to }],
+  ['to 指着的成员不存在：基金账户「哪位老人名下的」指到「老人档案」', '成4', 'g2', (d) => { attr(d, '基金账户', '哪位老人名下的').to = { member: '老人档案' } }],
+  ['外部成员索引没有写 to（只提醒）：去掉基金账户「服务类型」的 to', '成5', 'g2', (d) => { delete attr(d, '基金账户', '服务类型').to }, '提醒'],
+  ['状态那一栏没有写取值：去掉参与者档案「她在哪一段」的 values', '成6', 'g2', (d) => { delete attr(d, '参与者档案', '她在哪一段').values }],
+  ['装着的东西在根成员上没有同名的一栏（只提醒）：把参与者档案装着的「批到的分级和路径」改个名字', '成7', 'g2', (d) => { kid(d, '参与者档案', '批到的分级和路径').name = '批的级别' }, '提醒'],
+  ['成员没有写说明（只提醒）：去掉基金账户的 note', '成7', 'g2', (d) => { delete member(d, '基金账户').note }, '提醒'],
+  // 测试、出处
+  ['测试没有写结果：去掉 c-1/t1 的 then', '测1', 'g2', (d) => { delete feat(d, 'c-1').tests[0].then }],
+  ['测试守的约束不存在：c-1/t1 的 guards 改成 g-9/c9', '测2', 'g2', (d) => { feat(d, 'c-1').tests[0].guards = 'g-9/c9' }],
+  ['出处写到了答案那一边：给命令 c-1 写上 source', '出1', 'g2', (d) => { feat(d, 'c-1').source = '手册第 3 节' }],
+]
+for (const [what, code, t, mutate, level] of THEME_CASES2) {
+  const base = new Set(checkT(loadS(t)).warns.map((w) => w.text))
+  const d = loadS(t); let res
+  try { mutate(d); res = checkT(d) } catch (e) { check('新写法的主题（' + t + '）：' + what, false, String(e && e.stack)); continue }
+  const list = level === '提醒' ? res.warns.filter((w) => !base.has(w.text)) : res.errs
+  check('新写法的主题（' + t + '）：' + what, list.some((e) => e.code === code) && !res.errs.some((e) => e.code === '脚本'), '该由 ' + code + ' 查出来。报的是：\n' + [...res.errs, ...res.warns.filter((w) => !base.has(w.text))].map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
 }
-// 在拆过的、旧的 purposes 写法上改一处，只该出提醒：退出码 0，输出里要有这几个字（提醒的条数里有一条是「业务目的改成写目的的树」）
-function warnSP(name, changeIt, ...words) {
-  splitP(); changeIt()
-  const r = run()
-  check(name, r.code === 0 && words.every((w) => r.out.includes(w)), r.out)
-  return r
+// tools/check-theme.js 查的每一条，至少有一种改坏了能查出来的测试。「脚本」那一条是核对脚本自己出错时才报的，靠改坏数据测不到，不算在里面
+{
+  const tested = new Set([...THEME_CASES.map((c) => c[1]), ...THEME_CASES2.map((c) => c[1])])
+  const missing = THEME_CHECKS.map((c) => c[0]).filter((c) => c !== '脚本' && !tested.has(c))
+  check('tools/check-theme.js 查的每一条都有反面的测试', missing.length === 0, '这几条还没有：' + missing.join('、'))
 }
+clean(); write(A + '业务/模块业务/g2.json', { topic: 'g9', groups: [], asks: [{ id: 'q-1' }, { id: 'q-1' }] })
+r = run()
+check('旧写法的主题（一个主题一个文件）：只提醒一句还是旧写法，里面的毛病不再查', r.code === 0 && r.out.includes('这个主题还是旧写法，要照新结构改写') && r.out.includes('模块业务/g2.json') && r.out.includes('0 处错，1 处提醒'), r.out)
+broken('文件夹的名字不是全局图上的主题', () => fs.cpSync(path.join(P, T1), path.join(P, A, '业务/模块业务/g7'), { recursive: true }), 'g7 不是全局图上的主题', '模块业务/g7/主题.json')
+broken('同一个主题又有文件夹又有旧写法的文件', () => write(A + '业务/模块业务/g1.json', { topic: 'g1', groups: [] }), '主题 g1 已经有新写法的文件夹', '模块业务/g1.json')
+clean(); write(A + '业务/概念/g1.json', { topic: 'g1', title: '开户', concepts: [], external: [], edges: [] })
+r = run()
+check('新写法的主题还留着概念文件：只提醒拿掉', r.code === 0 && r.out.includes('概念图由页面照成员文件（成员.json）算，这一份概念文件拿掉') && r.out.includes('业务/概念/g1.json') && r.out.includes('0 处错，1 处提醒'), r.out)
+clean(); fs.cpSync(path.join(P, T1), path.join(P, A, '业务/模块业务/g2'), { recursive: true })
+for (const t of ['g1', 'g2']) edit(A + '业务/模块业务/' + t + '/目的.json', (d) => { d.goals[0].source = '代码 src/account/open.ts' })
+r = run()
+check('目的的出处里写着的代码文件也在别的主题的出处里：只提醒，写着文件和主题', r.code === 0 && r.out.includes('出处里写着的 src/account/open.ts 也在别的主题（g2）的出处里') && r.out.includes('出处里写着的 src/account/open.ts 也在别的主题（g1）的出处里') && r.out.includes('0 处错，2 处提醒'), r.out)
+clean()
+r = spawnSync(process.execPath, [path.join(__dirname, 'check-theme.js'), path.join(P, T1)], { encoding: 'utf8' })
+check('单跑 tools/check-theme.js 查一个主题的文件夹：印出数，没有错，退出码 0', r.status === 0 && r.stdout.includes('错：没有。') && r.stdout.includes('数：目的 '), r.stdout + r.stderr)
+r = spawnSync(process.execPath, [path.join(__dirname, 'check-theme.js'), '--list'], { encoding: 'utf8' })
+check('tools/check-theme.js --list：一条一行，号、错还是提醒、查的是什么', r.status === 0 && r.stdout.trim().split('\n').length === require('./check-theme.js').CHECKS.length + 1 && r.stdout.includes('| 文1 | 错 |'), r.stdout.slice(0, 400))
 
-splitP()
-r = run()
-check('拆过的写法、旧的 purposes 写法（目的写了固定的号，规则、行为、服务、概念的栏的 for 照号写）：只有「业务目的改成写目的的树」那一条提醒', onlyMove(r), r.out)
-split()
-r = run()
-check('拆过的写法、新写法（顶层 rules、keeps 和行为、功能的 rules 和 calls 和 steps、响应的 rules 和 calls、服务、moves 的 act、顶层 concepts 里一个有自己的 keeps 和行为的概念；目的的树、各角色要办成的事（步骤带 note）、流程表、速览的 jobs；状态转换流程的 done 一份写成一个号、一份写成一列，open 一份写了、一份没写；只是查看的步骤不算它达成了哪个目的）：没查出毛病', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-brokenS('拆过的主题：规则号重复', () => edit(M1, (d) => d.rules.push({ ...d.rules[0] })), '规则号重复：r-1', '模块业务/g1.json')
-brokenS('拆过的主题：行为号重复（两样核心数据下各一个，整个主题里算）', () => edit(M1, (d) => d.core.push({ title: '卡', why: '发给客户取钱用的', sources: [], targets: [], actions: [{ ...act(d, 0) }] })), '行为号重复：act-1')
-brokenS('拆过的主题：服务号重复', () => edit(M1, (d) => d.services.push({ ...d.services[0] })), '服务号重复：s-1')
-brokenS('规则的 kind 不是那四种、没写 kind', () => edit(M1, (d) => { d.rules[0].kind = '检查'; delete d.rules[1].kind }), '规则 r-1 的 kind 写的是「检查」：只能写一直要守的、做之前要满足的、状态能不能走、怎么算的', '规则 r-2 没写 kind：只能写')
-brokenS('拆过的主题：功能的步骤里接着办的功能不存在', () => edit(M1, (d) => { fn1(d).steps = [...(fn1(d).steps ?? []), { fn: 'f-9', text: '接着办销户' }] }), '的步骤里接着办的功能 f-9 在这个主题里没有')
-brokenS('核心数据的 keeps 里挂着没有的规则', () => edit(M1, (d) => d.core[0].keeps.push('r-91')), '核心数据「账户」的 keeps 里挂着的规则 r-91 在这个主题的 rules 里没有')
-brokenS('行为的 rules 里挂着没有的规则', () => edit(M1, (d) => act(d, 0).rules.push('r-92')), '行为 act-1（开立）的 rules 里挂着的规则 r-92 在这个主题的 rules 里没有')
-brokenS('响应的 rules 里挂着没有的规则', () => edit(M1, (d) => d.chains[0].rules.push('r-93')), '响应 c-1（开了以后）的 rules 里挂着的规则 r-93 在这个主题的 rules 里没有')
-brokenS('服务的 rules 里挂着没有的规则', () => edit(M1, (d) => d.services[0].rules.push('r-94')), '服务 s-1（取一个新的账号）的 rules 里挂着的规则 r-94 在这个主题的 rules 里没有')
-brokenS('功能的 rules 里挂着没有的规则', () => edit(M1, (d) => fn1(d).rules.push('r-95')), '功能 f-1（开立账户）的 rules 里挂着的规则 r-95 在这个主题的 rules 里没有')
-r = brokenS('行为的 rules 里不是「r-数字」样子的话也当规则号查；功能的 rules 里的旧话不查', () => edit(M1, (d) => { act(d, 0).rules.push('开着才能改'); fn1(d).rules.push('一位客户只开一个账户') }), '行为 act-1（开立）的 rules 里写的「开着才能改」不是这个主题的规则号：这里只挂规则号，规则的话写在顶层 rules 里')
-check('功能的 rules 里的旧话不报', !r.out.includes('一位客户只开一个账户') && !r.out.includes('客户本人来才能销') && r.out.includes('1 处错，0 处提醒'), r.out)
-brokenS('规则没有挂在任何一处：并成一条说', () => edit(M1, (d) => { d.rules.push({ id: 'r-9', kind: '怎么算的', short: '定出利息', examples: EX }); d.core[0].keeps = [] }), '有 2 条规则没有挂在任何一处：r-2、r-9。规则挂在做它的那一个上')
-brokenS('功能叫的行为不存在', () => edit(M1, (d) => fn1(d).calls.push('act-9')), '功能 f-1（开立账户）叫的行为 act-9 在这个主题里没有')
-brokenS('响应叫的行为不存在', () => edit(M1, (d) => d.chains[0].calls.push('act-8')), '响应 c-1（开了以后）叫的行为 act-8 在这个主题里没有')
-r = brokenS('响应的 callsWhen 的键不是存在的行为号', () => edit(M1, (d) => Object.assign(d.chains[0], { alt: true, calls: ['act-2', 'act-3'], callsWhen: { 'act-2': '账户还开着', 'act-7': '账户已经销了' } })), '响应 c-1（开了以后）的 callsWhen 里写的 act-7 不是这个主题的行为号')
-check('callsWhen 里存在的行为号不报', !r.out.includes('callsWhen 里写的 act-2') && r.out.includes('1 处错，0 处提醒'), r.out)
-brokenS('功能用的服务不存在', () => edit(M1, (d) => fn1(d).services.push('s-9')), '功能 f-1（开立账户）用的服务 s-9 在这个主题里没有')
-brokenS('状态转换流程的线指着的行为不存在', () => edit(M1, (d) => { d.workflows[0].moves[0].act = 'act-9' }), '状态转换流程 w-1（账户）的线 s-1 → s-2 指着的行为 act-9 在这个主题里没有')
-// —— 顶层 concepts：不是核心数据、但自己有状态的概念，它的 keeps 和行为跟核心数据的一样查 ——
-brokenS('行为号重复：核心数据的行为和概念的行为一起算', () => edit(M1, (d) => con(d).actions.push({ id: 'act-1', title: '又一个' })), '行为号重复：act-1')
-brokenS('概念的 keeps 里挂着没有的规则', () => edit(M1, (d) => con(d).keeps.push('r-96')), '概念「开户表」的 keeps 里挂着的规则 r-96 在这个主题的 rules 里没有')
-brokenS('概念的行为的 rules 里挂着没有的规则', () => edit(M1, (d) => cact(d).rules.push('r-97')), '行为 act-4（走到办结了）的 rules 里挂着的规则 r-97 在这个主题的 rules 里没有')
-r = brokenS('只挂在概念的 keeps、概念的行为的 rules 上的规则，从这两处拿掉就没有挂在任何一处', () => edit(M1, (d) => { con(d).keeps = []; cact(d).rules = [] }), '有 2 条规则没有挂在任何一处：r-6、r-7。规则挂在做它的那一个上：核心数据或者概念的 keeps，或者行为、响应、服务、功能的 rules')
-check('规则从概念上拿掉：只报这一处', r.out.includes('1 处错，0 处提醒'), r.out)
-split(); edit(M1, (d) => Object.assign(d.chains[0], { alt: true, calls: ['act-2', 'act-4'], callsWhen: { 'act-2': '账户还开着', 'act-4': '开户表还没办结' } }))
-r = run()
-check('响应的 calls 和 callsWhen 指着概念的行为：算在，没查出毛病', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-r = brokenS('概念的行为从 concepts 里拿掉：功能的 calls、状态转换流程的线指着的就不在了', () => edit(M1, (d) => { con(d).actions = [] }), '功能 f-1（开立账户）叫的行为 act-4 在这个主题里没有', '状态转换流程 w-2（开户表）的线 s-1 → s-2 指着的行为 act-4 在这个主题里没有', '目的的树上，目的 g-1.1.2 的 act 指着的行为 act-4 在这个主题里没有')
-warnS('概念的行为没有哪项功能或响应叫它：只提醒', () => edit(M1, (d) => { fn1(d).calls = ['act-1'] }), '有 1 个行为没有哪项功能或响应叫它（不在任何 calls 里）：act-4（走到办结了）', '0 处错，1 处提醒')
-brokenSP('概念的行为的 for 指着的号不存在', () => edit(M1, (d) => { cact(d).for = 'p-9.9' }), '行为 act-4（走到办结了）的 for 写的是「p-9.9」，主题 g1 的业务目的（purposes）里没有这个号的目的')
-warnS('概念的行为的 steps[].on 对不上它自己的 edits 和 out：只提醒', () => edit(M1, (d) => { cact(d).steps[0].on = ['状态', '办结日期'] }), '有 1 处步骤（steps）的 on 里写的名字对不上副作用：行为 act-4（走到办结了）的「办结日期」。', '0 处错，1 处提醒')
-warnS('concepts 里的名字在这个主题的概念图里找不到：只提醒；目的的树上那个行为的途径跟着对不上，另有一条提醒', () => edit(M1, (d) => { con(d).title = '开户申请' }), '顶层 concepts 里的「开户申请」在这个主题的概念图里找不到这个名字的概念：title 写它在概念图里的名字',
-  'g-1.1.2 的途径写的是「开户表-走到办结了」，它的 act 指着的 act-4 是「开户申请-走到办结了」', '0 处错，2 处提醒')
-r = brokenS('concepts 里的名字和一样核心数据同名', () => edit(M1, (d) => { con(d).title = '账户' }), '顶层 concepts 里的「账户」和核心数据同名：核心数据的行为（actions）和一直要守的规则（keeps）写在 core 里它自己那一项上')
-check('concepts 里的名字和核心数据同名：错只有这一处（目的的树上那个行为的途径跟着对不上，另有一条提醒）', r.out.includes('1 处错，1 处提醒'), r.out)
-brokenS('concepts 里有一项没写名字', () => edit(M1, (d) => { delete con(d).title }), '顶层 concepts 里有一项没写名字（title）')
-// —— 旧的 purposes 写法。目的的固定的号：业务目的 p-1，更细的目的 p-1.1；for 照号找目的。这一段每一次的提醒里都有一条「业务目的改成写目的的树」 ——
-// 再添的一条更细的目的、一条业务目的（不给号就不写 id）
-const NEED2 = (id) => ({ ...(id ? { id } : {}), aim: '账户不用了能关掉', text: '客户本人来销户', source: '人 2026-01-05 说：不用了要能销', cores: ['账户'] })
-const PUR2 = (id, needIds) => ({ id, text: '客户不用的账户能关掉', from: '银行替人存钱', source: '人 2026-01-05 说：不用了要能销', needs: needIds.map((k) => NEED2(k)) })
-// 把拆过的、旧的 purposes 写法的小项目再改回更旧的写法：目的不写号，for 照先后数（p-1.1 写回 1.1）
-function splitOld() {
-  splitP()
-  const strip = (x) => { if (typeof x?.for === 'string') x.for = x.for.replace(/^p-/, '') }
-  edit(C1, (d) => d.concepts[0].fields.forEach(strip))
-  edit(M1, (d) => { for (const p of d.purposes) { delete p.id; for (const n of p.needs) delete n.id } [...d.rules, ...acts(d), ...d.services].forEach(strip) })
-}
-brokenSP('规则的 for 指着的号没有哪一条目的用', () => edit(M1, (d) => { d.rules[0].for = 'p-1.2' }), '规则 r-1 的 for 写的是「p-1.2」，主题 g1 的业务目的（purposes）里没有这个号的目的：for 写的是一条业务目的的号（id）或者一条更细的目的的号（id）')
-brokenSP('行为、服务的 for 指着的号不存在、写的不是号', () => edit(M1, (d) => { act(d, 0).for = 'p-2'; d.services[0].for = '头一条' }), '行为 act-1（开立）的 for 写的是「p-2」，主题 g1 的业务目的（purposes）里没有这个号的目的', '服务 s-1（取一个新的账号）的 for 写的是「头一条」')
-r = brokenSP('概念的栏的 for 指着的号不存在：报在概念文件上', () => edit(C1, (d) => { d.concepts[0].fields[1].for = 'p-1.5' }), '概念「账户」的栏「开户日期」的 for 写的是「p-1.5」，主题 g1 的业务目的（purposes）里没有这个号的目的', '业务/概念/g1.json')
-check('概念的栏的 for 写业务目的的号「p-1」：不报', !r.out.includes('栏「户名」') && r.out.includes('1 处错，1 处提醒'), r.out)
-r = brokenSP('目的写了号以后 for 不再照先后数：写「1.1」的指不到', () => edit(M1, (d) => { d.rules[0].for = '1.1' }), '规则 r-1 的 for 写的是「1.1」，主题 g1 的业务目的（purposes）里没有这个号的目的')
-check('目的写了号以后只报指不到的那一处，不提醒「没写固定的号」', r.out.includes('1 处错，1 处提醒') && !r.out.includes('没写固定的号'), r.out)
-splitP(); edit(M1, (d) => { d.purposes[0].needs.unshift(NEED2('p-1.2')) })
-r = run()
-check('在第 1 条业务目的的最前面插一条新的更细的目的（号用没用过的 p-1.2）：原来的 for 都还指得到', onlyMove(r), r.out)
-splitP(); edit(M1, (d) => { d.purposes[0].needs.unshift(NEED2('p-1.2')); d.rules[2].for = 'p-1.2'; act(d, 2).for = 'p-1.2' })
-r = run()
-check('for 写新插的那一条的号 p-1.2：指得到', onlyMove(r), r.out)
-r = brokenSP('目的的号重复：两条业务目的用了同一个号', () => edit(M1, (d) => d.purposes.push(PUR2('p-1', ['p-1.2']))), '目的的号（id）重复：p-1。业务目的的号之间、更细的目的的号之间、这两种之间都不能重')
-check('两条业务目的用了同一个号：错只有这一处', r.out.includes('1 处错，1 处提醒'), r.out)
-brokenSP('目的的号重复：两条更细的目的用了同一个号', () => edit(M1, (d) => d.purposes[0].needs.push(NEED2('p-1.1'))), '目的的号（id）重复：p-1.1。')
-brokenSP('目的的号重复：一条业务目的和一条更细的目的用了同一个号', () => edit(M1, (d) => d.purposes.push(PUR2('p-1.1', ['p-1.1.1']))), '目的的号（id）重复：p-1.1。')
-r = brokenSP('有的目的写了号、有的没写', () => edit(M1, (d) => d.purposes[0].needs.push(NEED2())), '有的目的写了号（id）、有的没写，没写的有 1 条：第 1 条业务目的下面的第 2 条更细的目的。业务目的和更细的目的要写号就每一条都写')
-check('有的目的写了号、有的没写：错只有这一处', r.out.includes('1 处错，1 处提醒'), r.out)
-brokenP('没拆过的主题（没写顶层 rules）也查目的的号：只有业务目的写了号', () => edit(M1, (d) => { d.purposes[0].id = 'p-1' }), '有的目的写了号（id）、有的没写，没写的有 1 条：第 1 条业务目的下面的第 1 条更细的目的。')
-cleanP(); edit(M1, (d) => { d.purposes[0].id = 'p-1'; d.purposes[0].needs[0].id = 'p-1.1' })
-r = run()
-check('没拆过的主题、目的都写了号：号上没查出毛病', onlyMove(r), r.out)
-warnSP('更细的目的的号点前面不是它所在的业务目的的号：只提醒，并成一条说', () => edit(M1, (d) => d.purposes.push(PUR2('p-2', ['p-1.3', 'p-2.1', 'p-1.4']))),
-  '有 2 条更细的目的的号（id）点前面不是它所在的业务目的的号：业务目的 p-2 下面的 p-1.3、业务目的 p-2 下面的 p-1.4。更细的目的的号是它所在的业务目的的号加一个点再加一段', '0 处错，2 处提醒')
-warnSP('目的的号不是「p-数字」「p-数字.数字」的样子：只提醒，并成一条说', () => edit(M1, (d) => d.purposes.push(PUR2('x-2', ['x-2.1', 'p-2.b']))),
-  '有 3 条目的的号（id）不是规定的样子：第 2 条业务目的的「x-2」、第 2 条业务目的下面的第 1 条更细的目的的「x-2.1」、第 2 条业务目的下面的第 2 条更细的目的的「p-2.b」。业务目的的号写成「p-数字」，比如「p-1」「p-2」；更细的目的的号写成「p-数字.数字」',
-  '有 1 条更细的目的的号（id）点前面不是它所在的业务目的的号：业务目的 x-2 下面的 p-2.b。', '0 处错，3 处提醒')
-cleanP(); edit(M1, (d) => { d.purposes[0].id = '1'; d.purposes[0].needs[0].id = '1.1' })
-r = run()
-check('号写成纯数字「1」「1.1」：只提醒号不是规定的样子', r.code === 0 && r.out.includes('有 2 条目的的号（id）不是规定的样子：第 1 条业务目的的「1」、第 1 条业务目的下面的第 1 条更细的目的的「1.1」。') && r.out.includes('0 处错，2 处提醒'), r.out)
-splitOld()
-r = run()
-check('旧写法（目的不写号，for 写「1.1」照先后数）：for 指得到，不算错；提醒给目的写上固定的号，一个主题一条',
-  r.code === 0 && r.out.includes('有 11 处写了 for，而业务目的和更细的目的都没写固定的号（id）：for 现在是照先后数的，在中间插一条目的，后面的指向都会错位。给业务目的和更细的目的各写一个固定的号') && r.out.includes('0 处错，2 处提醒'), r.out)
-splitOld(); edit(M1, (d) => { d.rules[0].for = '1.2' })
-r = run()
-check('旧写法：for 指着的更细的目的不存在，照先后数的话报', r.code === 1 && r.out.includes('规则 r-1 的 for 写的是「1.2」，主题 g1 的业务目的（purposes）里没有这一条：for 写成「业务目的的序号.更细的目的的序号」，从 1 数起') && r.out.includes('1 处错，2 处提醒'), r.out)
-splitOld(); edit(M1, (d) => { d.purposes[0].needs.push(NEED2()); d.rules[2].for = '1.2'; act(d, 2).for = '1.2' })
-r = run()
-check('旧写法：for 写「1.2」、第 1 条业务目的下面有第 2 条更细的目的：指得到，多出来的只有「没写固定的号」那一条提醒', r.code === 0 && r.out.includes('没写固定的号') && r.out.includes('0 处错，2 处提醒'), r.out)
-splitOld(); edit(C1, (d) => d.concepts[0].fields.forEach((x) => { delete x.for })); edit(M1, (d) => [...d.rules, ...acts(d), ...d.services].forEach((x) => { delete x.for }))
-r = run()
-check('旧写法、主题里没有东西写 for：不提醒「没写固定的号」', onlyMove(r) && !r.out.includes('没写固定的号'), r.out)
-splitOld(); edit(M1, (d) => [...d.rules, ...acts(d), ...d.services].forEach((x) => { delete x.for }))
-r = run()
-check('旧写法、只有概念的栏写了 for：也提醒，报在模块文件上', r.code === 0 && r.out.includes('有 2 处写了 for，而业务目的和更细的目的都没写固定的号（id）') && r.out.includes('0 处错，2 处提醒'), r.out)
-splitP(); edit(C1, (d) => d.concepts[0].fields.forEach((x) => { delete x.for })); edit(M1, (d) => { delete d.purposes; [...d.rules, ...acts(d), ...d.services].forEach((x) => { delete x.for }) })
-r = run()
-check('写了顶层 rules、既没写 purposes 也没写 goals 的主题：提醒没写目的的树（goals），不提醒没写业务目的（purposes）', r.code === 0 && r.out.includes('没写目的的树（goals）：这块业务要达到哪几个目的') && !r.out.includes('没写业务目的（purposes）') && r.out.includes('0 处错，1 处提醒'), r.out)
-
-// —— 下面又回到拆过的写法、新写法上 ——
-warnS('规则没有例子也没有 items：只提醒，并成一条说；只有 items 的不算', () => edit(M1, (d) => { delete d.rules[0].examples; d.rules[2].examples = [] }), '有 2 条规则没有例子（examples），也没有并着的几小条（items）：r-1、r-3。', '0 处错，1 处提醒')
-warnS('规则的出处写在 from 里而没写 source：只提醒，并成一条说；两样都写了的不算', () => edit(M1, (d) => { for (const x of [d.rules[0], d.rules[1]]) { x.from = x.source; delete x.source } d.rules[2].from = '旧的出处' }),
-  '有 2 条规则写了 from 而没写 source：r-1、r-2。规则的出处写在 source 里，和别处一样；from 是旧写法', '0 处错，1 处提醒')
-warnS('行为没有哪项功能或响应叫它：只提醒，并成一条说', () => edit(M1, (d) => { d.chains[0].calls = []; fn2(d).calls = [] }), '有 2 个行为没有哪项功能或响应叫它（不在任何 calls 里）：act-2（记下发了卡）、act-3（走到销了）',
-  '有 2 个角色的步骤写了功能或者响应，却一个目的都没达成：j-1.2（给开好的账户发卡）、j-2.2（销户）。', '0 处错，2 处提醒')
-warnS('功能、行为、服务的 steps[].on 对不上它自己的 edits 和 out：只提醒，并成一条说', () => edit(M1, (d) => { fn1(d).steps.push({ text: '发短信', on: ['开户通知', '短信'] }); act(d, 0).steps[0].on = ['户名', '余额']; act(d, 0).steps[1].on = ['账户已开：带着户名和开户日期']; d.services[0].steps[0].on = ['序号'] }),
-  '有 3 处步骤（steps）的 on 里写的名字对不上副作用：功能 f-1（开立账户）的「短信」、行为 act-1（开立）的「余额」「账户已开：带着户名和开户日期」、服务 s-1（取一个新的账号）的「序号」。', '0 处错，1 处提醒')
-split(); edit(M1, (d) => { fn2(d).subject.edits = ['销户日期：记下当天']; fn2(d).steps.push({ text: '记下销户的日子', on: ['销户日期'] }) })
-r = run()
-check('功能没有自己的 edits 时，steps[].on 对着 subject.edits 冒号前面的名字看：没查出毛病', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-
-// —— 标「查看」的功能：只是看、不改数据 ——
-const fnV = (d) => d.groups[1].functions[0]
-broken('核心数据的来路、去处上 op 写「查看」：还是算错', () => edit(M1, (d) => { d.core[0].sources[0].steps[0].op = '查看' }), 'op 写的是「查看」：只能写创建、更新、删除', '只是读了这样核心数据的事不算它的来路、去处')
-clean(); edit(M1, (d) => { delete fnV(d).calls })
-r = run()
-check('标「查看」的功能没写 subject.to、没写 subject.edits、也没写 calls：不算错，不提醒没列 subject.edits', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-broken('别的功能照旧要求 subject.to', () => edit(M1, (d) => { delete fn1(d).subject.to }), '功能 f-1（开立账户）没写业务数据：subject 写它主要动的那样数据（title）和变成什么（to）')
-broken('标「查看」的功能没写它看的是哪样数据', () => edit(M1, (d) => { delete fnV(d).subject.title }), '功能 f-3（查看一个账户）没写业务数据：标「查看」的功能在 subject 里写它看的是哪样数据（title）')
-broken('标「查看」的功能写了 subject.edits', () => edit(M1, (d) => { fnV(d).subject.edits = ['户名：照开户表记下'] }), '功能 f-3（查看一个账户）标的是「查看」，却写了动了哪几项（edits）：查看不改数据，要改数据的不是查看')
-broken('标「查看」的功能写了 out', () => edit(M1, (d) => { fnV(d).out = [{ kind: '通知', title: '查询通知' }] }), '功能 f-3（查看一个账户）标的是「查看」，却写了顺带留下的（out）：查看不改数据，要改数据的不是查看')
-brokenS('标「查看」的功能的 calls 里有行为', () => edit(M1, (d) => { fnV(d).calls = ['act-2'] }), '功能 f-3（查看一个账户）标的是「查看」，却叫了行为（calls 里的 act-2）：查看不改数据，要改数据的不是查看')
-brokenS('标「查看」的功能三样都写了：并成一条说', () => edit(M1, (d) => { fnV(d).subject.edits = ['户名：照开户表记下']; fnV(d).out = [{ kind: '通知', title: '查询通知' }]; fnV(d).calls = ['act-2'] }),
-  '却写了动了哪几项（edits）、写了顺带留下的（out）、叫了行为（calls 里的 act-2）：查看不改数据', '1 处错')
-clean(); edit(M1, (d) => { fnV(d).out = []; fnV(d).subject.edits = [] })
-r = run()
-check('标「查看」的功能的 out、subject.edits 是空的一列：不算写了', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-clean(); edit(M1, (d) => { delete fnV(d).returns })
-r = run()
-check('标「查看」的功能没写 returns：只提醒', r.code === 0 && r.out.includes('功能 f-3（查看一个账户）标的是「查看」，没写看到的是什么（returns）') && r.out.includes('0 处错，1 处提醒'), r.out)
-split(); edit(M1, (d) => { d.rules.push({ id: 'r-8', kind: '怎么算的', short: '定出账户开了多少天，照开户日期到今天', text: '账户开了多少天，是从开户日期数到今天。', source: '人 2026-01-05 说', for: 'j-2.1', examples: [{ given: '账户是三天前开的', when: '柜员查看这个账户', then: '看到开了三天' }] }); Object.assign(fnV(d), { rules: ['r-8'], services: ['s-1'], steps: [{ text: '照账号找到这个账户' }, { call: { topic: '客户', title: '查客户档案' }, text: '调用客户的功能：查客户档案' }] }) })
-r = run()
-check('拆过的主题里标「查看」的功能带着自己的规则、步骤、用的服务、调用别的主题的功能：没查出毛病', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-
-// —— 规则的 covers：这条规则管着哪几样 ——
-brokenS('规则的 covers 不是一列（写成了一句话）', () => edit(M1, (d) => { d.rules[1].covers = '账户 › 户名' }), '规则 r-2 的 covers 要写成一列名字')
-brokenS('规则的 covers 里有一项不是名字', () => edit(M1, (d) => { d.rules[5].covers = ['开户表', { title: '状态' }] }), '规则 r-6 的 covers 要写成一列名字')
-warnS('covers 里的名字找不到（概念不在、带栏的概念不在、概念在而栏不在）：只提醒，一个主题并成一条', () => edit(M1, (d) => { d.rules[1].covers = ['账户 › 户名', '账户 › 余额', '总账']; d.rules[5].covers = ['没有的概念 › 状态', '开户表 › 状态'] }),
-  '有 2 条规则的 covers 里有名字找不到：r-2 的「账户 › 余额」「总账」、r-6 的「没有的概念 › 状态」。', '0 处错，1 处提醒')
-warnS('「一直要守的」规则没写 covers、或者写成空的一列：只提醒，一个主题并成一条，列规则号', () => edit(M1, (d) => { delete d.rules[1].covers; d.rules[5].covers = [] }),
-  '有 2 条「一直要守的」规则没写它管着哪几样（covers）：r-2、r-6。', '0 处错，1 处提醒')
-split(); edit(M1, (d) => { d.rules[3].covers = ['账户', '开户表›状态'] })
-r = run()
-check('别的三种规则不写 covers 不提醒；写了的照样查名字，找得到就没查出毛病（› 两边不留空格也认）', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-split(); edit(M1, (d) => { d.core.push({ title: '卡', why: '发给客户取钱用的', sources: [], targets: [] }); d.rules[1].covers.push('卡'); d.goals[0].parts[0].parts[2].land = '卡-卡号' })
-r = run()
-check('covers 里、目的的落点里写这个主题的核心数据的名字：概念图上没有它也算找得到', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-
-// —— 目的的树（goals）：写了才查 ——
-// 树上第 i 个最底下的到得了的目的（g-1.1.1 … g-1.1.4）；第 j 件事的第 i 个步骤
-const leaf = (d, i) => d.goals[0].parts[0].parts[i], step = (d, j, i) => d.jobs[j].steps[i]
-r = brokenS('目的的树：目的号重复', () => edit(M1, (d) => { leaf(d, 1).id = 'g-1.1.1' }), '目的的树（goals）里目的号（id）重复：g-1.1.1。目的号在整棵树里不能重')
-check('目的号重复：只报这一处', r.out.includes('1 处错，0 处提醒'), r.out)
-brokenS('目的的树：act 指着的行为不存在；原来由它进树的行为跟着没进树', () => edit(M1, (d) => { leaf(d, 0).act = 'act-9' }), '目的的树上，目的 g-1.1.1 的 act 指着的行为 act-9 在这个主题里没有：act 写途径那个行为的号，核心数据的行为和顶层 concepts 里概念的行为都算', '有 1 个行为没进目的的树：act-1（开立）', '1 处错，1 处提醒')
-warnS('目的的树：节点又写了 parts 又写了 way、parts 和 way 都没写：只提醒，各并成一条', () => edit(M1, (d) => { d.goals[0].parts[0].way = '账户-开立'; d.goals[0].parts.push({ id: 'g-1.3', aim: '客户随时知道自己的账户还开不开着' }) }),
-  '目的的树上有 1 个目的又写了子目的（parts）又写了途径（way）：g-1.1。', '目的的树上有 1 个目的既没写子目的（parts）也没写途径（way）：g-1.3。', '0 处错，2 处提醒')
-warnS('目的的树：写了 parts 的节点没写 plan、节点没写 aim：只提醒', () => edit(M1, (d) => { delete d.goals[0].plan; delete leaf(d, 0).aim }),
-  '目的的树上有 1 个到不了的目的没写如何拆为子目的（plan）：g-1。plan 只说哪几个子目的要成立、哪一个要等哪一个', '目的的树上有 1 个目的没写目的（aim）：g-1.1.1。', '0 处错，2 处提醒')
-warnS('目的的树：目的号不是「g-1」「g-1.2」的样子、没写号：只提醒，并成一条', () => edit(M1, (d) => { d.goals.push({ id: '目的二', aim: '每一次开户都留着一份记录', way: '开户、销户都留一份记录' }, { aim: '销户也留着一份记录', way: '开户、销户都留一份记录' }) }),
-  '目的的树上有 2 个目的号（id）不是规定的样子：「目的二」、没写号的「销户也留着一份记录」。目的号写成「g-数字」，往下一层加一个点再加一段数字', '0 处错，1 处提醒')
-warnS('目的的树：子目的的号不是接着上一层的号往下写的（接错了上一层、多了一段、最上面一层带了点）：只提醒，并成一条', () => edit(M1, (d) => { leaf(d, 2).id = 'g-1.2.1'; leaf(d, 3).id = 'g-1.1.4.1'; d.goals.push({ id: 'g-2.1', aim: '每一次开户都留着一份记录', way: '开户、销户都留一份记录' }) }),
-  '目的的树上有 3 个目的号（id）不是接着上一层的号往下写的：g-1.1 下面的 g-1.2.1、g-1.1 下面的 g-1.1.4.1、最上面一层的 g-2.1。', '0 处错，1 处提醒')
-warnS('目的的树：写了 act 的节点，way 不是「这个行为所在的成员的名字-这个行为的名字」：只提醒，并成一条', () => edit(M1, (d) => { leaf(d, 0).way = '开立账户'; leaf(d, 1).way = '账户-走到办结了' }),
-  '目的的树上有 2 个目的的途径（way）和它的 act 指着的行为对不上：g-1.1.1 的途径写的是「开立账户」，它的 act 指着的 act-1 是「账户-开立」；g-1.1.2 的途径写的是「账户-走到办结了」，它的 act 指着的 act-4 是「开户表-走到办结了」。', '0 处错，1 处提醒')
-warnS('目的的树：一个行为没进树：只提醒；用它的那个步骤跟着一个目的都没达成', () => edit(M1, (d) => { delete leaf(d, 2).act; leaf(d, 2).way = '记下这个账户发了哪一张卡' }),
-  '有 1 个行为没进目的的树：act-2（记下发了卡）。没有哪个到得了的目的的 act 指着它', '有 1 个角色的步骤写了功能或者响应，却一个目的都没达成：j-1.2（给开好的账户发卡）。流程里多了目的的树上没有的目的：回头看目的和模型', '0 处错，2 处提醒')
-warnS('目的的树：落点横线前面的名字（没有横线就是整句）不是这个主题概念图上的概念、也不是核心数据：只提醒，并成一条', () => edit(M1, (d) => { leaf(d, 0).land = '总账-余额'; leaf(d, 1).land = '客户交来的开户表' }),
-  '目的的树上有 2 个目的的落点（land）里横线前面的名字找不到：g-1.1.1 的「总账」、g-1.1.2 的「客户交来的开户表」。', '0 处错，1 处提醒')
-split(); edit(M1, (d) => { leaf(d, 0).land = '账户-户名、开户日期；开户表-状态'; leaf(d, 1).land = '开户表；账户' })
-r = run()
-check('落点写了几样、用全角分号隔开：每一段横线前面的名字（没有横线就是整段）都找得到，没查出毛病', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-warnS('落点写了几样：每一段各查各的，找不到的那几段都列出来，找得到的不列', () => edit(M1, (d) => { leaf(d, 0).land = '账户-户名；总账-余额；分户账' }),
-  '目的的树上有 1 个目的的落点（land）里横线前面的名字找不到：g-1.1.1 的「总账」「分户账」。', '用全角分号「；」隔开', '0 处错，1 处提醒')
-warnS('目的的树：外部调用的主题名不是全局图上的主题：只提醒', () => edit(M1, (d) => { leaf(d, 3).way = '外部调用-总账-开分户账' }),
-  '目的的树上有 1 个目的的途径（way）写的是外部调用，里面的主题名不是全局图上的主题：g-1.1.4 的「外部调用-总账-开分户账」。', '0 处错，1 处提醒')
-split(); edit(M1, (d) => { leaf(d, 3).way = '外部调用-总账（核心系统）-开分户账'; leaf(d, 3).land = '向总账发出的一次请求' })
-r = run()
-check('外部调用别的上下文的主题（写成「主题名（上下文名）」）：不查主题名；途径是外部调用的，落点不查', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-warnS('写了 goals 还留着 purposes：只提醒拿掉，purposes 里写的不再查', () => edit(M1, (d) => { d.purposes = PUR(); d.purposes[0].needs[0].cores = ['总账'] }), '写了目的的树（goals），还留着 purposes：purposes 不再读了，拿掉', '0 处错，1 处提醒')
-// 旧样子的目的的树不认：只提醒一条要重做，这棵树不再逐条查，行为有没有进树、步骤有没有达成目的也跳过
-const OLD = '目的的树（goals）是旧的样子，要重做'
-const quiet = (r) => r.code === 0 && r.out.includes(OLD) && r.out.includes('0 处错，1 处提醒')
-split(); edit(M1, (d) => { d.goals = [{ id: 'g-1', title: '钱记到人头上', answer: '给每位客户开一个账户', basis: '人 2026-01-05 说', parts: [{ id: 'g-1', fn: 'f-1' }, { id: '乱写的号', chain: 'c-1', act: 'act-9', land: '总账-余额' }] }] })
-r = run()
-check('旧样子的目的的树（节点带 title、answer、basis，parts 里的项带 fn、chain）：只提醒一条要重做；号重复、act 找不到、落点找不到、行为没进树、步骤没达成目的都不说', quiet(r) && !r.out.includes('没进目的的树') && !r.out.includes('一个目的都没达成') && !r.out.includes('目的的树上'), r.out)
-split(); edit(M1, (d) => { d.goals[0].basis = '人 2026-01-05 说' })
-r = run()
-check('旧样子的目的的树：只有一个节点带 basis 也算', quiet(r), r.out)
-split(); edit(M1, (d) => { d.goals[0].parts[0].answer = '开户时照开户表开立账户' })
-r = run()
-check('旧样子的目的的树：只有一个节点带 answer 也算', quiet(r), r.out)
-split(); edit(M1, (d) => { leaf(d, 0).title = '客户来了就能存' })
-r = run()
-check('旧样子的目的的树：只有一个节点带 title 也算', quiet(r), r.out)
-split(); edit(M1, (d) => { leaf(d, 0).fn = 'f-1' })
-r = run()
-check('旧样子的目的的树：只有 parts 里的一项带 fn 也算', quiet(r), r.out)
-split(); edit(M1, (d) => { leaf(d, 2).chain = 'c-1' })
-r = run()
-check('旧样子的目的的树：只有 parts 里的一项带 chain 也算', quiet(r), r.out)
-
-// —— 分叉的三种写法，功能和响应都能用；叫到的行为三种都算上 ——
-split(); edit(M1, (d) => { Object.assign(fn2(d), { calls: [], branches: [{ when: '客户本人来', calls: ['act-3', { text: '把销户回单交给客户', only: '客户要回单的时候' }] }, { when: '代办的人来', calls: [{ text: '请代办的人回去拿委托书' }] }] }) })
-r = run()
-check('功能的分叉写成 branches：这条路里叫的行为算有人叫、算它的步骤达成了目的；{ text, only } 这样的一项不是行为号，不当成找不到的行为：没查出毛病', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-split(); edit(M1, (d) => { Object.assign(d.chains[0], { calls: [], branches: [{ when: '账户还开着', calls: ['act-2'], callsWhen: { 'act-2': '客户要了卡' } }, { when: '账户已经销了', calls: [] }] }) })
-r = run()
-check('响应的分叉写成 branches，路里再带 callsWhen：没查出毛病', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-brokenS('branches 里指着的行为号不存在、branches 里 callsWhen 的键不是行为号（功能、响应都查）', () => edit(M1, (d) => { fn2(d).branches = [{ when: '客户本人来', calls: ['act-9', { text: '把销户回单交给客户' }] }]; d.chains[0].branches = [{ calls: ['act-2'], callsWhen: { 'act-8': '客户要了卡' } }] }),
-  '功能 f-2（销户）的分叉（branches）里第 1 条路「客户本人来」叫的行为 act-9 在这个主题里没有', '响应 c-1（开了以后）的分叉（branches）里第 1 条路的 callsWhen 里写的 act-8 不是这个主题的行为号', '2 处错，0 处提醒')
-brokenS('功能的 callsWhen 的键不是存在的行为号：和响应的一样查', () => edit(M1, (d) => { Object.assign(fn1(d), { alt: true, callsWhen: { 'act-1': '开户表填全了', 'act-7': '开户表没填全' } }) }), '功能 f-1（开立账户）的 callsWhen 里写的 act-7 不是这个主题的行为号', '1 处错，0 处提醒')
-split(); edit(M1, (d) => { Object.assign(d.chains[0], { calls: ['act-2'], callsWhen: { 'act-2': '客户要了卡' } }); Object.assign(fn2(d), { calls: [], callsWhen: { 'act-3': '账户里没有钱了' } }) })
-r = run()
-check('不互斥、各看各的条件：只写 callsWhen、不写 alt。行为号在 calls 里的、只写在 callsWhen 的键上的，都算叫到了：没查出毛病', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-warnS('主要步骤也照分叉算：功能把叫的行为都写进 branches，它的步骤还是主要步骤', () => edit(M1, (d) => { Object.assign(fn1(d), { calls: [], branches: [{ when: '开户表填全了', calls: ['act-1', 'act-4'] }, { when: '开户表没填全', calls: [{ text: '把开户表退给客户补填' }] }] }); d.tours[0].steps[0].jobs = [] }),
-  '有 1 个主要步骤没出现在主要流程速览里：j-1.1（照开户表开立账户）。', '0 处错，1 处提醒')
-
-// —— 各角色要办成的事（jobs）：写了才查 ——
-// 再添的一项功能：改户名，不叫行为
-const F4 = { id: 'f-4', title: '改户名', who: '柜员', intent: '客户改了名字的时候把账户上的户名改过来', subject: { title: '这位客户的账户', op: '更新', to: '户名改成新的' }, in: [], out: [], calls: [] }
-r = brokenS('事的号、步骤的号重复', () => edit(M1, (d) => { d.jobs.push({ id: 'j-1', by: '主管', title: '抽查一个账户', done: '看过了', steps: [{ id: 'j-1.1', title: '查看这个账户', fns: ['f-3'] }] }) }), '各角色要办成的事（jobs）里的号（id）重复：j-1、j-1.1。事的号、角色的步骤的号都不能重')
-check('事的号、步骤的号重复：只报这一处', r.out.includes('1 处错，0 处提醒'), r.out)
-brokenS('步骤的 fns、chains 指着的功能、响应不存在', () => edit(M1, (d) => { step(d, 0, 0).fns.push('f-9'); step(d, 0, 1).chains.push('c-9') }),
-  '角色的步骤 j-1.1（照开户表开立账户）用到的功能 f-9 在这个主题里没有', '角色的步骤 j-1.2（给开好的账户发卡）用到的响应 c-9 在这个主题里没有', '2 处错，0 处提醒')
-warnS('一项功能、一条响应没有被哪个步骤用到：只提醒，各并成一条', () => edit(M1, (d) => { d.groups[0].functions.push(F4); d.chains.push({ id: 'c-2', title: '销了以后', after: { title: '账户', to: '销了' }, then: [{ kind: '通知', title: '销户通知' }] }) }),
-  '有 1 项功能没有被哪个角色的步骤用到：f-4（改户名）。', '有 1 条响应没有被哪个角色的步骤用到：c-2（销了以后）。', '0 处错，2 处提醒')
-warnS('一个步骤写了功能，却一个目的都没达成：只提醒，话里说回头看目的和模型', () => edit(M1, (d) => { d.groups[0].functions.push(F4); d.jobs[1].steps.push({ id: 'j-2.3', title: '改户名', fns: ['f-4'] }) }),
-  '有 1 个角色的步骤写了功能或者响应，却一个目的都没达成：j-2.3（改户名）。流程里多了目的的树上没有的目的：回头看目的和模型', '0 处错，1 处提醒')
-warnS('功能全是查看的步骤再带上一条响应，就不算只是查看：响应没叫到树上的行为，照样提醒', () => edit(M1, (d) => { d.chains[0].calls = []; step(d, 1, 0).chains = ['c-1'] }),
-  '却一个目的都没达成：j-1.2（给开好的账户发卡）、j-2.1（查看这个账户）。', '0 处错，2 处提醒')
-warnS('步骤的功能没叫行为、但有一步调用了别的主题的功能，树上有这个外部调用的目的：算达成了，不提醒', () => edit(M1, (d) => { fn1(d).calls = [] }),
-  '有 2 个行为没有哪项功能或响应叫它（不在任何 calls 里）：act-1（开立）、act-4（走到办结了）', '0 处错，1 处提醒')
-warnS('再把调用别的主题的那一步也拿掉：这个步骤就一个目的都没达成', () => edit(M1, (d) => { fn1(d).calls = []; fn1(d).steps = fn1(d).steps.filter((st) => st.call?.topic !== '记账') }),
-  '却一个目的都没达成：j-1.1（照开户表开立账户）。', '0 处错，2 处提醒')
-warnS('一个步骤 fns、chains 都没写：只提醒', () => edit(M1, (d) => { d.jobs[0].steps.push({ id: 'j-1.3', title: '把卡交给客户' }) }), '有 1 个角色的步骤既没写功能（fns）也没写响应（chains）：j-1.3（把卡交给客户）。', '0 处错，1 处提醒')
-split(); edit(M1, (d) => { delete d.goals; d.rules[1].for = 'j-1.1' })
-r = run()
-check('写了 jobs、没写 goals 也没写 purposes：提醒没写目的的树，不提醒没写业务目的（purposes），也不去算步骤达成了哪个目的',
-  r.code === 0 && r.out.includes('没写目的的树（goals）') && !r.out.includes('没写业务目的（purposes）') && !r.out.includes('一个目的都没达成') && r.out.includes('0 处错，1 处提醒'), r.out)
-split(); edit(M1, (d) => { delete d.goals; d.rules[1].for = 'j-1.1'; d.purposes = PUR(); Object.assign(d.purposes[0].needs[0], { fns: ['f-1'], chains: [] }) })
-r = run()
-check('写了 jobs 和 purposes、没写 goals：功能、响应不再查挂没挂到更细的目的上（改查有没有被步骤用到），规则的 for 指着步骤号也认',
-  r.code === 0 && !r.out.includes('没有挂到哪一条更细的目的上') && onlyMove(r), r.out)
-
-// —— 流程表（flows）：写了才查 ——
-brokenS('流程表里段的、路的、随时可能发生的那一段的 parts 指着的步骤不存在', () => edit(M1, (d) => { const t = d.flows[0]; t.stages[0].parts.push('j-9.1'); t.stages[1].roads[0].parts.push('j-9.2'); t.anytime.parts.push('j-9.3') }),
-  '流程表「从客户来开户到账户不用了关掉」的第 1 段「开立账户」里指着的角色的步骤 j-9.1 在这个主题的 jobs 里没有', '的第 2 段「账户不用了」的路「客户本人来销户」里指着的角色的步骤 j-9.2 在这个主题的 jobs 里没有',
-  '随时可能发生的那一段（anytime）里指着的角色的步骤 j-9.3 在这个主题的 jobs 里没有', '3 处错，0 处提醒')
-warnS('流程表的一段又写了 parts 又写了 roads、段的 states 里的名字不是状态名：只提醒', () => edit(M1, (d) => { d.flows[0].stages[1].parts = ['j-2.2']; d.flows[0].stages[0].states.push('冻着') }),
-  '流程表里有 1 段又写了顺着办的步骤（parts）又写了几条路（roads）：流程表「从客户来开户到账户不用了关掉」的第 2 段「账户不用了」。',
-  '流程表里有 1 段的 states 里写的名字不是这个主题哪一份状态转换流程里的状态名：流程表「从客户来开户到账户不用了关掉」的第 1 段「开立账户」写的「冻着」。', '0 处错，2 处提醒')
-
-// —— 主要流程速览的 jobs、状态转换流程的 done 和 open、主要步骤 ——
-brokenS('主要流程速览的 jobs 指着的步骤不存在', () => edit(M1, (d) => { d.tours[0].steps[0].jobs.push('j-9.9') }), '主要流程速览「开一个户」里指着的角色的步骤 j-9.9 在这个主题的 jobs 里没有', '1 处错，0 处提醒')
-split(); edit(M1, (d) => { d.tours[0].steps[0].jobs = []; d.jobs.flatMap((j) => j.steps).find((s) => s.id === 'j-1.1').again = true })
-r = run()
-check('标了 again 的步骤是不顺利时才重走的，不算主要步骤：没进速览也不提醒', r.code === 0 && !r.out.includes('主要步骤没出现在主要流程速览里'), r.out)
-warnS('主要步骤没出现在哪一条速览的哪一步的 jobs 里：只提醒', () => edit(M1, (d) => { d.tours[0].steps[0].jobs = [] }), '有 1 个主要步骤没出现在主要流程速览里：j-1.1（照开户表开立账户）。', '0 处错，1 处提醒')
-warnS('没叫新开一样东西的行为、只叫了一条往前的线上的行为的步骤，也是主要步骤', () => edit(M1, (d) => { d.tours[0].steps[0].jobs = []; delete d.workflows[0].open }), '有 1 个主要步骤没出现在主要流程速览里：j-1.1（照开户表开立账户）。', '0 处错，1 处提醒')
-// 往前的线：账户多一个状态「冻着」，三条线照先后是 开着 → 冻着（冻结）、冻着 → 开着（解冻）、开着 → 销了（销户），办成的终点是销了。冻结、解冻各有一项功能、一个步骤
-const freeze = (again) => edit(M1, (d) => {
-  d.core[0].actions.push({ id: 'act-5', title: '走到冻着', from: '开着', to: '冻着', does: '账户冻着，不能存取', rules: [], edits: ['状态：开着 → 冻着'] }, { id: 'act-6', title: '走回开着', from: '冻着', to: '开着', does: '账户又开着', rules: [], edits: ['状态：冻着 → 开着'] })
-  d.goals[0].parts.push({ id: 'g-1.3', aim: '有疑问的账户能先停下来', way: '账户-走到冻着', act: 'act-5' }, { id: 'g-1.4', aim: '查清楚了的账户能接着用', way: '账户-走回开着', act: 'act-6' })
-  d.groups[0].functions.push({ ...F4, id: 'f-5', title: '冻结账户', calls: ['act-5'] }, { ...F4, id: 'f-6', title: '解冻账户', calls: ['act-6'] })
-  d.jobs.push({ id: 'j-3', by: '主管', title: '把有疑问的账户停下来查清楚', done: '账户又开着，或者销了', steps: [{ id: 'j-3.1', title: '冻结账户', fns: ['f-5'] }, { id: 'j-3.2', title: '解冻账户', fns: ['f-6'] }] })
-  const w = d.workflows[0]
-  w.states.push({ id: 's-3', title: '冻着' })
-  w.moves = [{ from: 's-1', to: 's-3', label: '冻结', act: 'act-5', ...(again ? { again: true } : {}) }, { from: 's-3', to: 's-1', label: '解冻', act: 'act-6' }, { from: 's-1', to: 's-2', label: '销户', act: 'act-3' }]
-  w.done = 's-2'
-})
-split(); freeze(false)
-r = run()
-check('往前的线：从去处走得到终点、又走不回来处的才算。冻结、销户算，解冻走回了冻结的来处不算，它的步骤不是主要步骤',
-  r.code === 0 && r.out.includes('有 2 个主要步骤没出现在主要流程速览里：j-2.2（销户）、j-3.1（冻结账户）。') && r.out.includes('0 处错，1 处提醒'), r.out)
-split(); freeze(true)
-r = run()
-check('往前的线：标了 again 的线不算。冻结标了 again 以后，解冻从去处走得到终点、沿往前的线也走不回来处，照算法算往前的',
-  r.code === 0 && r.out.includes('有 2 个主要步骤没出现在主要流程速览里：j-2.2（销户）、j-3.2（解冻账户）。') && r.out.includes('0 处错，1 处提醒'), r.out)
-warnS('写了 jobs 的主题里，一份状态转换流程没标 done：只提醒，说算不出主要步骤', () => edit(M1, (d) => { delete d.workflows[1].done }), '有 1 份状态转换流程没标办成的终点（done）：w-2（开户表）。没标 done 就分不出哪几条线是往前的，算不出主要步骤', '0 处错，1 处提醒')
-brokenS('done 指着的状态号、open 指着的行为号不存在（写成一列的也一个个查）', () => edit(M1, (d) => { d.workflows[0].done = ['s-1', 's-9']; d.workflows[0].open = ['act-1', 'act-9'] }),
-  '状态转换流程 w-1（账户）的 done 指着的 s-9 不是它的状态', '状态转换流程 w-1（账户）的 open 指着的行为 act-9 在这个主题里没有', '2 处错，0 处提醒')
-
-// —— 写了 goals 或者 jobs 的主题：for 换了查法 ——
-brokenS('规则的 for 指着的号不是角色的步骤号、也不是目的号（事的号、旧的目的号都不算）', () => edit(M1, (d) => { d.rules[0].for = 'j-9.9'; d.rules[2].for = 'j-2'; d.rules[3].for = 'p-1.1' }),
-  '规则 r-1 的 for 写的是「j-9.9」，主题 g1 里没有这个号的角色的步骤，目的的树上也没有这个号的目的', '规则 r-3 的 for 写的是「j-2」', '规则 r-4 的 for 写的是「p-1.1」', '3 处错，0 处提醒')
-split(); edit(M1, (d) => { act(d, 0).for = 'g-1.1.1'; cact(d).for = '随便写的'; d.services[0].for = 'p-9.9' })
-r = run()
-check('写了 goals 或者 jobs 的主题，行为、服务的 for 不查：写不写、写的是什么都不说', r.code === 0 && r.out.includes('没查出毛病'), r.out)
-warnS('写了 goals 的主题，概念的栏的 for 不查；还写着的提醒拿掉，并成一条，报在概念文件上', () => edit(C1, (d) => { d.concepts[0].fields[0].for = 'p-9'; d.concepts[0].fields[1].for = 'g-1' }),
-  '有 2 个栏还写着 for：账户 › 户名、账户 › 开户日期。主题 g1 写了目的的树（goals），概念的栏不再写 for 和 why，拿掉', '业务/概念/g1.json', '0 处错，1 处提醒')
 
 clean(); write(A + '界面/N-1/旧的.html', '<p>没人用</p>')
 r = run()
