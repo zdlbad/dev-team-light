@@ -376,6 +376,9 @@ const cases = [
   ...['mem:0', 'mem:1'].map((k) => ['#样例系统/module/g2', (s) => winKeys(popup(s)) === k && popup(s).includes('data-pop-close="1"') && popup(s).length > 2000, '', undefined, '?fold=all&pop=' + k]),
   // 数据里没有的号开不出窗口，不抛错；没有状态那一栏的成员（基金账户）没有「状态怎么走」的窗口
   ['#样例系统/module/g2', (s) => popup(s) === '', '', undefined, '?pop=feat:c-99,beh:b-99,svc:ds-9,mem:7,wf:1'],
+  // 响应听的是别的主题发来的事件（事件的 by 写成 { topic, title }）：窗口里写明是哪个主题发来的，不把它当成这边的一条命令去找
+  ['#样例系统/module/g2', (s) => { const w = popup(s); return w.includes('<span class="chip ext">别的主题「评估与分资金」发来的「评估已批下来」</span>') && !w.includes('[object Object]') && !w.includes('数据里没有这一个') }, '',
+    LIVE2((d) => { const m = d.BIZ['样例系统'].MODULES.g2; m.events.push({ id: 'e-9', name: '评估已批下来', by: { topic: '评估与分资金', title: '评估已批下来' }, carries: ['My Aged Care 编号'] }); m.handlers.push({ id: 'h-9', name: '评估批下来以后提醒建档', listen: 'e-9', steps: [] }) }), '?pop=feat:h-9'],
   // 主区里点一个标签开一个窗口；窗口里再点一个标签再开一个，叠在上面；开着两个以上有「全部关闭」
   ['#样例系统/module/g2', (s) => winKeys(popup(s)) === 'feat:c-3,svc:ds-1' && popup(s).includes('data-pop-close-all="1">全部关闭（2 个）'),
     "fire(els.main.on.click, { target: at({ '[data-pop]': { dataset: { pop: 'feat:c-3' } } }) }); fire(els.pop.on.click, { target: at({ '[data-pop]': { dataset: { pop: 'svc:ds-1' } } }) })"],

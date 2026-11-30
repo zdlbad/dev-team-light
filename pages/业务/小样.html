@@ -2285,7 +2285,8 @@ function featPop(p) {
   const ev = f.type === '响应' ? arr(o.listen).map((e) => EV[e]).filter(Boolean) : []
   const lead = f.type === '响应' ? [{ cells: [{ type: 'event', head: '什么事发生了', title: ev.map((e) => e.name).join('、') }] }] : f.type === '定时任务' ? [{ cells: [{ type: 'event', head: '到了时候', title: o.at ?? '' }] }] : []
   const callers = (CALLERS[p.id] ?? []).map((c) => hostChip(c.host, stepWhere({ in: c.host, step: c.step }))).join('')
-  const raised = f.type === '响应' ? ev.flatMap((e) => arr(e.by)).map((id) => featChip(id, '由' + FEAT[id]?.type + '「' + FEAT[id]?.o.name + '」发出')).join('') : ''
+  const outer = (e) => e.by && typeof e.by === 'object' && !Array.isArray(e.by) // 别的主题发来的事件：by 写成 { topic, title? }，不是这边哪条命令发出的
+  const raised = f.type === '响应' ? ev.flatMap((e) => outer(e) ? [`<span class="chip ext">别的主题「${esc(e.by.topic ?? '')}」发来的${e.by.title ? '「' + esc(e.by.title) + '」' : ''}</span>`] : arr(e.by).map((id) => featChip(id, '由' + FEAT[id]?.type + '「' + FEAT[id]?.o.name + '」发出'))).join('') : ''
   return { title: esc(o.name ?? ''), sub: `${esc(o.id)} · ${f.type}${f.type === '响应' ? '：一件事发生以后跟着办的' : ''} · ${FLOW_HINT}`,
     body: sayLine('回答树上的', (ANSWERS[p.id] ?? []).map(goalLink).join('') || '<span class="none">树上没有对着它的目的</span>')
       + (exts.length ? sayLine('它里面的一步还对着', exts.map(goalLink).join('')) : '')
