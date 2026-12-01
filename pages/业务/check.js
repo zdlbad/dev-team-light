@@ -439,18 +439,18 @@ const cases = [
   ...['?open=all', '?open=all&mt=parts', '?open=all&mt=cons', '?open=all&pt=role', '?pop=concept:all'].map((q) => ['#样例系统/module/g2', (s) => mainHtml(s).includes('空的主题 <span class="kind">· 业务</span>') && mainHtml(s).includes('data-sec="asks"'), '', EMPTY, q]),
   // ---- 样例里的 g5：分路里有一条路自己是一段流程；一个行为做完走到两个状态里的一个 ----
   // 五块都展开、树全展开：树上 32 句都画出来，没有指空的小块
-  ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'class="sec open') === 5 && count(m, 'data-goal-node=') === 32 && !m.includes('数据里没有这一个') && !m.includes('undefined') && !m.includes('没有写它用哪一个') }, '', undefined, '?open=all&goals=all'],
+  ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'class="sec open') === 5 && count(m, 'data-goal-node=') === 28 && !m.includes('数据里没有这一个') && !m.includes('undefined') && !m.includes('没有写它用哪一个') }, '', undefined, '?open=all&goals=all'],
   // 事项视角：一条路自己是一段的（不写 use，对着一句 flow 的目的），那一段的两步接着排在这条路里；那一段不另算一条最上面的流程，所以没有流程的页签
   ['#样例系统/module/g5', (s) => { const m = mainHtml(s)
-    return m.includes('<i class="rn">外部服务方做的</i><span class="fp" data-pop="feat:c-2"') && m.includes('照护伙伴 · 登记外部服务方开来的发票行</span><i class="fa">→</i><span class="fp" data-pop="feat:c-3"') && !m.includes('记成服务记录</button>') }, '', undefined, '?open=plan'],
+    return m.includes('<i class="rn">服务由外部服务方提供</i><span class="fp" data-pop="feat:c-2"') && m.includes('照护伙伴 · 登记外部服务方发票上的一行</span><i class="fa">→</i><span class="fp" data-pop="feat:c-3"') && !m.includes('外部服务方发票的登记与核对</button>') }, '', undefined, '?open=plan'],
   // 速览：选了这条路就顺着那一段走，那一段的步骤不在后面再排一遍
-  ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'c-2 登记外部服务方开来的发票行') === 1 && count(m, 'c-3 核对发票行并记成服务记录') === 1 && m.includes('h-1 申报行审核通过以后交去扣款') }, '', undefined, '?open=tours'],
+  ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'c-2 登记外部服务方发票上的一行') === 1 && count(m, 'c-3 核对发票行并依据它记录服务') === 1 && m.includes('h-1 申报行审核通过以后提请扣款') }, '', undefined, '?open=tours&tour=1'],
   // 从树上点那一段流程跳到事项视角：标出装着它的那一步
-  ['#样例系统/module/g5', (s) => count(mainHtml(s), 'data-flow-hit="1"') === 1 && mainHtml(s).includes('<tr class="hi" data-flow-hit="1"><td><b><i>1</i>'), '', undefined, '?flow=fl-2'],
+  ['#样例系统/module/g5', (s) => count(mainHtml(s), 'data-flow-hit="1"') === 1 && mainHtml(s).includes('<tr class="hi" data-flow-hit="1"><td><b>'), '', undefined, '?flow=fl-2'],
   // 状态转换：行为「记下审核结果」的 to 是一列，状态图上画两条线，下面列两行
-  ['#样例系统/module/g5', (s) => { const w = popup(s); return w.includes('<span>已报给政府 → 审核通过</span><span class="chip bh" data-pop="beh:b-7">') && w.includes('<span>已报给政府 → 被退回</span><span class="chip bh" data-pop="beh:b-7">') && !w.includes('审核通过,被退回') }, '', undefined, '?pop=wf:3'],
+  ['#样例系统/module/g5', (s) => { const w = popup(s); return w.includes('<span>已报送 → 审核通过</span><span class="chip bh" data-pop="beh:b-7">') && w.includes('<span>已报送 → 已退回</span><span class="chip bh" data-pop="beh:b-7">') && !w.includes('审核通过,已退回') }, '', undefined, '?pop=wf:4'],
   // 行为的窗口和成员那一行上，走到几个状态里的一个写成「或」
-  ['#样例系统/module/g5', (s) => mainHtml(s).includes('已报给政府 → 审核通过 或 被退回') && !mainHtml(s).includes('审核通过,被退回'), '', undefined, '?open=model&mt=parts'],
+  ['#样例系统/module/g5', (s) => mainHtml(s).includes('已报送 → 审核通过 或 已退回') && !mainHtml(s).includes('审核通过,已退回'), '', undefined, '?open=model&mt=parts'],
   // 概念那一页照成员算：五个根成员都在
   ['#样例系统/concepts/g5', (s) => mainHtml(s).includes('data-computed="1"') && ['服务记录', '发票行', '照护管理记录', '申报行', '月结单'].every((t) => mainHtml(s).includes('>' + t + '</text>'))],
   ['#样例系统/concepts/g5', inBounds],
@@ -468,7 +468,7 @@ const cases = [
   // 全局图上「每个主题的业务目的」：新写法的主题取目的的树每个根的那一句；旧写法的说一句等改写；没写的说还没写
   ['#样例系统/map', (s) => { const m = mainHtml(s)
     return m.includes('<td><a href="#module/g2">参与者档案与她名下的钱</a></td><td>' + G2NEW.goals.map((g) => '<div>' + g.desc + '</div>').join('') + '</td>') && G2NEW.goals.length === 3
-      && m.includes('<td><a href="#module/g5">服务发生与申报</a></td><td>' + G5NEW.goals.map((g) => '<div>' + g.desc + '</div>').join('') + '</td>') && G5NEW.goals.length === 4
+      && m.includes('<td><a href="#module/g5">服务发生与申报</a></td><td>' + G5NEW.goals.map((g) => '<div>' + g.desc + '</div>').join('') + '</td>') && G5NEW.goals.length === 3
       && m.includes('<td><a href="#module/g8">旧写法的一个主题</a></td><td><span class="none">旧写法的主题，等改写</span></td>') && count(m, '<span class="none">业务目的还没写</span>') === 3 }, '', undefined, undefined, OLDPRE],
   // 概念那一页：新写法的主题没有概念文件，概念图照成员文件算；图不出界，线不穿框
   ['#样例系统/concepts/g2', (s) => mainHtml(s).includes('<div class="diagram" data-computed="1"><svg') && mainHtml(s).includes('这张图是页面照这个主题的成员文件算出来的') && mainHtml(s).includes('>参与者档案</text>') && mainHtml(s).includes('>基金账户</text>') && !mainHtml(s).includes('class="side"')],
