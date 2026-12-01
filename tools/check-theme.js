@@ -156,6 +156,8 @@ const CHECKS = [
   ['服7', '补', '提醒', '跨成员的目的下面的子目的只是：行为办得成的、公式算得出的，或者另一句跨成员的目的'],
   ['待1', '补', '错', '待定写在 待定.json 的 asks 里（没有待定也留空数组）：每条有号（ask-1 这样的，不和别的号重复）、有一句问的话 q'],
   ['待2', '补', '错', '待定的 about 只指一样：goal、constraint、attr、in（可以带 step）、member 里写一种；指着的那一样找得到（步骤号在那一样的步骤数以内）'],
+  ['留1', '补', '错', '留言写在 留言.json 的 comments 里（这个文件可以没有）：每条有号（cm-1 这样的，不重复）、有一句话 text；done 是 { at, say }，say 是一句话'],
+  ['留2', '补', '提醒', '留言的 about 指着的那一处找得到；找不到的留言照旧留着，只提醒'],
   ['待3', '补', '错', '哪里都不再写 doubt：疑点一律写成 待定.json 里的一条，用 about 指着它问的那一样'],
   ['待4', '补', '错', '待定的 options 写了就是数组，至少两个，每个是一句话；lean、answer 写了就是一句话'],
   ['待5', '补', '提醒', '待定的偏向 lean 是选项里的一个（照抄，或者是某个选项的开头）'],
@@ -941,6 +943,35 @@ function check(dir) {
       else if (isObj(x)) for (const k of Object.keys(x)) { if (k === '__say') continue; if (k === 'source') err('出1', file, where.trim() + '上写了 source。出处只写在问题那一边（目的和约束上）；答案靠 mapping 找到问题，找到来由。'); else scan(x[k], file, where + (Array.isArray(x[k]) ? ' 的 ' + k + ' ' : '')); }
     };
     for (const k of Object.keys(doc)) if (k !== 'goals') { if (k === 'source') err('出1', F(k), '顶层写了 source。'); scan(doc[k], F(k), k + ' '); }
+  });
+
+  // ---------- 留言：人在页面上指着一处留的话，第八个文件，可以没有 ----------
+  group('留言', () => {
+    const fC = '留言.json', p = path.join(dir, fC);
+    if (!fs.existsSync(p)) return;
+    let j;
+    try { j = JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { err('留1', fC, '这个文件读不成 JSON：' + e.message); return; }
+    if (!isObj(j) || !Array.isArray(j.comments)) { err('留1', fC, '顶层该是 { comments: [ … ] }。'); return; }
+    const seen = new Set();
+    j.comments.forEach((c, i) => {
+      const say = '第 ' + (i + 1) + ' 条留言' + (isObj(c) && str(c.id) ? '（' + c.id + '）' : '');
+      if (!isObj(c)) { err('留1', fC, say + '不是一个对象。'); return; }
+      if (!str(c.id) || !/^cm-\d+$/.test(c.id)) err('留1', fC, say + '的号写法不对。留言的号是 cm-1 这样的，由页面起。');
+      else if (seen.has(c.id)) err('留1', fC, say + '的号和前面的重了。'); else seen.add(c.id);
+      if (!str(c.text)) err('留1', fC, say + '没有写 text（人留的那句话）。');
+      if ('done' in c && (!isObj(c.done) || !str(c.done.say))) err('留1', fC, say + '的 done 该是 { at, say }：say 是一句话，写改了什么，或者为什么没有改。');
+      const b = c.about;
+      if (!isObj(b)) { warn('留2', fC, say + '没有写它指着哪一处（about）。'); return; }
+      if (b.topic) return;
+      let gone = '';
+      if ('goal' in b && !nodes.has(b.goal)) gone = '目的 ' + b.goal;
+      else if ('constraint' in b && !cons.has(b.constraint)) gone = '约束 ' + b.constraint;
+      else if ('attr' in b && !attrNames.has(b.attr)) gone = '属性「' + b.attr + '」';
+      else if ('member' in b && !members.has(b.member)) gone = '成员「' + b.member + '」';
+      else if ('in' in b) { const r = feats.get(b.in) || behaviors.get(b.in) || services.get(b.in); if (!r) gone = b.in; else if ('step' in b && !(Number.isInteger(b.step) && b.step >= 1 && b.step <= arr((r.o || r.b).steps).length)) gone = r.say + '的第 ' + JSON.stringify(b.step) + ' 步'; }
+      else if (!['goal', 'constraint', 'attr', 'member', 'in'].some(k => k in b)) gone = '（about 里没有写指着哪一样）';
+      if (gone) warn('留2', fC, say + '指着的' + gone + '现在找不到了。留言留着；它说的事办了没有，看它的 done。');
+    });
   });
 
   // ---------- 数 ----------

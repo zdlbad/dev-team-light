@@ -127,6 +127,25 @@ withTheme(); write('现场.json', { now: [{ role: '业务', context: '后台', s
 r = act('答', { module: 'g1', ask: 'ask-1', text: '一个' })
 check('业务正在改这个主题的文件夹：先答不了，页面数据上带着是谁在改', !r.ok && r.error.includes('业务') && theme().locked?.role === '业务' && !read(ASKS).asks[0].answer, r)
 withTheme()
+{ const CMF = TH + '留言.json', opc = () => pageData(P, '业务').OPENC
+  r = act('主题留言', { module: 'g1', op: 'add', about: { topic: true }, text: '加一句为什么' })
+  check('在主题上留言：写进 留言.json，起号 cm-1；页面数据带着它，左边栏数没处理的', r.ok && r.id === 'cm-1' && read(CMF).comments[0].text === '加一句为什么' && theme().comments.length === 1 && opc()['后台/module/g1'] === 1, r)
+  { const d = read(CMF); d.comments[0].done = { at: '2026-01-02 10:00', say: '加了' }; write(CMF, d) }
+  check('角色写了 done 的留言不再数成没处理的', !('后台/module/g1' in opc()))
+  r = act('主题留言', { module: 'g1', op: 'edit', id: 'cm-1', text: '再加一句' })
+  check('改一条处理过的留言：变回没处理，角色回的那一句留着', r.ok && !!read(CMF).comments[0].again && read(CMF).comments[0].done.say === '加了' && read(CMF).comments[0].text === '再加一句' && opc()['后台/module/g1'] === 1, r)
+  r = act('主题留言', { module: 'g1', op: 'del', id: 'cm-1' })
+  check('删一条留言', r.ok && read(CMF).comments.length === 0, r)
+  r = act('主题留言', { module: 'g1', op: 'add', about: { topic: true }, text: '  ' })
+  check('空的留言不记', !r.ok && r.error.includes('空'), r)
+  write(CMF, { comments: Array.from({ length: 103 }, (_, i) => ({ id: 'cm-' + (i + 1), about: { topic: true }, text: '话', at: '2026-01-01 09:00', done: { at: '2026-01-01 ' + String(1000 + i), say: '好' } })) })
+  r = act('主题留言', { module: 'g1', op: 'add', about: { goal: 'g-1' }, text: '新的一条' })
+  { const c = read(CMF).comments; check('处理过的只留最近 100 条，没处理的全留', r.ok && r.id === 'cm-104' && c.length === 101 && !c.some((x) => ['cm-1', 'cm-2', 'cm-3'].includes(x.id)) && c.some((x) => x.id === 'cm-4') && c.some((x) => x.id === 'cm-104'), c.length) }
+  write('现场.json', { now: [{ role: '业务', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }], waiting: [] })
+  r = act('主题留言', { module: 'g1', op: 'add', about: { topic: true }, text: '这时候留' })
+  check('业务正在改这个主题：先留不了言', !r.ok && r.error.includes('业务'), r)
+}
+withTheme()
 r = act('答', { module: 'g9', ask: 'q-1', text: '好' })
 check('旧写法的主题：页面上不答它的待定', !r.ok && r.error.includes('还是旧写法') && !read('上下文/后台/业务/模块业务/g9.json').asks[0].answer, r)
 { const pg = pageData(P, '业务').PROGRESS.c1['业务'], um = pageData(P, '建模').BY_CX['后台'].UNMODELED

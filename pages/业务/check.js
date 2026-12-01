@@ -360,7 +360,7 @@ const cases = [
   ['#样例系统/module/g2', (s) => nav(s).includes('<a href="#样例系统/module/g2" class="sub on">参与者档案与她名下的钱<i class="open">13</i></a>') && nav(s).includes('服务发生与申报<i class="open">' + G5NEW.asks.length + '</i></a>') && nav(s).includes('<a href="旧写法.html#样例系统/module/g8" class="sub"') && nav(s).includes('旧写法的一个主题<i class="oldtag">旧写法</i></a>') && nav(s).includes('样例系统<small>' + (13 + G5NEW.asks.length) + ' 条没答</small>'), '', undefined, undefined, OLDPRE],
   // 五块都展开、树全展开：树上 20 句，四种标签都有；流程速览有图；事项视角列出流程和单独办的事；待定 13 条，没答的各有按钮
   ['#样例系统/module/g2', (s) => { const m = mainHtml(s)
-    return count(m, 'class="sec open') === 5 && count(m, 'data-goal-node=') === 20 && m.includes('<i class="gk">跨成员的</i>') && m.includes('<i class="gk">最下面的</i>') && m.includes('<i class="gk">步骤</i>') && m.includes('<i class="gk root">目的</i>')
+    return count(m, 'class="sec open') === 6 && count(m, 'data-goal-node=') === 20 && m.includes('<i class="gk">跨成员的</i>') && m.includes('<i class="gk">最下面的</i>') && m.includes('<i class="gk">步骤</i>') && m.includes('<i class="gk root">目的</i>')
       && secOf(s, 'tours').includes('<div class="tf"><svg') && secOf(s, 'tours').includes('走的是这种情况：') && secOf(s, 'plan').includes('<b>参与者建档与资金分配登记</b>') && secOf(s, 'plan').includes('<b>来由</b>') && secOf(s, 'plan').includes('<b>办法</b>') && !secOf(s, 'plan').includes('还没有归到哪个事项的') && secOf(s, 'plan').includes('<span class="fkind seq">流程 · 2 步，按先后办</span>')
       && count(secOf(s, 'asks'), 'data-ask-row=') === 13 && count(secOf(s, 'asks'), 'class="akr akb"') === 13 && count(m, 'class="akm"') === 5 }, '', undefined, '?open=all&goals=all'],
   ['#样例系统/module/g2', (s) => inBounds(secOf(s, 'tours')), '', undefined, '?open=tours'],
@@ -439,7 +439,12 @@ const cases = [
   ...['?open=all', '?open=all&mt=parts', '?open=all&mt=cons', '?open=all&pt=role', '?pop=concept:all'].map((q) => ['#样例系统/module/g2', (s) => mainHtml(s).includes('空的主题 <span class="kind">· 业务</span>') && mainHtml(s).includes('data-sec="asks"'), '', EMPTY, q]),
   // ---- 样例里的 g5：分路里有一条路自己是一段流程；一个行为做完走到两个状态里的一个 ----
   // 五块都展开、树全展开：树上 32 句都画出来，没有指空的小块
-  ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'class="sec open') === 5 && count(m, 'data-goal-node=') === 28 && !m.includes('数据里没有这一个') && !m.includes('undefined') && !m.includes('没有写它用哪一个') }, '', undefined, '?open=all&goals=all'],
+  // 留言：指着一处留的话。那一处旁边有记号（没处理的实心），最下面多一块「留言」，左边栏数没处理的；工作台上每一处有「＋留言」，导出的一份没有
+  ['#样例系统/module/g2', (s) => { const m = mainHtml(s); return m.includes('<span class="cmm on" data-cm="goal:g-1"') && m.includes('<span class="cmm" data-cm="topic"') && m.includes('<span class="cma" data-cm="goal:g-1"') && secOf(s, 'cms').includes('1 条没处理') && secOf(s, 'cms').includes('这一句太口语') && secOf(s, 'cms').includes('<i>角色回的</i><span>改成了正式的说法') && nav(s).includes('<i class="cmn" title="还没处理的留言">1</i>') }, '',
+    LIVE2((d) => { d.BIZ['样例系统'].MODULES.g2.comments = [{ id: 'cm-1', about: { goal: 'g-1' }, text: '这一句太口语', at: '2026-12-02 10:00' }, { id: 'cm-2', about: { topic: true }, text: '主题的名字要改', at: '2026-12-02 10:05', done: { at: '2026-12-02 11:00', say: '改成了正式的说法' } }] }), '?open=all'],
+  ['#样例系统/module/g2', (s) => { const m = mainHtml(s); return m.includes('<span class="cmm on" data-cm="goal:g-1"') && !m.includes('class="cma"') && !m.includes('data-cm-edit') && secOf(s, 'cms').includes('只能看，不能在这里留言') }, '',
+    (() => { const d = EXP('g2'); d.BIZ['样例系统'].MODULES.g2.comments = [{ id: 'cm-1', about: { goal: 'g-1' }, text: '这一句太口语', at: '2026-12-02 10:00' }]; return d })(), '?open=all'],
+  ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'class="sec open') === 6 && count(m, 'data-goal-node=') === 28 && !m.includes('数据里没有这一个') && !m.includes('undefined') && !m.includes('没有写它用哪一个') }, '', undefined, '?open=all&goals=all'],
   // 事项视角：一条路自己是一段的（不写 use，对着一句 flow 的目的），那一段的两步接着排在这条路里；那一段不另算一条最上面的流程，所以没有流程的页签
   ['#样例系统/module/g5', (s) => { const m = mainHtml(s)
     return m.includes('<i class="rn">服务由外部服务方提供</i><span class="fp" data-pop="feat:c-2"') && m.includes('照护伙伴 · 登记外部服务方发票上的一行</span><i class="fa">→</i><span class="fp" data-pop="feat:c-3"') && !m.includes('外部服务方发票的登记与核对</button>') }, '', undefined, '?open=plan'],

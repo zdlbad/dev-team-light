@@ -151,10 +151,18 @@ if (cmd === 'dispatch') {
     for (const x of items.filter((y) => y.page === pg)) console.log(`  ${x.title}${x.ref ? '  ' + x.ref : ''}${x.note ? '  · ' + x.note : ''}  → #${x.hash}`)
   }
   const notes = require('../lib/project.js').pendingNotes(P)
-  if (notes.length) console.log(`待处理留言 ${notes.length} 条（notes 看全）`)
+  const cms = require('../lib/project.js').pendingComments(P)
+  if (notes.length + cms.length) console.log(`待处理留言 ${notes.length + cms.length} 条（notes 看全）`)
 } else if (cmd === 'notes') {
   const notes = require('../lib/project.js').pendingNotes(P)
-  if (!notes.length) console.log('没有待处理的留言')
+  const cms = require('../lib/project.js').pendingComments(P)
+  if (!notes.length && !cms.length) console.log('没有待处理的留言')
+  // 业务页上指着一处留的话：一个主题一组，有就派业务
+  for (const key of [...new Set(cms.map((x) => x.context + '/' + x.topic))]) {
+    const list = cms.filter((y) => y.context + '/' + y.topic === key)
+    console.log(`「${list[0].context}」业务 · ${list[0].title}（模块业务/${list[0].topic}/留言.json）`)
+    for (const x of list) console.log(`  ${x.id}  指着 ${JSON.stringify(x.about)}：${x.text}  （${x.at ?? ''}${x.again ? '，处理过以后他又改了' : ''}）`)
+  }
   for (const cx of [...new Set(notes.map((x) => x.context))]) {
     console.log(`「${cx}」`)
     for (const x of notes.filter((y) => y.context === cx)) console.log(`  ${x.id}  ${x.agg} · ${x.member} · ${x.field}：${x.text}  （${x.at ?? ''}）`)

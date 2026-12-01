@@ -67,6 +67,15 @@ svg text.sub{font-size:11px;fill:var(--ink-3)}
 .tp{cursor:pointer}
 .grp rect{stroke-dasharray:2 4;stroke-width:1.2}
 .mfold{cursor:pointer;color:var(--ink-3);display:inline-block;width:16px;user-select:none}
+.cmm{display:inline-block;font-style:normal;font-size:11px;line-height:1.6;padding:0 8px;border-radius:9px;margin-left:8px;border:1px solid var(--accent);color:var(--accent);cursor:pointer;white-space:nowrap;font-weight:400;flex:none}.cmm.on{background:var(--accent);color:#fff}
+.cma{font-style:normal;font-size:11px;font-weight:400;margin-left:8px;color:var(--ink-3);cursor:pointer;white-space:nowrap;display:none;flex:none}.cma:hover{color:var(--accent)}
+.gh:hover .cma,.cr:hover .cma,.fd:hover .cma,.cs:hover .cma,.rd:hover .cma,.am:hover .cma,.ftb tr:hover .cma,h1:hover .cma{display:inline}
+.cmn{font-style:normal;font-size:11px;margin-left:6px;padding:0 6px;border-radius:8px;border:1px solid var(--accent);color:var(--accent)}
+#cmdlg{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.38);display:flex;align-items:flex-start;justify-content:center;padding-top:10vh}
+.cmbox{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(680px,92vw);max-height:78vh;overflow:auto;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.35);font-size:13px}
+.cmh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.cmh b{font-size:15px}.cmh .jc{flex:1;min-width:0}.cmx{cursor:pointer;color:var(--ink-3);white-space:nowrap}
+.cmbox textarea{width:100%;box-sizing:border-box;min-height:96px;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;line-height:1.6;resize:vertical}.cmf{display:flex;align-items:center;gap:8px;margin-top:8px}
+.cml{margin-left:12px;color:var(--accent);cursor:pointer}.cms{font-weight:400;color:var(--ink-3)}.cms.on{color:var(--warn)}.cmr.dn .akq b{color:var(--ink-2);font-weight:400}
 rect.agg{fill:var(--ink-3);fill-opacity:.07;stroke:var(--ink-3);stroke-opacity:.55;stroke-width:1}
 .grp text{font-size:13px;fill:var(--ink-3);letter-spacing:1px}
 .nd rect{fill:var(--data);stroke:var(--data-line);stroke-width:1.2}
@@ -625,6 +634,8 @@ const PROJECT = DATA.PROJECT ?? SAMPLE_PROJECT, USES = DATA.USES ?? SAMPLE_USES,
 // 还没答的条数：主题上没答的待定。工作台注入 DATA.OPEN（键 '<上下文>/module/<主题>' → 条数）；单开时从写死的 MODULES 数。只数新写法的主题，旧写法的主题、旧写法的流程文件页面上答不了
 const openMod = (m) => (m?.folder ? (m.asks ?? []).filter((a) => !a.answer).length : 0)
 const openOf = (cx, file) => DATA.OPEN ? (DATA.OPEN[cx + '/' + file] ?? 0) : file.startsWith('module/') ? openMod(BIZ[cx]?.MODULES?.[file.slice(7)]) : 0
+// 还没处理的留言的条数：工作台注入 DATA.OPENC；单开时从写死的 MODULES 数
+const cmOf = (cx, file) => DATA.OPENC ? (DATA.OPENC[cx + '/' + file] ?? 0) : file.startsWith('module/') ? (BIZ[cx]?.MODULES?.[file.slice(7)]?.comments ?? []).filter((c) => !c.done || c.again).length : 0
 const openCx = (cx) => DATA.OPEN ? Object.entries(DATA.OPEN).reduce((t, [k, n]) => t + (k.startsWith(cx + '/') ? n : 0), 0) : Object.values(BIZ[cx]?.MODULES ?? {}).reduce((t, m) => t + openMod(m), 0)
 // 写死的样例：开始
 const SAMPLE_PROGRESS = {
@@ -699,7 +710,7 @@ Shell.init({ contexts: CONTEXTS, page: {
     // 业务：有模块业务的主题一个一行，进去是它的主题页。旧写法的主题（一个主题一个文件）标「旧写法」，点了去旁边旧写法的只读页面
     const modLinks = topics.filter((t) => mods[t.id]).map((t) => { const v = 'module/' + t.id, here = cx === context && (view === v || view.startsWith(v + '/'))
       if (EXPORT && !mods[t.id].folder) return { v, html: Shell.line(esc(t.title) + '<i class="oldtag">旧写法，没有导出</i>', true) }
-      return mods[t.id].folder ? { v, html: `<a href="${esc(href(v))}" class="sub${here ? ' on' : ''}">${esc(t.title)}${red(openOf(cx, v))}</a>` }
+      return mods[t.id].folder ? { v, html: `<a href="${esc(href(v))}" class="sub${here ? ' on' : ''}">${esc(t.title)}${red(openOf(cx, v))}${cmOf(cx, v) ? `<i class="cmn" title="还没处理的留言">${cmOf(cx, v)}</i>` : ''}</a>` }
         : { v, html: `<a href="${esc(oldHref(cx, v))}" class="sub${here ? ' on' : ''}" title="这个主题还是旧写法，在旧写法的只读页面上看">${esc(t.title)}<i class="oldtag">旧写法</i></a>` } })
     return navGroup(cx, 'map', '全局', [L('map', '全局图')])
       + (modLinks.length ? navGroup(cx, 'module', '业务 · 按主题', modLinks, topics.reduce((a, t) => a + (mods[t.id] ? openOf(cx, 'module/' + t.id) : 0), 0)) : '')
@@ -1850,7 +1861,7 @@ for (const id in SVC) for (const t of SVC[id].tests ?? []) TESTS[t.id] = { t, ho
 
 // 待定：第七个文件 待定.json 里的每一条。一条待定用 about 指着它问的那一样；没有这个文件的当成空的
 const ASKS = J.asks ?? []
-const aboutKey = (b) => (!b ? '' : b.goal ? 'goal:' + b.goal : b.constraint ? 'cons:' + b.constraint : b.attr ? 'attr:' + b.attr : b.in ? (b.step ? 'step:' + b.in + '#' + b.step : 'host:' + b.in) : b.member ? 'mem:' + b.member : '')
+const aboutKey = (b) => (!b ? '' : b.topic ? 'topic' : b.goal ? 'goal:' + b.goal : b.constraint ? 'cons:' + b.constraint : b.attr ? 'attr:' + b.attr : b.in ? (b.step ? 'step:' + b.in + '#' + b.step : 'host:' + b.in) : b.member ? 'mem:' + b.member : '')
 const ASK_AT = {}                    // 「哪一样」 → 问着它的那几条待定
 for (const a of ASKS) { const k = aboutKey(a.about); if (k) (ASK_AT[k] ??= []).push(a) }
 
@@ -1965,12 +1976,21 @@ const secOpen = {}, goalOpen = {}, fieldsOpen = {}, actsShut = {}, memShut = {}
 let modelTab = Q.get('mt') ?? 'tree', planTab = Q.get('pt') ?? 'flow', tourTab = +(Q.get('tour') ?? 0), flowTab = 0, roleTab = null
 let flash = null, wins = []
 for (const k of qList('open')) secOpen[k] = true
-if (Q.get('open') === 'all') for (const k of ['intro', 'tours', 'model', 'plan', 'asks']) secOpen[k] = true
+if (Q.get('open') === 'all') for (const k of ['intro', 'tours', 'model', 'plan', 'asks', 'cms']) secOpen[k] = true
 const secW = () => Math.min(1400, availW() + 8) - 40
 const popW = () => Math.min(1400, (typeof innerWidth === 'number' && innerWidth ? innerWidth : 1280) - 48) - 64
 const idTag = (id) => `<code class="idt">${esc(id)}</code>`
 const sayLine = (k, t) => (t ? `<div class="am"><i>${k}</i><span>${t}</span></div>` : '')
 // 被一条待定指着的那一样旁边的小记号，点了跳到最下面「待定」那一块的这一条
+// 留言：人指着一处留的话（第八个文件 留言.json 的 comments）。about 和待定的写法一样，多一种 { topic: true } 指整个主题。
+// 没处理的：还没有 done，或者处理过以后他又改了（again）
+const cmOpen = (c) => !c.done || !!c.again
+const cmsAt = (key) => (J.comments ?? []).filter((c) => aboutKey(c.about) === key)
+const keyAbout = (key) => { const i = key.indexOf(':'), k = i < 0 ? key : key.slice(0, i), v = key.slice(i + 1); if (k === 'topic') return { topic: true }; if (k === 'goal') return { goal: v }; if (k === 'cons') return { constraint: v }; if (k === 'attr') return { attr: v }; if (k === 'mem') return { member: v }; if (k === 'host') return { in: v }; if (k === 'step') { const j = v.lastIndexOf('#'); return { in: v.slice(0, j), step: +v.slice(j + 1) } } return null }
+// 一处旁边的留言记号：有留言的标「留言 N」（没处理的实心，都处理了的空心），点了看；后面一个淡的「＋留言」，鼠标移到这一行才显出来，点了在这一处留一条。导出的一份只能看
+const cmMark = (key) => { const list = cmsAt(key), n = list.filter(cmOpen).length
+  return (list.length ? `<span class="cmm${n ? ' on' : ''}" data-cm="${esc(key)}" title="${esc(list.map((c) => c.text).join('\n'))}">留言 ${n || list.length}</span>` : '') + (EXPORT ? '' : `<span class="cma" data-cm="${esc(key)}" title="在这一处留言">＋留言</span>`) }
+const cmLine = (key) => `<div class="am cml0"><i>留言</i><span>${cmMark(key) || '<span class="none">没有</span>'}</span></div>`
 const askMark = (key) => (ASK_AT[key] ?? []).map((a) => `<span class="akm" data-ask="${esc(a.id)}" title="${esc(a.q)}">待定 ${esc(a.id)}</span>`).join('')
 // 树上一个收着的节点：它下面的目的、约束上一共有几条待定（收着的时候在这一行提一句，免得看不到）
 const asksUnder = (n) => (n['sub-goals'] ?? []).reduce((s, k) => s + (ASK_AT['goal:' + k.id] ?? []).length + (k.constraints ?? []).reduce((t, c) => t + (ASK_AT['cons:' + c.id] ?? []).length, 0) + asksUnder(k), 0)
@@ -2014,17 +2034,19 @@ function render(main = document.getElementById('main')) {
   }
   const nCons = new Set(Object.values(CONS).map((x) => x.c.desc)).size, hot = flash ?? {}, rem = reminders(), nOpen = ASKS.filter((a) => !a.answer).length
   flash = null
-  main.innerHTML = `<h1><a href="#map">全局图</a><span class="sep">›</span>${esc(TITLE)} <span class="kind">· 业务</span></h1>${J.note ? `<p class="sub">${esc(J.note)}</p>` : ''}`
+  main.innerHTML = `<h1><a href="#map">全局图</a><span class="sep">›</span>${esc(TITLE)} <span class="kind">· 业务</span>${cmMark('topic')}</h1>${J.note ? `<p class="sub">${esc(J.note)}</p>` : ''}`
     + (J.locked ? `<p class="lock">${esc(J.locked.role)}正在改这个主题（${esc(J.locked.step)}）。等它交回再答待定：现在答的会被它写回去时盖掉。</p>` : '')
     + sec('intro', '业务概述', esc(J.summary ?? ''), introView)
     + sec('tours', '主要流程速览', (J.tours ?? []).length ? `最常走的 ${J.tours.length} 条流程：谁做了什么、动了哪个成员` : '还没写', toursView)
     + sec('model', '业务目的及模型', `目的的树 ${GOALS.length} 句；约束 ${nCons} 句；${J.members.length} 个根成员${Object.keys(SVC).length ? '；' + Object.keys(SVC).length + ' 项领域服务' : ''}`, () => modelView(hot.goal))
     + sec('plan', '业务方案', `事项视角（${(J.goals ?? []).length} 个业务事项）、角色视角；命令 ${J.commands.length} 条、查询 ${J.queries.length} 条、响应 ${J.handlers.length} 个、定时任务 ${J['scheduled-sys-jobs'].length} 个，从流程和树上点进去看`, () => planView(hot))
     + sec('asks', '待定', `${nOpen ? nOpen + ' 条没答' : ASKS.length ? ASKS.length + ' 条都答了' : '没有待定'}；核对的提醒 ${rem.length} 处`, () => `${asksView(hot.ask)}<div class="lab2">核对的提醒</div>${rem.length ? `<ul class="rem">${rem.map((x) => `<li>${x}</li>`).join('')}</ul>` : '<p class="none">页面自己算的这两样（约束在 mapping 里对上了没有、有没有测试）没有要提醒的。全的核对跑检查工具（tools/check.js）。</p>'}`, nOpen ? ' red' : '')
+    + sec('cms', '留言', (() => { const all = J.comments ?? [], n = all.filter(cmOpen).length; return n ? n + ' 条没处理' : all.length ? all.length + ' 条都处理了' : '没有留言' })(), cmsView)
 }
 // 一条待定问的是哪一样：点了跳到或者打开那一样。目的、约束跳到树上那一句并标出来；属性、成员开成员的窗口；一步开那个命令、行为、领域服务的窗口，步骤展开、那一步标出来
 function aboutLink(b) {
   if (!b) return '<span class="none">不问具体哪一样</span>'
+  if (b.topic) return '<span class="acl">整个主题</span>'
   if (b.goal) return GOAL[b.goal] ? `<span class="acl">目的</span>${goalLink(b.goal)}${idTag(b.goal)}` : `<b class="bad">目的 ${esc(b.goal)} 树上没有</b>`
   if (b.constraint) { const c = CONS[b.constraint]; return c ? `<span class="acl">约束</span><span class="ga" data-goal="${esc(c.goal)}">${esc(c.c.desc)}</span>${idTag(b.constraint)}<span class="nt">挂在「${esc(brief(GOAL[c.goal]?.n.desc, 30))}」上</span>` : `<b class="bad">约束 ${esc(b.constraint)} 树上没有</b>` }
   if (b.attr) {
@@ -2041,6 +2063,57 @@ function aboutLink(b) {
   }
   if (b.member) { const i = J.members.findIndex((m) => m.name === b.member); return i < 0 ? `<b class="bad">成员「${esc(b.member)}」没有</b>` : `<span class="acl">成员</span><span class="chip core" data-pop="mem:${i}">${esc(b.member)}</span>` }
   return '<span class="none">没有写清问的是哪一样</span>'
+}
+/** 留言：一条一块。原话、它指着哪一处（点了跳到或者打开那一处）、什么时候留的、处理了没有；处理过的带着角色回的那一句。没处理的排在前面。
+ *  工作台上每条后面有「改」「删」；改一条处理过的，它变回没处理，等角色再看一遍 */
+function cmRow(c, withAbout) {
+  const st = !c.done ? '还没处理' : c.again ? '处理过以后又改了，等再处理' : '已处理'
+  return `<div class="ak cmr${cmOpen(c) ? '' : ' dn'}" data-cm-row="${esc(c.id)}"><div class="akq"><code>${esc(c.id)}</code><b>${esc(c.text ?? '')}</b></div>`
+    + (withAbout ? `<div class="akr"><i>指着</i><span class="jc">${aboutLink(c.about)}</span></div>` : '')
+    + `<div class="akr"><i>留于</i><span>${esc(c.at ?? '')}${c.edited ? '，改于 ' + esc(c.edited) : ''}　<b class="cms${cmOpen(c) ? ' on' : ''}">${st}</b>${EXPORT ? '' : `<span class="cml" data-cm-edit="${esc(c.id)}">改</span><span class="cml" data-cm-del="${esc(c.id)}">删</span>`}</span></div>`
+    + (c.done ? `<div class="akr"><i>角色回的</i><span>${esc(c.done.say ?? '')}${c.done.at ? '　' + esc(c.done.at) : ''}</span></div>` : '') + '</div>'
+}
+function cmsView() {
+  const all = J.comments ?? [], open = all.filter(cmOpen), done = all.filter((c) => !cmOpen(c)).sort((a, b) => String(b.done.at ?? '').localeCompare(String(a.done.at ?? '')))
+  return `<p class="tip">留言是你指着页面上的一处留给业务角色的话，写在主题文件夹的第八个文件 留言.json 里。能留言的地方：主题的标题、树上的一句目的、一条约束、一个成员、成员的一栏、一条命令或者一个行为、其中的一步、事项视角里的一行。${EXPORT ? '' : '鼠标移到那一行上，行尾有一个淡的「＋留言」，点它。'}留过言的地方旁边有「留言」的小记号，点了看这一处的留言。角色处理完回一句改了什么；没处理的全留着，处理过的留最近 100 条。</p>${EXPORT ? '<p class="lock">这是导出的一份，只能看，不能在这里留言。</p>' : ''}`
+    + (all.length ? open.map((c) => cmRow(c, true)).join('') + (done.length ? `<div class="lab2">处理过的</div>${done.map((c) => cmRow(c, true)).join('')}` : '') : '<p class="none">没有留言。</p>')
+}
+// 留言的小窗口：指着哪一处、这一处已有的留言、一个写字的框
+let cmDlg = null
+function openCm(key, edit = null) { cmDlg = { key, edit }; drawCm() }
+function drawCm() {
+  if (typeof document === 'undefined') return
+  let box = document.getElementById('cmdlg')
+  if (!cmDlg) { if (box) box.remove(); return }
+  if (!box) { box = document.createElement('div'); box.id = 'cmdlg'; document.body.appendChild(box); box.addEventListener('click', cmClick) }
+  const list = cmsAt(cmDlg.key), ed = (J.comments ?? []).find((c) => c.id === cmDlg.edit)
+  box.innerHTML = `<div class="cmbox"><div class="cmh"><b>留言</b><span class="jc">${aboutLink(keyAbout(cmDlg.key))}</span><span class="cmx" data-cmx="1">关闭 ✕</span></div>`
+    + list.filter((c) => c !== ed).map((c) => cmRow(c, false)).join('')
+    + (EXPORT ? '' : `<textarea id="cmtext" placeholder="${ed ? '' : '想说什么，直接写：哪里不对、要加什么、为什么。'}">${esc(ed?.text ?? '')}</textarea><div class="cmf"><button class="mbtn b" data-cm-save="1">${ed ? '保存改动' : '留下这一条'}</button>${ed ? '<button class="mbtn" data-cm-cancel="1">不改了</button>' : ''}${ed?.done ? '<span class="nt">这一条处理过了；改了以后它变回没处理，等角色再看一遍。</span>' : ''}</div>`) + '</div>'
+  const ta = document.getElementById('cmtext'); if (ta && ta.focus) ta.focus()
+}
+const nowText = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}` }
+function cmAct(b) {
+  if (EXPORT) return
+  if (LIVE) return post('主题留言', { context, module: topicId, ...b })
+  // 单开页面（没有工作台）：只改页面上这一份，不存
+  const list = (J.comments ??= []), hit = list.find((c) => c.id === b.id)
+  if (b.op === 'add') list.push({ id: 'cm-' + (Math.max(0, ...list.map((c) => parseInt(String(c.id).replace(/\D/g, ''), 10) || 0)) + 1), about: b.about, text: b.text, at: nowText() })
+  else if (b.op === 'edit' && hit) { hit.text = b.text; hit.edited = nowText(); if (hit.done) hit.again = nowText() }
+  else if (b.op === 'del' && hit) list.splice(list.indexOf(hit), 1)
+  if (cmDlg) cmDlg.edit = null
+  render(); drawPop(); drawCm()
+}
+function cmClick(e) {
+  const t = e.target, hit = (sel) => (t.closest ? t.closest(sel) : null)
+  let n
+  if ((n = hit('[data-cmx]')) || t.id === 'cmdlg') { cmDlg = null; return (drawCm(), true) }
+  if ((n = hit('[data-cm-cancel]'))) { cmDlg.edit = null; return (drawCm(), true) }
+  if ((n = hit('[data-cm-save]'))) { const text = String(document.getElementById('cmtext')?.value ?? '').trim(); if (!text) return true; cmAct(cmDlg.edit ? { op: 'edit', id: cmDlg.edit, text } : { op: 'add', about: keyAbout(cmDlg.key), text }); return true }
+  if ((n = hit('[data-cm-edit]'))) { const c = (J.comments ?? []).find((x) => x.id === n.dataset.cmEdit); if (c) openCm(aboutKey(c.about) || 'topic', c.id); return true }
+  if ((n = hit('[data-cm-del]'))) { if (typeof confirm !== 'function' || confirm('删掉这一条留言？')) cmAct({ op: 'del', id: n.dataset.cmDel }); return true }
+  if ((n = hit('[data-cm]'))) { openCm(n.dataset.cm); return true }
+  return false
 }
 /** 待定：一条一块。问的话、它问的是哪一样（点了跳到或者打开那一样）、偏向、选项；答了的写出答的是什么。
  *  没答的最下面一排按钮：选项各一个、再一个「另说」，点一个就是答了（工作台上写回 待定.json） */
@@ -2113,7 +2186,7 @@ function consLine(cid) {
   if (m && typeof m.rule === 'string') how = `<div class="csr"><i>怎么守</i>${esc(m.rule)}。${(m.covers ?? []).length ? '管着的属性：' + m.covers.map(esc).join('、') : '没有可以写出来的属性，检查工具查不了。'}${m.note ? `<div class="csn">${esc(m.note)}</div>` : ''}</div>`
   else if (m) how = `<div class="csr"><i>${way === '修回来' ? '修回来的那一步' : '拦下的那一步'}</i><span>${arr(m.rule).map((r) => { const s = hostOf(r.in)?.steps[r.step - 1]; return `<span class="csp">${hostChip(r.in, stepWhere(r))}<em>${esc(s ? (s.rule ? brief(s.rule, 60) : s.kind + ' · ' + refText(s.ref)) : '找不到这一步')}</em></span>` }).join('')}</span></div>`
   const tests = m && typeof m.rule !== 'string' ? ((m.tests ?? []).length ? `测试 ${m.tests.length} 条` : '<b class="bad">没有测试</b>') : '这一种不写测试'
-  return `<div class="gl2 cs"><i class="gq cq">约束</i><div class="csb"><div><b>${esc(c.desc)}</b><i class="cw w${['拦下', '修回来', '不提供行为'].indexOf(way)}">${esc(way)}</i>${idTag(cid)}${askMark('cons:' + cid)}</div>${how}<div class="css">${tests}${c.source ? '　出处：' + esc(c.source) : ''}</div></div></div>`
+  return `<div class="gl2 cs"><i class="gq cq">约束</i><div class="csb"><div><b>${esc(c.desc)}</b><i class="cw w${['拦下', '修回来', '不提供行为'].indexOf(way)}">${esc(way)}</i>${idTag(cid)}${askMark('cons:' + cid)}${cmMark('cons:' + cid)}</div>${how}<div class="css">${tests}${c.source ? '　出处：' + esc(c.source) : ''}</div></div></div>`
 }
 // 一个节点由什么回答
 function answerOf(n) {
@@ -2135,7 +2208,7 @@ function goalTree(hot) {
   const line = (k, html, cls = '') => `<div class="gl2${cls}"><i class="gq">${k}</i>${html}</div>`
   const node = (n, depth) => {
     const kids = n['sub-goals'] ?? [], hi = hot === n.id ? ' hi' : '', m = MAPG[n.id] ?? {}
-    const head = `<i class="gk${depth ? '' : ' root'}">${esc(nodeKind(n))}</i><b${n.source ? ` title="${esc('根据：' + n.source)}"` : ''}>${esc(n.desc ?? '')}</b>${n.made ? '<span class="guess">推出来的</span>' : ''}${idTag(n.id)}${askMark('goal:' + n.id)}`
+    const head = `<i class="gk${depth ? '' : ' root'}">${esc(nodeKind(n))}</i><b${n.source ? ` title="${esc('根据：' + n.source)}"` : ''}>${esc(n.desc ?? '')}</b>${n.made ? '<span class="guess">推出来的</span>' : ''}${idTag(n.id)}${askMark('goal:' + n.id)}${cmMark('goal:' + n.id)}`
     const ans = answerOf(n), facts = factText(m.fact)
     const own = (ans ? line('回答', `<span class="gans">${ans}</span>`) : '')
       + (facts.length ? line('落点', `<span>${facts.map(esc).join('<br>')}</span>`) : '')
@@ -2157,7 +2230,7 @@ function memberList() {
     const st = (m.attrs ?? []).find((a) => a.class === '状态')
     const tags = (st ? `<span class="chip wf" data-pop="wf:${i}">状态转换 · ${(st.values ?? []).length} 个状态</span>` : '') + `<span class="chip cm" data-pop="concept:${i}">概念图</span>`
       + `<span class="chip fc" data-fields="${esc(k)}">${attrs.length} 栏${kids.length ? '、' + kids.length + ' 个子概念' : ''} ${fOpen ? '▾' : '▸'}</span><span class="chip fc" data-acts="${esc(k)}">${behs.length} 个行为 ${aOpen ? '▾' : '▸'}</span>`
-    const fieldRow = (a, pad, pre) => `<div class="fd" style="padding-left:${pad}px"><b>${esc(a.name)}</b>${askMark('attr:' + pre + a.name)}<span class="acl">${esc(a.class ?? '')}</span>${a.to ? `<span class="rf">→ ${esc(a.to.member ?? a.to.title ?? '')}${a.to.topic ? ' · ' + esc(a.to.topic) : ''}</span>` : ''}${(a.values ?? []).length ? `<span class="rf">${a.values.map(esc).join('｜')}</span>` : ''}<span class="nt">${esc(a.note ?? '')}</span></div>`
+    const fieldRow = (a, pad, pre) => `<div class="fd" style="padding-left:${pad}px"><b>${esc(a.name)}</b>${askMark('attr:' + pre + a.name)}${cmMark('attr:' + pre + a.name)}<span class="acl">${esc(a.class ?? '')}</span>${a.to ? `<span class="rf">→ ${esc(a.to.member ?? a.to.title ?? '')}${a.to.topic ? ' · ' + esc(a.to.topic) : ''}</span>` : ''}${(a.values ?? []).length ? `<span class="rf">${a.values.map(esc).join('｜')}</span>` : ''}<span class="nt">${esc(a.note ?? '')}</span></div>`
     const behRow = (b) => { const chk = b.steps.filter((s) => s?.kind === '规则的检查').length, mv = moveOf(b), g = (ANSWERS[b.id] ?? []).length
       return `<div class="ar" style="padding-left:24px"><span class="chip bh" data-pop="beh:${esc(b.id)}">${esc(b.name)}</span>${b.kind === '公式的计算' ? '<span class="cn">公式的计算</span>' : ''}${mv ? `<span class="mv">${esc(mv)}</span>` : ''}${chk ? `<span class="cn">${chk} 步规则的检查</span>` : ''}<span class="cn">${g ? '对着树上 ' + g + ' 处' : '<b class="bad">树上没有对着它的目的</b>'}</span></div>` }
     const kid = (c) => `<div class="cr" style="padding-left:24px"><span class="chip part" data-pop="mem:${i}:${esc(c.name)}">${esc(c.name)}</span><span class="chip cm">${esc(kidKind(c))}</span><span class="nt">${c.rel ? '和根成员的关系：' + esc(c.rel) + '　' : ''}${esc(c.note ?? '')}</span></div>` + (c.attrs ?? []).map((a) => fieldRow(a, 48, k + '-' + c.name + '-')).join('')
@@ -2165,7 +2238,7 @@ function memberList() {
     const refRow = (a) => `<div class="cr" style="padding-left:24px"><i class="ld">记住对方ID</i>${a.to.member ? `<span class="chip part" data-pop="mem:${J.members.findIndex((x) => x.name === a.to.member)}">${esc(a.to.member)}</span>` : `<span class="chip res">${esc(a.to.title ?? '')}<small>　${esc(a.to.topic ?? '')}</small></span>`}<span class="nt">${esc(a.name)}：${esc(a.note ?? '')}</span></div>`
     // 问着这个成员、或者它哪一栏的待定，在根成员这一行就标出来（栏收着的时候也看得到）
     const mAsks = askMark('mem:' + k) + [...(m.attrs ?? []).map((a) => k + '-' + a.name), ...(m.children ?? []).flatMap((c) => (c.attrs ?? []).map((a) => k + '-' + c.name + '-' + a.name))].map((x) => askMark('attr:' + x)).join('')
-    return `<div class="cg"><div class="cr"><span class="mfold" data-mem-fold="${esc(k)}" title="展开或者收起这个成员">${shut ? '▸' : '▾'}</span><span class="chip core" data-pop="mem:${i}">${esc(m.name)}</span>${tags}${mAsks}<span class="nt">${esc(m.note ?? '')}</span></div>`
+    return `<div class="cg"><div class="cr"><span class="mfold" data-mem-fold="${esc(k)}" title="展开或者收起这个成员">${shut ? '▸' : '▾'}</span><span class="chip core" data-pop="mem:${i}">${esc(m.name)}</span>${tags}${mAsks}${cmMark('mem:' + k)}<span class="nt">${esc(m.note ?? '')}</span></div>`
       + (shut ? '' : (fOpen ? attrs.map((a) => fieldRow(a, 24, k + '-')).join('') + kids.map(kid).join('') : '') + (aOpen ? behs.map(behRow).join('') : '') + refs.map(refRow).join('')) + '</div>'
   })
   return `<p class="tip">点根成员的名字看它的看板（从哪里来、到哪里去）、属性和行为；带「状态转换」的点了看它的状态怎么走（由页面从各个行为的副作用算出来）；点「概念图」看它和它装着的、记着的东西之间的线；点根成员名字前面的小三角收起或者展开这个成员；点「N 栏」看它有哪几个属性，它装着的子概念和子概念的属性也列在这里，跟着一起展开、收起；点一个行为看它的图解和测试。「记住对方ID」是它记着别处一样东西的编号。别的主题记着这边哪样东西的编号，要读别的主题的文件才算得出，这一份样子只有一个主题，这一半先空着。　<span class="chip cm" data-pop="concept:all">整个主题的概念图</span></p>${groups.join('')}${serviceList()}`
@@ -2225,7 +2298,7 @@ function flowsView(hot, hotFlow) {
   const itemName = (r) => r.name ?? FLOW[MAPG[r.id]?.flow]?.name ?? brief(r.desc, 20)
   // 从树上点一条流程跳过来的：它是这个事项自己的那条就标表头，是接着排在某一行下面的就标那一行
   const hotRow = (st) => !!hotFlow && stepSubs(st).includes(hotFlow)
-  const kindOf = (id) => `<div class="fst">${esc(nodeKind(GOAL[id]?.n ?? {}))} ${esc(id)}</div>`
+  const kindOf = (id) => `<div class="fst">${esc(nodeKind(GOAL[id]?.n ?? {}))} ${esc(id)}${cmMark('goal:' + id)}</div>`
   // 一行：左边是这一句目的，前面是文件结构那种缩进的线（上面几层还没完的各一条竖线，自己这一层一条竖线加一条横的小短线，最后一行竖线到这里为止）；右边是回答它的东西
   const guides = (open, last) => open.map((o, j) => (o ? `<i class="tg" style="left:${9 + j * 28}px"></i>` : '')).join('') + `<i class="tg${last ? ' end' : ''}" style="left:${9 + open.length * 28}px"></i><i class="th" style="left:${9 + open.length * 28}px"></i>`
   const tr = (open, last, hi, left, right) => `<tr${hi ? ' class="hi" data-flow-hit="1"' : ''}><td style="padding-left:${30 + open.length * 28}px">${guides(open, last)}${left}</td><td>${right}</td></tr>`
@@ -2329,7 +2402,7 @@ function foldsOf(p, o, hostId) {
   const tests = o.tests ?? [], steps = o.steps ?? []
   const stepRow = (s, i) => {
     const no = `<code>第 ${i + 1} 步</code>`, gs = GUARD[hostId + '#' + (i + 1)] ?? [], ext = EXT[hostId + '#' + (i + 1)]
-    const ask = askMark('step:' + hostId + '#' + (i + 1)), hiS = p.hiStep === i + 1 ? ' hi' : ''
+    const ask = askMark('step:' + hostId + '#' + (i + 1)) + cmMark('step:' + hostId + '#' + (i + 1)), hiS = p.hiStep === i + 1 ? ' hi' : ''
     if (typeof s === 'string') return `<div class="rd${hiS}"><div class="rh">${no}<b>${esc(s)}</b>${ask}</div></div>`
     const main = s.kind === '规则的检查' ? (s.short ? esc(s.short) + '</b><div class="rw"><i>整句</i>' + esc(s.rule ?? '') + '</div><b>' : esc(s.rule ?? '')) : typeof s.ref === 'string' ? (FEAT[s.ref] || BEH[s.ref] || SVC[s.ref] ? anyChip(s.ref) : esc(fullName(s.ref))) : esc(refText(s.ref))
     const guard = gs.map((c) => `<div class="rw"><i>${CONS[c].m?.way === '修回来' ? '修回来的约束' : '守的约束'}</i>${esc(CONS[c].c.desc)} ${idTag(c)}，挂在 ${goalLink(CONS[c].goal)}</div>`).join('')
@@ -2368,7 +2441,7 @@ function featPop(p) {
       + (raised ? sayLine('它听的事件', `<span class="jc">${raised}</span>`) : '')
       + (guards.length ? sayLine('守着的约束', guards.map((c) => `<span class="csm">${esc(CONS[c].c.desc)}<i class="cw w${['拦下', '修回来', '不提供行为'].indexOf(CONS[c].m?.way)}">${esc(CONS[c].m?.way ?? '')}</i></span>`).join('')) : '')
       + (o.note ? sayLine('说明', esc(o.note)) : '')
-      + hostAsks(p.id)
+      + hostAsks(p.id) + cmLine('host:' + p.id)
       + diagram(`${J.title} · ${o.name}`, o.in, lead, o, p.id, { view: f.type === '查询' })
       + foldsOf(p, o, p.id)
       + `<div class="mmore"><div><div class="mcap">谁能做</div>${f.type === '响应' || f.type === '定时任务' ? '系统' : arr(o.who).length ? arr(o.who).map(esc).join('、') : arr(o['exposed-to']).length ? '不给这边的人用，给「' + arr(o['exposed-to']).map(esc).join('、') + '」调用' : '<span class="none">不给人直接用，只给命令用</span>'}</div>${(o.in ?? []).length ? `<div class="mwide"><div class="mcap">输入</div><ul>${o.in.map((x) => `<li><b>${esc(x.name)}</b>${x.note ? '：' + esc(x.note) : ''}</li>`).join('')}</ul></div>` : ''}</div>` }
@@ -2390,7 +2463,7 @@ function behPop(p) {
     body: sayLine('对着树上的', goals.length ? descs.map((d) => `<span class="gmul"><b>${esc(d)}</b>${goals.filter((g) => GOAL[g]?.n.desc === d).map((g) => `<span class="ga" data-goal="${esc(g)}">${esc(g)}</span>`).join('')}</span>`).join('') : '<span class="none">树上没有对着它的目的</span>')
       + sayLine('被谁调用', callers ? `<span class="jc">${callers}</span>` : '<span class="none">没有谁调用它</span>')
       + ((b.reads ?? []).length ? sayLine('读自己的', b.reads.map(esc).join('、')) : '')
-      + hostAsks(p.id)
+      + hostAsks(p.id) + cmLine('host:' + p.id)
       + pic + foldsOf(p, o, p.id)
       + ((b.in ?? []).length ? `<div class="mmore"><div class="mwide"><div class="mcap">输入</div><ul>${b.in.map((i) => `<li><b>${esc(i.name)}</b>${i.note ? '：' + esc(i.note) : ''}</li>`).join('')}</ul></div></div>` : '') }
 }
@@ -2408,7 +2481,7 @@ function svcPop(p) {
       + sayLine('被谁调用', callers ? `<span class="jc">${callers}</span>` : '<span class="none">没有谁调用它</span>')
       + (guards.length ? sayLine('守着的约束', guards.map((c) => `<span class="csm">${esc(CONS[c].c.desc)}<i class="cw w${['拦下', '修回来', '不提供行为'].indexOf(CONS[c].m?.way)}">${esc(CONS[c].m?.way ?? '')}</i></span>`).join('')) : '')
       + (d.note ? sayLine('说明', esc(d.note)) : '')
-      + hostAsks(p.id)
+      + hostAsks(p.id) + cmLine('host:' + p.id)
       + diagram(`领域服务 · ${d.name}`, d.in, [], o, p.id)
       + foldsOf(p, o, p.id)
       + ((d.in ?? []).length ? `<div class="mmore"><div class="mwide"><div class="mcap">交给它的</div><ul>${d.in.map((x) => `<li><b>${esc(x.name)}</b>${x.note ? '：' + esc(x.note) : ''}</li>`).join('')}</ul></div></div>` : '') }
@@ -2508,6 +2581,7 @@ function click(e) {
   const hit = (sel) => (t.closest ? t.closest(sel) : null)
   let n
   return (() => {
+    if (hit('[data-cm],[data-cm-edit],[data-cm-del]')) return cmClick(e)
     if ((n = hit('[data-pop-close-all]'))) { wins = []; return (drawPop(), true) }
     if ((n = hit('[data-pop-close]'))) { const w = n.closest('[data-win]'); wins = wins.filter((x) => x.key !== w.dataset.win); return (drawPop(), true) }
     if ((n = hit('[data-pop-fold]'))) { const w = wins.find((x) => x.key === n.closest('[data-win]').dataset.win), k = n.dataset.popFold; w.open[k] = !(w.open[k] ?? Q.get('fold') === 'all'); return (drawPop(), true) }
