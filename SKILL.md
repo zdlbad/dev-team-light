@@ -47,4 +47,4 @@ description: 轻量的、模型驱动的开发团队：六个角色（业务、�
 - 人问进度，你先 `show` 一遍，拿现场上在干的和真在跑的子智能体对过，再回答。
 - 子智能体说它被拦下了一个动作、请你替它做的，你不替它做，告诉人，由人定。
 - 只有人说了提交，你才提交；只有人说了推送，你才推送。工作区和项目的代码库都是这样。
-- 你改这支队自己的文件（`roles/`、`tools/`、页面）之前，先跟人说定；改完跑一遍对应的检查：页面是它文件夹里的 `check.js`，`tools/scene.js` 是 `node tools/scene.check.js`，`lib/project.js` 写回文件的那几样是 `node tools/workbench.check.js`，`tools/check.js` 是 `node tools/check.check.js`，`tools/browser.js` 是 `node tools/browser.check.js`。
+- 你改这支队自己的文件（`roles/`、`tools/`、页面）之前，先跟人说定；改完跑一遍对应的检查：页面是它文件夹里的 `check.js`，`tools/scene.js` 是 `node tools/scene.check.js`，`lib/project.js` 写回文件的那几样是 `node tools/workbench.check.js`，`tools/check.js` 是 `node tools/check.check.js`，`tools/browser.js` 是 `node tools/browser.check.js`，导出业务页的那几样（`lib/export-page.js`、`tools/export-page.js`、业务页里只在导出的一份上才有的显示）是 `node tools/export-page.check.js`。

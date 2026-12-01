@@ -216,6 +216,10 @@ const LIVE2 = (edit) => { const d = { CONTEXTS: ['样例系统'], OPEN: { '样�
   MAP: { background: '背景', topics: [{ id: 'g2', title: '参与者档案与她名下的钱', c: 2, x: 0, y: 0, does: [], concepts: [] }, { id: 'g8', title: '旧写法的一个主题', c: 5, x: 1, y: 0, does: [], concepts: [] }], edges: [] },
   CONCEPTS: {}, FLOWS: [], MODULES: { g2: fresh(G2NEW), g8: fresh(OLDSTUB) } } } }
   d.BIZ['样例系统'].MODULES.g2.asks.forEach((a, i) => { a.sig = 's' + (i + 1) }); if (edit) edit(d); return d }
+// 导出的一份（lib/export-page.js 给的数据带 EXPORT）：topic 给了就是只导一个主题的。WB2 是工作台里的：带 WB，右上角有「导出」
+const EXP = (topic = null) => LIVE2((d) => { d.EXPORT = { at: '2026-12-01 09:30', project: '一个项目', context: '样例系统', topic, title: topic ? '参与者档案与她名下的钱' : null } })
+const WB2 = () => LIVE2((d) => { d.WB = { project: '一个项目', pages: ['总览', '业务'], current: '业务', base: '/p', protos: [] } })
+const TOPBAR = "els.main.innerHTML += '<!--top:' + els.topbar.innerHTML + '--><!--bar:' + (els.expbar ? els.expbar.innerHTML : '') + '-->'"
 // 七个文件都还空着的主题：工作台把没写的键都补成空的
 const EMPTY = { CONTEXTS: ['样例系统'], OPEN: {}, BIZ: { '样例系统': { MAP: { topics: [{ id: 'g2', title: '空的主题', c: 1, x: 0, y: 0, does: [], concepts: [] }], edges: [] }, CONCEPTS: {}, FLOWS: [],
   MODULES: { g2: { topic: 'g2', folder: true, title: '空的主题', goals: [], flows: [], tours: [], commands: [], queries: [], handlers: [], 'scheduled-sys-jobs': [], events: [], members: [], services: [], mapping: { goals: [], constraints: [] }, asks: [] } } } } }
@@ -354,10 +358,10 @@ const cases = [
       && m.includes('<span class="hint">目的的树 20 句；约束 6 句；2 个根成员；1 项领域服务</span>') && m.includes('命令 4 条、查询 5 条、响应 0 个、定时任务 0 个') && m.includes('<span class="hint">13 条没答；核对的提醒 0 处</span>') && popup(s) === '' }],
   // 左边栏：新写法的主题一行带没答的条数；旧写法的主题标「旧写法」，直接去旁边旧写法的只读页面；上下文那一行的条数只数新写法的主题
   ['#样例系统/module/g2', (s) => nav(s).includes('<a href="#样例系统/module/g2" class="sub on">参与者档案与她名下的钱<i class="open">13</i></a>') && nav(s).includes('服务发生与申报<i class="open">' + G5NEW.asks.length + '</i></a>') && nav(s).includes('<a href="旧写法.html#样例系统/module/g8" class="sub"') && nav(s).includes('旧写法的一个主题<i class="oldtag">旧写法</i></a>') && nav(s).includes('样例系统<small>' + (13 + G5NEW.asks.length) + ' 条没答</small>'), '', undefined, undefined, OLDPRE],
-  // 五块都展开、树全展开：树上 20 句，四种标签都有；流程速览有图；流程视角列出流程和单独办的事；待定 13 条，没答的各有按钮
+  // 五块都展开、树全展开：树上 20 句，四种标签都有；流程速览有图；事项视角列出流程和单独办的事；待定 13 条，没答的各有按钮
   ['#样例系统/module/g2', (s) => { const m = mainHtml(s)
     return count(m, 'class="sec open') === 5 && count(m, 'data-goal-node=') === 20 && m.includes('<i class="gk">跨成员的</i>') && m.includes('<i class="gk">最下面的</i>') && m.includes('<i class="gk">步骤</i>') && m.includes('<i class="gk root">目的</i>')
-      && secOf(s, 'tours').includes('<div class="tf"><svg') && secOf(s, 'tours').includes('走的是这种情况：') && secOf(s, 'plan').includes('<b>从建档到分到资金</b>') && secOf(s, 'plan').includes('<span>不在流程里、单独办的事</span>')
+      && secOf(s, 'tours').includes('<div class="tf"><svg') && secOf(s, 'tours').includes('走的是这种情况：') && secOf(s, 'plan').includes('<b>参与者建档与资金分配登记</b>') && secOf(s, 'plan').includes('<b>来由</b>') && secOf(s, 'plan').includes('<b>办法</b>') && secOf(s, 'plan').includes('<span>不在流程里、单独办的事</span>')
       && count(secOf(s, 'asks'), 'data-ask-row=') === 13 && count(secOf(s, 'asks'), 'class="akr akb"') === 13 && count(m, 'class="akm"') === 5 }, '', undefined, '?open=all&goals=all'],
   ['#样例系统/module/g2', (s) => inBounds(secOf(s, 'tours')), '', undefined, '?open=tours'],
   // 「业务目的及模型」的另两个页签：业务模型成员（两个根成员、一项领域服务）、约束一览
@@ -401,11 +405,31 @@ const cases = [
   ['#样例系统/module/g2', (s) => mainHtml(s).includes('<div class="sec open red" data-sec="asks">') && mainHtml(s).includes('<div class="ak hi" data-ask-row="ask-3">'), "fire(els.main.on.click, { target: at({ '[data-ask]': { dataset: { ask: 'ask-3' } } }) })"],
   // 从一条待定点它问的那一步：开那个窗口，步骤展开
   ['#样例系统/module/g2', (s) => winKeys(popup(s)).startsWith('beh:') && popup(s).includes('class="rd hi"'), '', undefined, '?asked=beh:b-3%231'],
-  // 从树上点一条流程：到「业务方案」的流程视角
+  // 从树上点一条流程：到「业务方案」的事项视角
   ['#样例系统/module/g2', (s) => mainHtml(s).includes('<div class="sec open" data-sec="plan">') && secOf(s, 'plan').includes('data-flow-hit'), '', undefined, '?flow=fl-1'],
   // 答待定：单开时点一个选项就记下，那一条不再出按钮，左边栏少一条；点的是按钮，不当成「待定」的小记号跳走
   ['#样例系统/module/g2', (s) => { const m = secOf(s, 'asks'); return m.includes('<span class="hint">12 条没答') && count(m, 'class="akr akb"') === 12 && m.includes('<i>答了</i><span><b>不让建</b>') && nav(s).includes('参与者档案与她名下的钱<i class="open">12</i>') },
     "fire(els.main.on.click, { target: at({ '.mbtn': { dataset: { module: 'g2', ask: 'ask-1', opt: '不让建' } }, '[data-ask]': { dataset: { ask: 'ask-1' } } }) })", undefined, '?open=asks'],
+  // ---- 导出的一份 ----
+  // 顶上一条写明什么时候导出的、导的是哪一块；顶栏只留业务，没有「导出」；左边栏没有上下文地图
+  ['#样例系统/map', (s) => s.includes('<!--bar:<b>导出的一份快照</b>2026-12-01 09:30 导出　·　项目「一个项目」上下文「样例系统」的整个业务　·　只能看，不能答') && s.includes('<!--top:<b>一个项目</b><span class="on">业务</span><button class="theme"') && !nav(s).includes('上下文地图'), TOPBAR, EXP()],
+  // 待定看得到、不能答：没有答的按钮，写一句在这里答了不会存下来；硬调答的函数也不发给后端、不改数据
+  ['#样例系统/module/g2', (s) => { const m = secOf(s, 'asks'); return m.includes('data-ask-row="ask-1"') && !s.includes('class="mbtn') && !m.includes('class="akr akb"') && m.includes('<p class="lock">这是导出的一份，只能看，不能在这里答：在这里答了不会存下来。') && !m.includes('点一个就是答了') && s.includes('<!--posted:null:0-->') },
+    "__posted = null; answerModule({ module: 'g2', ask: 'ask-2', opt: '是这个目的' }); els.main.innerHTML += '<!--posted:' + JSON.stringify(__posted) + ':' + MODULES.g2.asks.filter((a) => a.answer).length + '-->'", EXP(), '?open=all'],
+  // 旧写法的主题只列一句，不指到旧写法的只读页面
+  ['#样例系统/module/g8', (s) => mainHtml(s).includes('<p class="sub">这个主题还是旧写法，没有导出。</p>') && nav(s).includes('<div class="tn none">旧写法的一个主题<i class="oldtag">旧写法，没有导出</i></div>') && !s.includes('旧写法.html') && !s.includes('业务-旧写法'), '', EXP()],
+  // 只导一个主题的：一打开就是这个主题的页，顶上写的是这个主题；地址写上下文地图的落到同一页
+  ['', (s) => mainHtml(s).includes('参与者档案与她名下的钱 <span class="kind">· 业务</span>') && s.includes('上下文「样例系统」的主题「参与者档案与她名下的钱」'), TOPBAR, EXP('g2')],
+  ['#cxmap', (s) => mainHtml(s).includes('参与者档案与她名下的钱 <span class="kind">· 业务</span>') && !mainHtml(s).includes('上下文地图'), '', EXP('g2')],
+  // ---- 右上角的「导出」----
+  // 工作台里才有。新写法的主题页上两条：只导这个主题、导这个上下文的整个业务；别处（全局图、旧写法的主题）只有后一条
+  ['#样例系统/module/g2', (s) => s.includes('<details class="acts"><summary') && s.includes('<a href="/p/%E5%AF%BC%E5%87%BA/%E4%B8%9A%E5%8A%A1?cx=%E6%A0%B7%E4%BE%8B%E7%B3%BB%E7%BB%9F&amp;topic=g2" download>只导这个主题：参与者档案与她名下的钱</a><a href="/p/%E5%AF%BC%E5%87%BA/%E4%B8%9A%E5%8A%A1?cx=%E6%A0%B7%E4%BE%8B%E7%B3%BB%E7%BB%9F" download>导「样例系统」的整个业务</a>') && !s.includes('<!--bar:<b>'),
+    "els.main.innerHTML += '<!--top:' + els.topbar.innerHTML + '--><!--menu:' + els.expmenu.innerHTML + '--><!--bar:' + (els.expbar?.innerHTML ?? '') + '-->'", WB2()],
+  ['#样例系统/map', (s) => count(s.split('<!--menu:')[1], 'download>') === 1 && s.split('<!--menu:')[1].includes('导「样例系统」的整个业务'), "els.main.innerHTML += '<!--menu:' + els.expmenu.innerHTML + '-->'", WB2()],
+  ['#样例系统/module/g8', (s) => count(s.split('<!--menu:')[1], 'download>') === 1, "els.main.innerHTML += '<!--menu:' + els.expmenu.innerHTML + '-->'", WB2()],
+  // 单开这份小样（没有工作台）、已经是导出的一份：都没有「导出」
+  ['#样例系统/module/g2', (s) => !s.includes('class="acts"') && s.includes('<!--top:<b>'), TOPBAR],
+  ['#样例系统/module/g2', (s) => !s.includes('class="acts"') && s.includes('<!--top:<b>'), TOPBAR, EXP()],
   // 工作台上答：发给后端的是主题号、上下文、待定号、答的话、这一版的记号
   ['#样例系统/module/g2', (s) => mainHtml(s).includes('<!--posted:{"module":"g2","context":"样例系统","ask":"ask-2","text":"是这个目的","sig":"s2"}-->'),
     "answerModule({ module: 'g2', ask: 'ask-2', opt: '是这个目的' }); els.main.innerHTML += '<!--posted:' + JSON.stringify(__posted) + '-->'", LIVE2()],
@@ -416,12 +440,12 @@ const cases = [
   // ---- 样例里的 g5：分路里有一条路自己是一段流程；一个行为做完走到两个状态里的一个 ----
   // 五块都展开、树全展开：树上 32 句都画出来，没有指空的小块
   ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'class="sec open') === 5 && count(m, 'data-goal-node=') === 32 && !m.includes('数据里没有这一个') && !m.includes('undefined') && !m.includes('没有写它用哪一个') }, '', undefined, '?open=all&goals=all'],
-  // 流程视角：一条路自己是一段的（不写 use，对着一句 flow 的目的），那一段的两步接着排在这条路里；那一段不另算一条最上面的流程，所以没有流程的页签
+  // 事项视角：一条路自己是一段的（不写 use，对着一句 flow 的目的），那一段的两步接着排在这条路里；那一段不另算一条最上面的流程，所以没有流程的页签
   ['#样例系统/module/g5', (s) => { const m = mainHtml(s)
-    return m.includes('<i class="rn">外部服务方做的</i><span class="fp" data-pop="feat:c-2"') && m.includes('照护伙伴 · 登记外部服务方开来的发票行</span><i class="fa">→</i><span class="fp" data-pop="feat:c-3"') && !m.includes('data-flow-tab=') }, '', undefined, '?open=plan'],
+    return m.includes('<i class="rn">外部服务方做的</i><span class="fp" data-pop="feat:c-2"') && m.includes('照护伙伴 · 登记外部服务方开来的发票行</span><i class="fa">→</i><span class="fp" data-pop="feat:c-3"') && !m.includes('记成服务记录</button>') }, '', undefined, '?open=plan'],
   // 速览：选了这条路就顺着那一段走，那一段的步骤不在后面再排一遍
   ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'c-2 登记外部服务方开来的发票行') === 1 && count(m, 'c-3 核对发票行并记成服务记录') === 1 && m.includes('h-1 申报行审核通过以后交去扣款') }, '', undefined, '?open=tours'],
-  // 从树上点那一段流程跳到流程视角：标出装着它的那一步
+  // 从树上点那一段流程跳到事项视角：标出装着它的那一步
   ['#样例系统/module/g5', (s) => count(mainHtml(s), 'data-flow-hit="1"') === 1 && mainHtml(s).includes('<tr class="hi" data-flow-hit="1"><td><b><i>1</i>'), '', undefined, '?flow=fl-2'],
   // 状态转换：行为「记下审核结果」的 to 是一列，状态图上画两条线，下面列两行
   ['#样例系统/module/g5', (s) => { const w = popup(s); return w.includes('<span>已报给政府 → 审核通过</span><span class="chip bh" data-pop="beh:b-7">') && w.includes('<span>已报给政府 → 被退回</span><span class="chip bh" data-pop="beh:b-7">') && !w.includes('审核通过,被退回') }, '', undefined, '?pop=wf:3'],

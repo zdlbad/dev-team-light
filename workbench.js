@@ -4,10 +4,12 @@
 // 用法：node workbench.js <项目目录> [<项目目录>…] [--port 4870] [--now "2026-11-09 16:20"]
 // 地址：/<项目目录名>/<页>；/ 跳到第一个项目的「总览」。小样里 const X = DATA.X ?? …：单开时 DATA 是空的、用写死的；工作台里 DATA 由 data/<页>.js 先定义。
 // 按「定下」「答」是 POST <项目目录名>/api/…（小样里写的是相对地址 api/…），写回那个项目的文件。
+// 业务页右上角的「导出」是 GET <项目目录名>/导出/业务?cx=<上下文>[&topic=<主题>]：回一个自带全部内容的 html（lib/export-page.js）。
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
 const { pageData, codeText, applyAction, prototypes } = require('./lib/project.js')
+const { exportBusiness } = require('./lib/export-page.js')
 
 const args = process.argv.slice(2)
 const flagAt = (f) => args.indexOf(f)
@@ -82,6 +84,13 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && segs.length === 2 && segs[1] === '谁在干什么') return redirect(res, `/${encodeURIComponent(proj)}/${encodeURIComponent('总览')}${url.search}`)
     if (req.method === 'GET' && segs.length === 2 && segs[1] === OLD_BIZ) return send(res, 200, renderPage('业务', url.searchParams.get('view'), path.join(__dirname, 'pages', '业务', '旧写法.html')))
     if (req.method === 'GET' && segs.length === 2 && (segs[1] === '' || PAGES[segs[1]])) return send(res, 200, renderPage(segs[1] || '总览', url.searchParams.get('view')))
+    // 业务页右上角的「导出」：/<目录名>/导出/业务?cx=<上下文>[&topic=<主题>]，回一个自带全部内容的 html，浏览器存成文件。和 tools/export-page.js 是同一个函数
+    if (req.method === 'GET' && segs.length === 3 && segs[1] === '导出' && segs[2] === '业务') {
+      let made
+      try { made = exportBusiness(PROJECTS[proj], { context: url.searchParams.get('cx') ?? '', topic: url.searchParams.get('topic') || null, now: OPTS.now }) } catch (e) { return send(res, 400, e.message, text) }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(made.name)}` })
+      return res.end(made.html)
+    }
     if (req.method === 'GET' && segs[1] === 'data' && segs.length === 3 && segs[2].endsWith('.js')) {
       const page = segs[2].slice(0, -3)
       if (!PAGES[page]) return send(res, 404, 'no such page', text)

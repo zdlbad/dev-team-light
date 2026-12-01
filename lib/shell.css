@@ -64,6 +64,14 @@ nav .tn .bar i { display: block; height: 100%; background: var(--data-line); }
 /* 顶栏最右边：深浅切换（跟系统、浅色、深色三档轮着换） */
 .topbar .theme { margin-left: auto; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid #57606a; background: transparent; color: #d0d7de; cursor: pointer; }
 .topbar .theme:hover { color: #fff; border-color: #8b949e; }
+/* 页面自己放在右上角的东西（actions）：靠右，深浅那个按钮跟在它后面 */
+.topbar .acts { margin-left: auto; }
+.topbar .acts + .theme { margin-left: 8px; }
+.topbar details.acts { position: relative; }
+.topbar details.acts summary { cursor: pointer; list-style: none; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid #57606a; color: #d0d7de; }
+.topbar details.acts summary::-webkit-details-marker { display: none; }
+.topbar details.acts > div { position: absolute; top: 34px; right: 0; z-index: 50; min-width: 220px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.topbar details.acts > div a, .topbar details.acts > div span { display: block; white-space: nowrap; color: var(--ink-2); }
 
 /* 红点、条数这些小标记用 <i> 写的：不要斜体 */
 nav i, .topbar i, i.open { font-style: normal; }

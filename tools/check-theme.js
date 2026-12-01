@@ -38,7 +38,7 @@ const ID_RE = { commands: /^c-\d+$/, queries: /^q-\d+$/, handlers: /^h-\d+$/ };
 const ID_SAY = { commands: 'c-1', queries: 'q-1', handlers: 'h-1' };
 // 每一种记录认得的键；不在里面的给提醒
 const KEYS = {
-  goal: ['id', 'desc', 'addressed', 'expl', 'sub-goals', 'stop', 'constraints', 'source', 'made'],
+  goal: ['id', 'desc', 'name', 'why', 'how', 'addressed', 'expl', 'sub-goals', 'stop', 'constraints', 'source', 'made'],
   constraint: ['id', 'desc', 'source'],
   flow: ['id', 'name', 'steps'],
   flowStep: ['goal', 'who', 'use', 'when', 'note', 'routes'],
@@ -82,6 +82,7 @@ const CHECKS = [
   ['树2', '搬', '错', '没有子目的的目的：写了 stop，stop 的开头是定好的五种里的一种（领域服务对着的那一句有子目的，不算在里面）'],
   ['树3', '补', '提醒', '没有子目的的目的不写 addressed、expl；stop 开头后面接着写了为什么到这里就够了'],
   ['树4', '搬', '错', '每个目的有一句 desc；同一个目的下面并列的几句不一样'],
+  ['树6', '补', '提醒', '树最上面一层的每一句目的是一个业务事项，写了名字（name）、来由（why）、办法（how）'],
   ['树5', '补', '提醒', '步骤下面的子目的只是：最下面的目的、停在外部调用的目的、对着响应的那一句、跨成员的目的（对着领域服务的）'],
   ['答1', '搬', '错', '拆成子空间的目的在 mapping 里没有条目，别的每个目的正好一条；条目指着的目的在树上有'],
   ['答2', '搬', '错', '被流程回答的目的指着一条有的流程；步骤指着一个有的命令、响应或者定时任务，不指查询'],
@@ -95,6 +96,7 @@ const CHECKS = [
   ['答10', '搬', '错', '一个行为只对着一句目的（几处照抄的要一字不差，带的约束也一样）；每个行为、每个公式都对着树上的一句'],
   ['答11', '补', '提醒', '对着行为的条目，fact 写的就是这个行为改的属性和产生的事件（公式是它读的属性）'],
   ['答12', '补', '错', 'mapping 的一条只写一种回答：flow、feature、service、action、external 不同时写'],
+  ['答13', '补', '提醒', '一句目的在 mapping 里没有条目、但有一条还没答的待定指着它的，只提醒：它还找不到回答，在等人答'],
   ['约1', '搬', '错', '树上每条约束有 desc 和出处，在 mapping 里正好一条；mapping 里指着的约束树上有'],
   ['约2', '搬', '错', '每条约束标了是哪一种回答：拦下、修回来、不提供行为'],
   ['约3', '搬', '错', '拦下的指着一步规则的检查；修回来的指着一步调用行为或者外部命令；指着的那一步找得到'],
@@ -415,6 +417,7 @@ function check(dir) {
   group('树的形状', () => {
     for (const r of order) {
       const n = r.n;
+      if (arr(doc.goals).includes(n)) { const lack = ['name', 'why', 'how'].filter(k => !str(n[k])); if (lack.length) warn('树6', fG, r.say + '在树的最上面一层，是一个业务事项，没有写' + lack.map(k => ({ name: '名字（name）', why: '来由（why）', how: '办法（how）' })[k]).join('、') + '。名字说这件事是什么，来由写为什么要有这件事，办法写谁怎么办。'); }
       if (!str(n.desc)) err('树4', fG, r.say + '没有写 desc。树上每一句都是一个业务目的，要有一句话。');
       if (r.kids.length) {
         if (!ADDRESSED.includes(n.addressed)) err('树1', fG, r.say + '有子目的，addressed ' + (n.addressed === undefined ? '没有写' : '写的是「' + n.addressed + '」') + '。有子目的的目的要写明是 none（拆成子空间）、flow（被一条流程回答）、feature（被一个应用层的动作回答）还是 service（跨成员的目的，被一项领域服务回答）。');
@@ -445,7 +448,12 @@ function check(dir) {
       if (!str(r.id) || !nodes.has(r.id) || nodes.get(r.id) !== r) continue;
       const n = r.n; const m = mg.get(r.id); const par = r.parent; const ad = adOf(r);
       if (ad === 'none') { if (m) err('答1', fP, G(r.id) + '是拆成子空间的目的，它由下面的子目的合起来回答，mapping 里不该有它的条目。'); continue; }
-      if (!m) { err('答1', fP, G(r.id) + '在 mapping 的 goals 表里没有条目。除了拆成子空间的目的，每个目的正好一条。'); continue; }
+      if (!m) {
+        const waiting = arr(doc.asks).filter(isObj).find(a => isObj(a.about) && a.about.goal === r.id && !str(a.answer));
+        if (waiting) warn('答13', fP, G(r.id) + '在 mapping 的 goals 表里没有条目，有一条待定（' + (str(waiting.id) ? waiting.id : '没有号') + '）指着它在问。人答了以后，给它找到回答，写进 mapping，或者把这一句拿掉。');
+        else err('答1', fP, G(r.id) + '在 mapping 的 goals 表里没有条目。除了拆成子空间的目的，每个目的正好一条。还找不到回答的，在 待定.json 里写一条待定，about 指着这一句，问人。');
+        continue;
+      }
       const kinds = ['flow', 'feature', 'service', 'action', 'external'].filter(k => m[k] !== undefined);
       if (kinds.length > 1) err('答12', fP, G(r.id) + '的条目同时写了 ' + kinds.join('、') + '。一条只写一种回答。');
       if ('fact' in m && !Array.isArray(m.fact)) err('文3', fP, G(r.id) + '的 fact 该是一个数组。');
