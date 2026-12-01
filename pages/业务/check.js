@@ -361,7 +361,7 @@ const cases = [
   // 五块都展开、树全展开：树上 20 句，四种标签都有；流程速览有图；事项视角列出流程和单独办的事；待定 13 条，没答的各有按钮
   ['#样例系统/module/g2', (s) => { const m = mainHtml(s)
     return count(m, 'class="sec open') === 5 && count(m, 'data-goal-node=') === 20 && m.includes('<i class="gk">跨成员的</i>') && m.includes('<i class="gk">最下面的</i>') && m.includes('<i class="gk">步骤</i>') && m.includes('<i class="gk root">目的</i>')
-      && secOf(s, 'tours').includes('<div class="tf"><svg') && secOf(s, 'tours').includes('走的是这种情况：') && secOf(s, 'plan').includes('<b>参与者建档与资金分配登记</b>') && secOf(s, 'plan').includes('<b>来由</b>') && secOf(s, 'plan').includes('<b>办法</b>') && secOf(s, 'plan').includes('<span>不在流程里、单独办的事</span>')
+      && secOf(s, 'tours').includes('<div class="tf"><svg') && secOf(s, 'tours').includes('走的是这种情况：') && secOf(s, 'plan').includes('<b>参与者建档与资金分配登记</b>') && secOf(s, 'plan').includes('<b>来由</b>') && secOf(s, 'plan').includes('<b>办法</b>') && !secOf(s, 'plan').includes('还没有归到哪个事项的') && secOf(s, 'plan').includes('<span class="fkind seq">流程 · 2 步，按先后办</span>')
       && count(secOf(s, 'asks'), 'data-ask-row=') === 13 && count(secOf(s, 'asks'), 'class="akr akb"') === 13 && count(m, 'class="akm"') === 5 }, '', undefined, '?open=all&goals=all'],
   ['#样例系统/module/g2', (s) => inBounds(secOf(s, 'tours')), '', undefined, '?open=tours'],
   // 「业务目的及模型」的另两个页签：业务模型成员（两个根成员、一项领域服务）、约束一览
@@ -446,7 +446,7 @@ const cases = [
   // 速览：选了这条路就顺着那一段走，那一段的步骤不在后面再排一遍
   ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'c-2 登记外部服务方发票上的一行') === 1 && count(m, 'c-3 核对发票行并依据它记录服务') === 1 && m.includes('h-1 申报行审核通过以后提请扣款') }, '', undefined, '?open=tours&tour=1'],
   // 从树上点那一段流程跳到事项视角：标出装着它的那一步
-  ['#样例系统/module/g5', (s) => count(mainHtml(s), 'data-flow-hit="1"') === 1 && mainHtml(s).includes('<tr class="hi" data-flow-hit="1"><td><b>'), '', undefined, '?flow=fl-2'],
+  ['#样例系统/module/g5', (s) => count(mainHtml(s), 'data-flow-hit="1"') === 1 && mainHtml(s).includes('<tr class="hi" data-flow-hit="1"><td style="padding-left:58px">'), '', undefined, '?flow=fl-2'],
   // 状态转换：行为「记下审核结果」的 to 是一列，状态图上画两条线，下面列两行
   ['#样例系统/module/g5', (s) => { const w = popup(s); return w.includes('<span>已报送 → 审核通过</span><span class="chip bh" data-pop="beh:b-7">') && w.includes('<span>已报送 → 已退回</span><span class="chip bh" data-pop="beh:b-7">') && !w.includes('审核通过,已退回') }, '', undefined, '?pop=wf:4'],
   // 行为的窗口和成员那一行上，走到几个状态里的一个写成「或」

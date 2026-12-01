@@ -378,7 +378,9 @@ p.none,p.tip{margin:0 0 8px;font-size:13px}p.tip{color:var(--ink-3);font-size:12
 .fv .ftl{font-size:12.5px;color:var(--ink-3);line-height:1.7;margin-bottom:6px}.fv .ftl b{font-weight:400;color:var(--ink-2);margin-right:12px}
 .ftb{border-collapse:collapse;width:100%;font-size:13px;color:var(--ink-2)}
 .ftb td{vertical-align:top;padding:8px 14px 9px 0;border-top:1px solid var(--line);line-height:1.7}
-.ftb td:first-child{width:210px}.ftb td:first-child b{color:var(--ink);font-size:13.5px}.ftb td:first-child b i{font-style:normal;margin-right:6px}
+.ftb td:first-child{width:42%;min-width:240px;max-width:620px;position:relative}
+.ftb td{border-top:none}.ftb .tg{position:absolute;top:0;bottom:0;border-left:1px solid var(--ink-3)}.ftb .tg.end{bottom:auto;height:21px}.ftb .th{position:absolute;top:21px;width:15px;border-top:1px solid var(--ink-3)}
+.fkind{display:inline-block;margin-left:10px;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:400;line-height:1.7}.fkind.seq{background:var(--accent);color:#fff}.fkind.par{border:1px dotted var(--ink-3);color:var(--ink-2)}.ftb td:first-child b{color:var(--ink);font-size:13.5px}.ftb td:first-child b i{font-style:normal;margin-right:6px}
 .ftb .fst{font-size:12px;color:var(--ink-3)}.ftb tr.any>td{border-top:1px dashed var(--ink-3)}
 .ftb .frn{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin-top:4px}
 .ftb .frd{display:flex;align-items:baseline;gap:8px}.ftb .frd>.frn{min-width:0}
@@ -2214,7 +2216,7 @@ function stepRun(st, hot) {
 }
 /** 事项视角：一个业务事项是树最上面一层的一句目的，一个事项一张表（有两个以上就分页签）。表头是事项的名字、来由（why）、办法（how），再是那句目的和它为什么这样分；一条流程回答的事项，
  *  一步一行：左边是序号和这一步的那句目的，右边先是说明，下面是这一步的小块。这一步下面还是一条流程的，把那条流程的步骤接着排成一串；并列几条路的框在一起，几条路里走一条。
- *  虚线边的小块是做完以后系统接着办的响应。最下面一组是不在流程里、单独办的事 */
+ *  虚线边的小块是做完以后系统接着办的响应。最下面只列树上没有哪一句对着的命令、查询、定时任务（还没有归到哪个事项的），平时是空的、不显示 */
 function flowsView(hot, hotFlow) {
   // 业务事项：树最上面一层的每一句目的
   const ITEMS = J.goals ?? []
@@ -2223,28 +2225,37 @@ function flowsView(hot, hotFlow) {
   const itemName = (r) => r.name ?? FLOW[MAPG[r.id]?.flow]?.name ?? brief(r.desc, 20)
   // 从树上点一条流程跳过来的：它是这个事项自己的那条就标表头，是接着排在某一行下面的就标那一行
   const hotRow = (st) => !!hotFlow && stepSubs(st).includes(hotFlow)
-  const body = (st) => { const sub = !st.use && !st.routes ? FLOW[MAPG[st.goal]?.flow] : null
-    return (st.note ? `<div>${esc(st.note)}</div>` : '') + (sub ? `<div class="fsub">这一步是流程「${esc(sub.name ?? '')}」，${sub.steps.length} 步：</div>` + sub.steps.map((s, k) => `<div class="frd"><i class="rn">${k + 1}. ${esc(brief(GOAL[s.goal]?.n.desc, 30))}</i><div class="frn">${stepRun(s, hot)}</div></div>${s.note ? `<div class="fnote">${esc(brief(s.note, 150))}</div>` : ''}`).join('') : `<div class="frn">${stepRun(st, hot)}</div>`) }
   const kindOf = (id) => `<div class="fst">${esc(nodeKind(GOAL[id]?.n ?? {}))} ${esc(id)}</div>`
+  // 一行：左边是这一句目的，前面是文件结构那种缩进的线（上面几层还没完的各一条竖线，自己这一层一条竖线加一条横的小短线，最后一行竖线到这里为止）；右边是回答它的东西
+  const guides = (open, last) => open.map((o, j) => (o ? `<i class="tg" style="left:${9 + j * 28}px"></i>` : '')).join('') + `<i class="tg${last ? ' end' : ''}" style="left:${9 + open.length * 28}px"></i><i class="th" style="left:${9 + open.length * 28}px"></i>`
+  const tr = (open, last, hi, left, right) => `<tr${hi ? ' class="hi" data-flow-hit="1"' : ''}><td style="padding-left:${30 + open.length * 28}px">${guides(open, last)}${left}</td><td>${right}</td></tr>`
+  // 流程的一步：一行；这一步下面还是一条流程的，那条流程的步骤在它下面再缩进一层，一步一行
+  const stepRows = (st, no, open, last) => {
+    const sub = !st.use && !st.routes ? FLOW[MAPG[st.goal]?.flow] : null
+    const left = `<b>${no ? `<i>${no}</i>` : ''}${esc(GOAL[st.goal]?.n.desc ?? st.goal)}</b>${kindOf(st.goal)}`
+    const right = (st.note ? `<div>${esc(st.note)}</div>` : '') + (sub ? `<div class="fsub">由流程「${esc(sub.name ?? '')}」办成，${sub.steps.length} 步，按先后办，列在下面</div>` : `<div class="frn">${stepRun(st, hot)}</div>`)
+    return tr(open, last, hotRow(st), left, right) + (sub ? sub.steps.map((s, k) => stepRows(s, k + 1, [...open, !last], k === sub.steps.length - 1)).join('') : '')
+  }
   // 不是一条流程回答的事项：下面的每一句目的一行，右边是回答它的东西；只是分情形的一层不占一行，直接排它下面的几句
   const flat = (n) => (n['sub-goals'] ?? []).flatMap((k) => (k.addressed === 'none' ? flat(k) : [k]))
   const who = (id) => arr(FEAT[id].o.who).join('、') || (arr(FEAT[id].o['exposed-to']).length ? arr(FEAT[id].o['exposed-to']).join('、') + ' 调用' : '系统')
-  const kidRow = (k) => { const m = MAPG[k.id] ?? {}, st = { goal: k.id }
-    const cell = m.flow && FLOW[m.flow] ? body(st) : `<div class="frn">${m.feature && FEAT[m.feature] ? featChip(m.feature, who(m.feature) + ' · ' + FEAT[m.feature].o.name) : answerOf(k) || (k['sub-goals'] ?? []).map(answerOf).join('') || (MAPG[k.id] ? `<span class="ga" data-goal="${esc(k.id)}">由成员的属性或者行为回答，点了到树上看它的落点</span>` : '<i class="none">还没有回答。</i>')}</div>`
-    return `<tr${hotRow(st) ? ' class="hi" data-flow-hit="1"' : ''}><td><b>${esc(k.desc ?? k.id)}</b>${kindOf(k.id)}</td><td>${cell}</td></tr>` }
-  const rows = f
-    ? f.steps.map((st, i) => `<tr${hotRow(st) ? ' class="hi" data-flow-hit="1"' : ''}><td><b><i>${i + 1}</i>${esc(GOAL[st.goal]?.n.desc ?? st.goal)}</b>${kindOf(st.goal)}</td><td>${body(st)}</td></tr>`).join('')
-    : (flat(root).length ? flat(root) : [root]).map(kidRow).join('')
-  const exposed = EXPOSED.map((id) => featChip(id, arr(FEAT[id].o['exposed-to']).join('、') + ' 调用 · ' + FEAT[id].o.name)).join('')
-  const loose = LOOSE.map((id) => featChip(id, (FEAT[id].type === '定时任务' ? '系统（' + (FEAT[id].o.at ?? '') + '）' : arr(FEAT[id].o.who).join('、')) + ' · ' + FEAT[id].o.name)).join('')
+  const kidRows = (k, last) => { const m = MAPG[k.id] ?? {}
+    if (m.flow && FLOW[m.flow]) return stepRows({ goal: k.id }, 0, [], last)
+    const cell = `<div class="frn">${m.feature && FEAT[m.feature] ? featChip(m.feature, who(m.feature) + ' · ' + FEAT[m.feature].o.name) : answerOf(k) || (k['sub-goals'] ?? []).map(answerOf).join('') || (MAPG[k.id] ? `<span class="ga" data-goal="${esc(k.id)}">由成员的属性或者行为回答，点了到树上看它的落点</span>` : '<i class="none">还没有回答。</i>')}</div>`
+    return tr([], last, false, `<b>${esc(k.desc ?? k.id)}</b>${kindOf(k.id)}`, cell) }
+  const kidsOf = flat(root).length ? flat(root) : [root]
+  const rows = f ? f.steps.map((st, i) => stepRows(st, i + 1, [], i === f.steps.length - 1)).join('') : kidsOf.map((k, i) => kidRows(k, i === kidsOf.length - 1)).join('')
+  const placed = (id) => (ANSWERS[id] ?? []).length > 0   // 树上有一句对着它，它已经显示在那句所在的事项里
+  const exposed = EXPOSED.filter((id) => !placed(id)).map((id) => featChip(id, arr(FEAT[id].o['exposed-to']).join('、') + ' 调用 · ' + FEAT[id].o.name)).join('')
+  const loose = LOOSE.filter((id) => !placed(id)).map((id) => featChip(id, (FEAT[id].type === '定时任务' ? '系统（' + (FEAT[id].o.at ?? '') + '）' : arr(FEAT[id].o.who).join('、')) + ' · ' + FEAT[id].o.name)).join('')
   return `<div class="fv">${ITEMS.length > 1 ? `<div class="ptabs">${ITEMS.map((x, i) => `<button data-flow-tab="${i}"${i === fi ? ' class="on"' : ''}>${i + 1} ${esc(itemName(x))}</button>`).join('')}</div>` : ''}`
-    + `<div class="fpu${f && hotFlow === f.id ? ' frd hi" data-flow-hit="1' : ''}"><b>${esc(itemName(root))}</b></div>`
+    + `<div class="fpu${f && hotFlow === f.id ? ' frd hi" data-flow-hit="1' : ''}"><b>${esc(itemName(root))}</b><span class="fkind ${f ? 'seq' : 'par'}">${f ? '流程 · ' + f.steps.length + ' 步，按先后办' : '并列 · ' + (flat(root).length || 1) + ' 件事，各办各的'}</span></div>`
     + (root.why ? `<div class="fwh"><b>来由</b>${esc(root.why)}</div>` : '') + (root.how ? `<div class="fwh"><b>办法</b>${esc(root.how)}</div>` : '')
     + `<div class="ftl"><b>业务目的</b>${esc(root.desc ?? '')}</div><div class="ftl"><b>${f ? '为什么排成这一条' : '为什么这样分'}</b>${esc(root.expl ?? '')}</div>`
-    + (f ? '<p class="tip">一步一行：左边是这一步的那句目的，右边是这一步的小块，写成「谁做 · 用的命令或者查询」，点了看它的图解。一步下面还是一条流程的，把它的步骤一行一步接着排；框在一起的几条路里走一条。虚线边的小块是做完以后系统接着办的响应。</p>'
-         : '<p class="tip">这个事项不是一条流程办成的，下面的事各办各的。一句目的一行：左边是这一句目的，右边是回答它的东西，点了看它的图解；由一条流程回答的，把它的步骤一行一步接着排。</p>')
-    + `<table class="ftb">${rows}</table>`
-    + `<div class="fall"><span>不在流程里、单独办的事</span>${loose || '<i class="none">没有。</i>'}</div>${exposed ? `<div class="fall"><span>给别的主题调用的，不排进这边的流程</span>${exposed}</div>` : ''}</div>`
+    + (f ? '<p class="tip">这个事项由一条流程办成，下面的步骤按先后办，每行带序号。一步一行：左边是这一步的那句目的，右边是这一步的小块，写成「谁做 · 用的命令或者查询」，点了看它的图解。一步下面还是一条流程的，它的步骤在这一行下面再缩进一层，一步一行；框在一起的几条路里走一条。虚线边的小块是做完以后系统接着办的响应。</p>'
+         : '<p class="tip">这个事项不是一条流程办成的，下面的事并列着、各办各的，没有先后，每行不带序号。一句目的一行：左边是这一句目的，右边是回答它的东西，点了看它的图解；由一条流程回答的，它的步骤在这一行下面再缩进一层，一步一行、带序号。</p>')
+    + `<table class="ftb ${f ? 'seq' : 'par'}">${rows}</table>`
+    + `${loose ? `<div class="fall"><span>还没有归到哪个事项的（树上没有哪一句对着它）</span>${loose}</div>` : ''}${exposed ? `<div class="fall"><span>给别的主题调用的，还没有归到哪个事项的</span>${exposed}</div>` : ''}</div>`
 }
 /** 角色视角：照谁做分页签。一个角色一张表：流程里轮到她的步骤（照流程的先后），和不在流程里、她自己能办的事。
  *  三栏：这一步的那句目的（点了跳到树上）；在流程的哪一步；用到的命令、查询，和做完以后系统接着办的响应 */
@@ -2488,7 +2499,7 @@ function jumpFlowId(fid) {
   if (ti < 0) return jumpFlow(null)
   // 套了两层以上的，标最上面那条里装着它的那一步
   const top = TOP_FLOWS[ti], step = top.id === fid ? null : top.steps.find((s) => stepSubs(s).some((id) => holds(FLOW[id])))
-  secOpen.plan = true; planTab = 'flow'; flowTab = Math.max(0, (J.goals ?? []).findIndex((r) => r.id === (GOAL[FLOW_GOAL[top.id]]?.up[0] ?? FLOW_GOAL[top.id]))); flash = { flow: MAPG[(J.goals ?? [])[flowTab]?.id]?.flow === top.id ? (step ? stepSubs(step).find((id) => holds(FLOW[id])) : fid) : top.id }; wins = []
+  secOpen.plan = true; planTab = 'flow'; flowTab = Math.max(0, (J.goals ?? []).findIndex((r) => r.id === (GOAL[FLOW_GOAL[top.id]]?.up[0] ?? FLOW_GOAL[top.id]))); flash = { flow: step ? stepSubs(step).find((id) => holds(FLOW[id])) : fid }; wins = []
   render(); drawPop(); reveal('[data-flow-hit]')
 }
 /** 点了一下：是这个主题页管的就办了、交回 true，不是就交回 false 让页面接着看 */
