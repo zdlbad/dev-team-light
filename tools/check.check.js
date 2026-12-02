@@ -282,6 +282,7 @@ const THEME_CASES2 = [
   ['用的查询不存在：c-1 第 1 步用 q-99', '步5', 'g2', (d) => { feat(d, 'c-1').steps[0].ref = 'q-99' }],
   ['发出的事件不是这条命令自己的：c-1 加一步发出 e-1', '步5', 'g2', (d) => { feat(d, 'c-1').steps.push({ kind: '发出事件', ref: 'e-1' }) }],
   ['规则的检查没有短话：去掉 c-1 第 2 步的 short', '步6', 'g2', (d) => { delete feat(d, 'c-1').steps[1].short }],
+  ['规则的检查没有写错误的名字（只提醒）：去掉 c-1 第 2 步的 error', '步9', 'g2', (d) => { delete feat(d, 'c-1').steps[1].error }, '提醒'],
   ['from 指着后面的步骤：c-1 第 2 步的 from 写成 [5]', '步7', 'g2', (d) => { feat(d, 'c-1').steps[1].from = [5] }],
   ['外部查询的 ref 没有写全：c-2 第 1 步的 ref 去掉 title', '步7', 'g2', (d) => { delete feat(d, 'c-2').steps[0].ref.title }],
   ['命令里多了一步没有目的对着的外部命令：c-1 加一步外部命令', '步8', 'g2', (d) => { feat(d, 'c-1').steps.push({ kind: '外部命令', ref: { topic: '聊天 app', title: '放进一条' } }) }],

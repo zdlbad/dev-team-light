@@ -49,7 +49,7 @@ const KEYS = {
   handlers: ['id', 'name', 'listen', 'steps', 'tests', 'note', 'made'],
   'scheduled-sys-jobs': ['id', 'name', 'at', 'steps', 'tests', 'note', 'made'],
   event: ['id', 'name', 'by', 'carries', 'exposed-to', 'note'],
-  step: ['kind', 'ref', 'when', 'note', 'from', 'rule', 'short'],
+  step: ['kind', 'ref', 'when', 'note', 'from', 'rule', 'short', 'error'],
   test: ['id', 'guards', 'given', 'when', 'then'],
   input: ['name', 'note'],
   member: ['name', 'note', 'attrs', 'children', 'behaviors'],
@@ -116,6 +116,7 @@ const CHECKS = [
   ['步6', '搬', '错', '规则的检查写了 rule（整句）和 short（短话）'],
   ['步7', '搬', '错', '外部查询、外部命令的 ref 写全了主题和名字；from 指着前面的步骤'],
   ['步8', '搬', '错', '命令、响应、定时任务里的每一步外部命令都对着树上的一句'],
+  ['步9', '补', '提醒', '规则的检查写了 error（拦下时发出的那个错误的名字）'],
   ['动1', '搬', '错', '响应听的事件存在；定时任务写了什么时候'],
   ['动2', '搬', '错', '每条命令、查询、响应、定时任务都对着树上的一句，或者是被别的动作用到的查询'],
   ['动3', '补', '错', '命令、查询、响应、定时任务有名字，steps 是数组；who、exposed-to 写成数组'],
@@ -767,6 +768,7 @@ function check(dir) {
     // 规则的检查：守约束的、不守约束的
     for (const r of [...featList, ...behList, ...svcList]) for (const { s, n } of typed(r)) if (s.kind === '规则的检查') {
       const file = r.o ? fA : fM;
+      if (!str(s.error)) warn('步9', file, stepSay(r, n) + '「' + brief(s.short || s.rule) + '」是规则的检查，没有写 error（拦下时发出的那个错误的名字，一个名词短语，比如「报销单不是已提交」）。');
       // 守约束的检查可以带说明（拿什么来比、数从哪来），它为了什么就是那条约束；不守约束的要在说明里写为了什么
       if (guardSteps.has(r.id + '#' + n)) continue;
       if (!str(s.note)) warn('约12', file, stepSay(r, n) + '「' + brief(s.short || s.rule) + '」不守哪条约束，说明（note）里没有写它为了什么。不守约束的检查是我们设计的状态怎么走、谁能做、定做法时的决定，为了什么写在这一步的说明里。');
