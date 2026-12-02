@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 指挥的工作台：一个地址，可以开好几个项目；每个项目六页。项目管理页里的「总览」把开着的项目一页列全。
+// 指挥的工作台：一个地址，可以开好几个项目；每个项目五页。项目管理页里的「总览」把开着的项目一页列全。
 // 页面代码在 pages/<页名>/小样.html，数据从项目目录读出来注进去。
 // 用法：node workbench.js <项目目录> [<项目目录>…] [--port 4870] [--now "2026-11-09 16:20"]
 // 地址：/<项目目录名>/<页>；/ 跳到第一个项目的「总览」。小样里 const X = DATA.X ?? …：单开时 DATA 是空的、用写死的；工作台里 DATA 由 data/<页>.js 先定义。
@@ -23,8 +23,8 @@ const PORT = flagAt('--port') >= 0 ? Number(args[flagAt('--port') + 1]) : 4870
 // --now '2026-11-09 16:20'：把「现在」钉在某个时刻，对着样板项目看页面用；平时不传。dirs 给项目管理页的总览列所有项目
 const OPTS = { ...(flagAt('--now') >= 0 ? { now: args[flagAt('--now') + 1] } : {}), dirs: Object.values(PROJECTS) }
 
-// 七页（「建模及编码」是新加的，以后把建模、编码两页并进去）；地址栏用页名，页面代码在 pages/<页名>/小样.html
-const PAGES = Object.fromEntries(['总览', '项目管理', '业务', '界面', '建模', '编码', '建模及编码'].map((p) => [p, p]))
+// 五页；地址栏用页名，页面代码在 pages/<页名>/小样.html
+const PAGES = Object.fromEntries(['总览', '项目管理', '业务', '界面', '架构与代码'].map((p) => [p, p]))
 const samplePath = (page) => path.join(__dirname, 'pages', PAGES[page], '小样.html')
 // 业务页旁边还有一份旧写法的只读页面（pages/业务/旧写法.html），地址是 /<项目目录名>/业务-旧写法；它不在顶栏的六页里，数据用业务页的那一份。
 // 模块业务还是一个主题一个文件的主题，业务页上点进去转到这里看；等这些主题都照新结构改写完，这一份和这条路一起拿掉
@@ -53,7 +53,7 @@ function probe(url) {
   return up
 }
 const protosFor = async (proj) => Promise.all(prototypes(PROJECTS[proj]).map(async (p) => ({ ...p, up: await probe(p.url) })))
-// 页面数据外加 WB：项目名、六页、这一页、地址前缀、各上下文的原型；shell 拿它画顶栏的真链接和「原型」入口
+// 页面数据外加 WB：项目名、五页、这一页、地址前缀、各上下文的原型；shell 拿它画顶栏的真链接和「原型」入口
 const dataFor = async (proj, page) => ({ ...pageData(PROJECTS[proj], page, OPTS), WB: { project: projectName(proj), pages: Object.keys(PAGES), current: page, base: '/' + encodeURIComponent(proj), protos: await protosFor(proj) } })
 function projectName(proj) {
   try { return JSON.parse(fs.readFileSync(path.join(PROJECTS[proj], '项目.json'), 'utf8')).name ?? proj } catch { return proj }
@@ -96,7 +96,7 @@ http.createServer(async (req, res) => {
       if (!PAGES[page]) return send(res, 404, 'no such page', text)
       return send(res, 200, `window.DATA = ${JSON.stringify(await dataFor(proj, page))}`, 'text/javascript; charset=utf-8')
     }
-    // 编码页点开一个文件：/<目录名>/code?cx=<上下文>&path=<文件>，只给结构.json 里列着的
+    // 架构与代码页点开一个文件：/<目录名>/code?cx=<上下文>&path=<文件>，只给对照（代码/对照.json）里列着的
     if (req.method === 'GET' && segs.length === 2 && segs[1] === 'code') {
       const t = codeText(PROJECTS[proj], url.searchParams.get('cx') ?? '', url.searchParams.get('path') ?? '')
       return t === null ? send(res, 404, 'no such file', text) : send(res, 200, t, text)

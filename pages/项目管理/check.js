@@ -39,7 +39,7 @@ const ovMs = (dir, cx) => ovRows(dir, cx).filter((r) => r.className.startsWith('
 const ovReq = (dir, cx) => ovRows(dir, cx).filter((r) => r.className.startsWith('ov-req'));
 const ovReqAll = (i) => cxSecs(i).flatMap((cs) => rowsIn(cs)).filter((r) => r.className.startsWith('ov-req'));
 const msRow = (dir, cx, mid) => ovRows(dir, cx).find((r) => r.dataset.key === `${dir}/${cx}/${mid}`);
-// 进度那一栏：四段（业务、建模、界面、编码）的宽度 + 合起来的数；写死的样例只有三段，界面那一段跟着编码
+// 进度那一栏：四段（业务、架构、界面、编码）的宽度 + 合起来的数；写死的样例只有三段，界面那一段跟着编码
 const seg = (a, b, c, d, got) => `<i><b style="width:${a}%"></b></i><i><b style="width:${b}%"></b></i><i><b style="width:${c}%"></b></i><i><b style="width:${d}%"></b></i></span><small>${got}</small>`;
 const cases = [
   // 甘特图 + 需求清单（默认进来就是它）
@@ -54,7 +54,7 @@ const cases = [
   ['按期折叠', () => { const before = els.gantt.children.length; els.gantt.children.find((r) => r.className.includes('ms')).onclick(); const ms = els.gantt.children.find((r) => r.className.includes('ms')); return els.gantt.children.length < before && ms.innerHTML.includes('▸') && ms.innerHTML.includes('条') }],
   ['再点展开', () => { const before = els.gantt.children.length; els.gantt.children.find((r) => r.className.includes('ms')).onclick(); return els.gantt.children.length > before }],
   ['状态从阶段算', () => { const rows = tableText(); const n02 = rows.find((r) => /^ N-02 /.test(r)), n022 = rows.find((r) => r.includes('N-02.2')), n01 = rows.find((r) => /^ N-01 /.test(r)), n021 = rows.find((r) => r.includes('N-02.1'));
-    return n02.includes('进行中') && !n02.includes('业务') && n022.includes('进行中') && n022.includes('业务 ✓ 建模 ● 界面 ○ 编码 ○') && n01.includes('已完成') && n01.includes('2026-11-05') && n021.includes('已完成') && n021.includes('2026-11-06') && els.gantt.children.some((e) => e.innerHTML.includes('class="s done"></i><i class="s doing"></i><i class="s"></i>')) }],
+    return n02.includes('进行中') && !n02.includes('业务') && n022.includes('进行中') && n022.includes('业务 ✓ 架构 ● 界面 ○ 编码 ○') && n01.includes('已完成') && n01.includes('2026-11-05') && n021.includes('已完成') && n021.includes('2026-11-06') && els.gantt.children.some((e) => e.innerHTML.includes('class="s done"></i><i class="s doing"></i><i class="s"></i>')) }],
 
   // 总览：点左边栏「总览」那行，甘特图、清单藏起来，主区换成一个项目一段；两个项目：样例系统（样例系统 + 沟通 app 两个上下文）、聊天 app（消息 + 通讯录）
   ['点总览：两个项目都画出来', () => { clickTop('overview');
@@ -74,18 +74,18 @@ const cases = [
     && cxSec('sample-care', '样例系统').children.find((c) => c.tag === 'table').innerHTML.includes('<th>期</th><th>这一期做什么</th><th>截止</th><th>需求</th><th>进度</th>')],
   ['项目那行小字', () => { const a = deepText(secs()[0]), c = deepText(secs()[1]);
     return a.includes('2 个上下文（样例系统、沟通 app）') && a.includes('没人在干') && a.includes('等你答 0 条') && a.includes('需求做 20 条 / 共 24 条') && a.includes('任务完成 1 条')
-      && c.includes('2 个上下文（消息、通讯录）') && c.includes('建模 在做 C-02 ：照主题「消息」的业务起草聚合骨架； 业务 在做 C-04 ：照第二期的目标写群聊这个主题的业务') && c.includes('等你答 1 条') && c.includes('需求做 4 条 / 共 6 条') && c.includes('任务完成 1 条') }],
+      && c.includes('2 个上下文（消息、通讯录）') && c.includes('架构 在做 C-02 ：给主题「消息」的目标代码结构起英文名； 业务 在做 C-04 ：照第二期的目标写群聊这个主题的业务') && c.includes('等你答 1 条') && c.includes('需求做 4 条 / 共 6 条') && c.includes('任务完成 1 条') }],
   // 小节标题后那串小字：只数这个上下文的；在干谁看 scene.now 里的 task 落在哪个上下文的需求上（C-02、C-04 都是 消息 的）
   ['小节那串小字', () => { const a = cxSec('sample-care', '样例系统').innerHTML, k = cxSec('sample-care', '沟通 app').innerHTML, m = cxSec('sample-chat', '消息').innerHTML, t = cxSec('sample-chat', '通讯录').innerHTML;
     return a.includes('做 <b>16</b> 条 / 共 16 条') && a.includes('任务完成 <b>1</b> 条') && a.includes('没人在干')
       && k.includes('做 <b>4</b> 条 / 共 4 条') && k.includes('任务完成 <b>0</b> 条') && k.includes('没人在干')
-      && m.includes('做 <b>2</b> 条 / 共 4 条') && m.includes('任务完成 <b>0</b> 条') && m.includes('在干：<b>建模</b>（C-02）、<b>业务</b>（C-04）')
+      && m.includes('做 <b>2</b> 条 / 共 4 条') && m.includes('任务完成 <b>0</b> 条') && m.includes('在干：<b>架构</b>（C-02）、<b>业务</b>（C-04）')
       && t.includes('做 <b>2</b> 条 / 共 2 条') && t.includes('任务完成 <b>1</b> 条') && t.includes('没人在干') }],
   // 截止标红按上下文算：聊天 M1 截止 10-30 过了，消息 的 C-02 没完 → 红；通讯录 的 C-01 四段全做完 → 同一期不红；养老 M1 截止还没到
   ['截止过期标红按上下文算', () => msRow('sample-chat', '消息', 'M1').innerHTML.includes('class="due late"') && msRow('sample-chat', '消息', 'M1').innerHTML.includes('过了') && !msRow('sample-chat', '通讯录', 'M1').innerHTML.includes('late') && msRow('sample-chat', '通讯录', 'M1').innerHTML.includes('class="due">2026-10-30')
     && msRow('sample-chat', '消息', 'M2').innerHTML.includes('class="due"') && !msRow('sample-care', '样例系统', 'M1').innerHTML.includes('late') && !msRow('sample-care', '沟通 app', 'M1').innerHTML.includes('late')],
   ['默认折起', () => ovReqAll(0).length === 0 && ovReqAll(1).length === 0 && [0, 1].every((i) => cxSecs(i).every((cs) => rowsIn(cs).every((r) => r.innerHTML.includes('▸') && r.className === 'ov-ms')))],
-  // 手算一个小节一期：样例系统 M1 要做 6 条（N-21、N-22 是沟通 app 的，不算进来），业务定了 3 条 = 50%，建模 1 条 = 17%，编码 1 条 = 17%，合起来 5/18；
+  // 手算一个小节一期：样例系统 M1 要做 6 条（N-21、N-22 是沟通 app 的，不算进来），业务定了 3 条 = 50%，架构 1 条 = 17%，编码 1 条 = 17%，合起来 5/18；
   // 聊天 消息 M1 两条只做 1 条（C-03 再看），业务 1/1 = 100%，1/4；通讯录 M1 一条四段全做完，4/4
   ['做几条和进度只算这个上下文', () => { const a = msRow('sample-care', '样例系统', 'M1').innerHTML, m = msRow('sample-chat', '消息', 'M1').innerHTML, t = msRow('sample-chat', '通讯录', 'M1').innerHTML;
     return a.includes('做 6 / 6') && a.includes(seg(50, 17, 17, 17, '6/24')) && m.includes('做 1 / 2') && m.includes(seg(100, 0, 0, 0, '1/4')) && t.includes('做 1 / 1') && t.includes(seg(100, 100, 100, 100, '4/4')) }],

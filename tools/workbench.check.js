@@ -4,7 +4,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { pageData, applyAction, writerOf } = require('../lib/project.js')
+const { pageData, applyAction, writerOf, codeText } = require('../lib/project.js')
 
 const P = fs.mkdtempSync(path.join(os.tmpdir(), 'workbench-check-'))
 const write = (rel, data) => { const p = path.join(P, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof data === 'string' ? data : JSON.stringify(data, null, 2)); return p }
@@ -25,7 +25,6 @@ function reset() {
   write(FLOW, { file: '01-开户', title: '开户', summary: '', parties: [], steps: [{ id: 1, from: 'p', to: 'q', title: '填表',
     rules: [{ id: 'r-1', text: '号不能重', source: '原料', status: '定了' }, { id: 'r-2', text: '收不收验证码', source: '', status: '待定', lean: '不收', options: ['不收', '收'] }],
     asks: [{ id: 'a-1', q: '谁来填？', lean: '管理员', options: ['管理员', '本人'] }] }] })
-  write('上下文/后台/模型/g1/聚合/账户.json', { id: 'account', title: '账户', topic: 'g1', concepts: [], summary: '', members: [{ id: 'm1', name: '账户', kind: '根', desc: '' }], links: [] })
 }
 const screen = (req, id) => pageData(P, '界面').REQS['后台'].find((r) => r.req === req).views.flatMap((v) => v.screens).find((s) => s.id === id)
 const reqOf = (req) => pageData(P, '界面').REQS['后台'].find((r) => r.req === req)
@@ -148,9 +147,10 @@ withTheme()
 withTheme()
 r = act('答', { module: 'g9', ask: 'q-1', text: '好' })
 check('旧写法的主题：页面上不答它的待定', !r.ok && r.error.includes('还是旧写法') && !read('上下文/后台/业务/模块业务/g9.json').asks[0].answer, r)
-{ const pg = pageData(P, '业务').PROGRESS.c1['业务'], um = pageData(P, '建模').BY_CX['后台'].UNMODELED
-  check('新写法的主题没有概念文件：它的概念照成员算（根成员和它装着的），模型里没有的照样列出来', um.some((x) => x.topic === 'g1' && x.concept === '卡') && !um.some((x) => x.concept === '账户'), { pg, um }) }
-// 屏的 step、模型的 trace 指着新写法主题里的号：工作台照主题的七个文件推出念给人听的几栏
+{ const pj = read('项目.json'); pj.kernel = { concepts: ['卡', '账户', '没用到的'] }; write('项目.json', pj)
+  const uses = pageData(P, '业务').USES.c1
+  check('新写法的主题没有概念文件：它的概念照成员算（根成员和它装着的），上下文地图数得出用了共享内核的哪几个', uses.includes('卡') && uses.includes('账户') && !uses.includes('没用到的'), uses) }
+// 屏的 step 指着新写法主题里的号：工作台照主题的七个文件推出念给人听的几栏
 withTheme()
 write(TH + '目的.json', { goals: [{ id: 'g-1', desc: '替客户把账户开好。', addressed: 'flow', expl: '先填表，再存。', 'sub-goals': [
   { id: 'g-1.1', desc: '客户的资料要记进账户。', addressed: 'feature', expl: '一件事。', 'sub-goals': [] }, { id: 'g-1.2', desc: '开好的账户能存钱。', addressed: 'feature', expl: '一件事。', 'sub-goals': [] }] }] })
@@ -163,85 +163,24 @@ write(TH + '应用层.json', { commands: [{ id: 'c-1', name: '照资料开账户
   check('主题里那一句目的改了：屏的记号不变（推出来的几栏不算进记号）', screen('N-1', 'a').sig === sigA && screen('N-1', 'a').stepTitle === '客户的资料要一样不少记进账户。')
   { const d = read(UI + 'N-1.json'); d.views[0].screens[0].step = 'g-9'; write(UI + 'N-1.json', d) }
   check('step 指不到的：不给这几栏', screen('N-1', 'a').stepKind === undefined && screen('N-1', 'a').stepTitle === undefined)
-  const fs2 = pageData(P, '建模').BY_CX['后台'].FLOW_STEPS
-  check('建模页拿到的是主题里的目的：键是主题号，流程里的步带流程的名字和第几步', fs2.g1?.title === '开户' && fs2.g1.goals['g-1.2'].flow === '从填表到开好户' && fs2.g1.goals['g-1.2'].no === 2 && fs2.g1.goals['g-1'].text === '替客户把账户开好。' && fs2.g1.goals['g-1'].flow === undefined && !('c-1' in fs2.g1.goals), fs2) }
+}
 fs.rmSync(path.join(P, '上下文/后台/业务/模块业务'), { recursive: true, force: true })
 
-// —— 留言 ——
+// —— 架构与代码页：右边的文件照对照列，点开看全文只给对照里列着的；「等你答」不再数聚合、伪代码上的问题 ——
 reset()
-r = act('留言', { agg: 'account', member: 'm1', field: '手机号', text: '要不要唯一？' })
-check('留言：没人在改就记下', r.ok && read('上下文/后台/模型/留言.json').items.length === 1, r)
-write('现场.json', { now: [{ role: '建模', context: '后台', step: '处理留言', since: '2026-01-01 09:00', writes: ['上下文/后台/模型/留言.json'] }], waiting: [] })
-r = act('留言', { agg: 'account', member: 'm1', field: '手机号', text: '再补一句' })
-check('建模正在处理留言：先留不了', !r.ok && r.error.includes('建模') && read('上下文/后台/模型/留言.json').items.length === 1, r)
-
-// —— 聚合上的问题：挂在成员上，或者成员的一个行为上 ——
-const AGG = '上下文/后台/模型/g1/聚合/账户.json', PS = '上下文/后台/代码/伪代码/src/account.ts.json'
-function withAsks() {
-  reset()
-  write(AGG, { id: 'account', title: '账户', topic: 'g1', concepts: [], summary: '', links: [], members: [{ id: 'm1', name: '账户', kind: '根', desc: '',
-    asks: [{ id: 'a-1', q: '手机号要不要唯一？', lean: '要', options: ['要', '不要'] }],
-    behaviors: [{ name: '改手机号', params: ['新号'], guards: [], throws: [], emits: [], asks: [{ id: 'a-2', q: '旧号留不留？', lean: '不留', options: ['不留', '留'] }] }] }] })
-  write(PS, { file: 'src/account.ts', blocks: [{ name: '改手机号', params: ['新号'], steps: ['手机号 ← 新号'], asks: [{ id: 'a-1', q: '新号和旧号一样时抛不抛？', lean: '不抛', options: ['不抛', '抛'] }] }, { name: '开户', steps: ['新建 账户'] }] })
-  write('上下文/后台/代码/结构.json', { lang: 'TypeScript', root: 'src', files: [{ path: 'src/account.ts', kind: '聚合' }] })
-}
-const aggPage = () => pageData(P, '建模').BY_CX['后台'].AGGS.find((x) => x.id === 'account')
-const psPage = () => pageData(P, '编码').PSEUDO['src/account.ts']
-const aggWorking = (...writes) => write('现场.json', { now: [{ role: '建模', context: '后台', step: '改聚合', since: '2026-01-01 09:00', writes }], waiting: [] })
-withAsks()
-{ const m = aggPage().members[0]
-  check('聚合上没答的问题带着记号：成员上的、行为上的各一个', m.asks[0].sig?.length === 12 && m.behaviors[0].asks[0].sig?.length === 12 && m.asks[0].sig !== m.behaviors[0].asks[0].sig, m)
-  check('「等你答」数进聚合和伪代码上的问题', pageData(P, '总览').PAGE_ASKS['建模'] === 2 && pageData(P, '总览').PAGE_ASKS['编码'] === 1, pageData(P, '总览').PAGE_ASKS)
-  r = act('答', { agg: 'account', ask: 'a-2', text: '不留', sig: m.behaviors[0].asks[0].sig })
-  const now = read(AGG).members[0]
-  check('答行为上的问题：写回那一条，别的问题不动', r.ok && now.behaviors[0].asks[0].answer === '不留' && now.behaviors[0].asks[0].answeredAt && !now.asks[0].answer, r)
-  check('答了的不再数', pageData(P, '总览').PAGE_ASKS['建模'] === 1)
-  check('答过的不能再答', !act('答', { agg: 'account', ask: 'a-2', text: '留' }).ok)
-  check('没有的问题号：说没有', !act('答', { agg: 'account', ask: 'a-9', text: '要' }).ok && !act('答', { agg: '没有的聚合', ask: 'a-1', text: '要' }).ok) }
-withAsks(); sig = aggPage().members[0].asks[0].sig
-{ const d = read(AGG); d.members[0].asks[0].q = '手机号要不要全系统唯一？'; write(AGG, d) }
-r = act('答', { agg: 'account', ask: 'a-1', text: '要', sig })
-check('页面开着时这条问题改过：不记，提示刷新', !r.ok && r.error.includes('刷新') && !read(AGG).members[0].asks[0].answer, r)
-withAsks(); sig = aggPage().members[0].asks[0].sig
-{ const d = read(AGG); d.summary = '改了一句总述'; write(AGG, d) }
-check('聚合别处改了不碍这条问题', act('答', { agg: 'account', ask: 'a-1', text: '要', sig }).ok)
-withAsks(); sig = aggPage().members[0].asks[0].sig
-aggWorking('上下文/后台/模型/g1/聚合/')
-r = act('答', { agg: 'account', ask: 'a-1', text: '要', sig })
-check('建模正在改这份聚合：先答不了，页面上带着是谁', !r.ok && r.error.includes('建模') && aggPage().locked?.role === '建模' && !read(AGG).members[0].asks[0].answer, r)
-
-// —— 伪代码上的问题：挂在块上 ——
-withAsks()
-{ const q = psPage().blocks[0].asks[0]
-  check('伪代码上没答的问题带着记号', q.sig?.length === 12 && pageData(P, '编码').CODE_CX === '后台', q)
-  r = act('答', { pseudo: 'src/account.ts', ask: 'a-1', text: '不抛', sig: q.sig })
-  check('答伪代码上的问题：写回那一块的那一条', r.ok && read(PS).blocks[0].asks[0].answer === '不抛', r)
-  check('伪代码答了的不再数', pageData(P, '总览').PAGE_ASKS['编码'] === 0)
-  check('没有伪代码的文件、往外指的路径：说没有', !act('答', { pseudo: 'src/none.ts', ask: 'a-1', text: 'x' }).ok && !act('答', { pseudo: '../../../项目', ask: 'a-1', text: 'x' }).ok) }
-withAsks(); sig = psPage().blocks[0].asks[0].sig
-{ const d = read(PS); d.blocks[0].name = '换手机号'; write(PS, d) }
-r = act('答', { pseudo: 'src/account.ts', ask: 'a-1', text: '不抛', sig })
-check('页面开着时这一块改了名：不记，提示刷新', !r.ok && r.error.includes('刷新'), r)
-const logRows = () => fs.readdirSync(path.join(P, '日志')).flatMap((f) => fs.readFileSync(path.join(P, '日志', f), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)))
-withAsks(); sig = psPage().blocks[0].asks[0].sig
-const logBefore = logRows().length
-write('现场.json', { now: [{ role: '软件工程师', context: '后台', step: '改伪代码', since: '2026-01-01 09:00', writes: ['上下文/后台/代码/伪代码/'] }], waiting: [] })
-r = act('答', { pseudo: 'src/account.ts', ask: 'a-1', text: '不抛', sig })
-check('软件工程师正在改伪代码：先答不了，页面上带着是谁', !r.ok && r.error.includes('软件工程师') && psPage().locked?.role === '软件工程师', r)
-check('没答成的不记日志', logRows().length === logBefore)
-withAsks(); act('答', { agg: 'account', ask: 'a-1', text: '要' })
-{ const log = logRows().at(-1)
-  check('答了记一条日志，写明挂在哪', log?.kind === '答' && log.q === '账户/账户/a-1' && log.text === '要', log) }
-
-// —— 第二个有文件结构的上下文：编码页也带着它的文件、伪代码和问题，答的时候写回它自己的文件 ——
-withAsks()
-write('项目.json', { name: '检查用', contexts: [{ id: 'c1', name: '后台', role: '', c: 2 }, { id: 'c2', name: '手机', role: '', c: 3 }], kernel: { concepts: [] } })
-write('上下文/手机/代码/结构.json', { lang: 'TypeScript', root: 'app', files: [{ path: 'app/chat.ts', kind: '技术件' }] })
-write('上下文/手机/代码/伪代码/app/chat.ts.json', { file: 'app/chat.ts', blocks: [{ name: '发消息', steps: ['发出去'], asks: [{ id: 'a-1', q: '发不出去要不要重试？', lean: '要' }] }] })
-{ const d = pageData(P, '编码'), other = d.BY_CX['手机']
-  check('编码页：第一个上下文照旧在顶层，第二个在 BY_CX 里各带各的', d.CODE_CX === '后台' && !!d.PSEUDO['src/account.ts'] && other?.STRUCT.files.length === 1 && other.PSEUDO['app/chat.ts'].blocks[0].asks[0].sig?.length === 12 && !d.BY_CX['后台'], Object.keys(d.BY_CX))
-  r = applyAction(P, '答', { context: '手机', pseudo: 'app/chat.ts', ask: 'a-1', text: '要', sig: other.PSEUDO['app/chat.ts'].blocks[0].asks[0].sig })
-  check('答第二个上下文伪代码上的问题：写回它自己的文件', r.ok && read('上下文/手机/代码/伪代码/app/chat.ts.json').blocks[0].asks[0].answer === '要' && !read(PS).blocks[0].asks[0].answer, r) }
+write('上下文/后台/代码/对照.json', { base: '../代码库', files: [{ path: 'src/a.ts', note: '认不出的' }] })
+fs.mkdirSync(path.join(P, '..', path.basename(P) + '-代码库', 'src'), { recursive: true })
+write('上下文/后台/代码/对照.json', { base: '../' + path.basename(P) + '-代码库', files: [{ path: 'src/a.ts', note: '认不出的' }] })
+fs.writeFileSync(path.join(P, '..', path.basename(P) + '-代码库', 'src', 'a.ts'), 'export const a = 1\n')
+fs.writeFileSync(path.join(P, '..', path.basename(P) + '-代码库', 'src', 'b.ts'), 'export const b = 2\n')
+check('点开文件：对照里列着的，照 base 去代码库里取全文', codeText(P, '后台', 'src/a.ts') === 'export const a = 1\n')
+check('点开文件：对照里没列的、往外指的，一律不给', codeText(P, '后台', 'src/b.ts') === null && codeText(P, '后台', '../../项目.json') === null && codeText(P, '没有的上下文', 'src/a.ts') === null)
+fs.rmSync(path.join(P, '..', path.basename(P) + '-代码库'), { recursive: true, force: true })
+check('「等你答」只数业务页、界面页上的问题', JSON.stringify(Object.keys(pageData(P, '总览').PAGE_ASKS)) === JSON.stringify(['业务', '界面']), pageData(P, '总览').PAGE_ASKS)
+write('上下文/后台/代码/规范/技术选型.json', { answers: { 语言: 'TypeScript' } })
+{ const d = pageData(P, '架构与代码')
+  check('架构与代码页：带着各上下文定了的规范、全局结构（还没定的标模板）、模板', d.SPECS['后台']?.技术选型?.answers?.语言 === 'TypeScript' && d.GLOBAL.fromTemplate === true && Array.isArray(d.TEMPLATES.技术选型) && d.TEMPLATES.技术选型.length > 0, Object.keys(d)) }
+check('没有建模页、编码页了；成员属性后面的留言也没有了', (() => { try { pageData(P, '建模'); return false } catch { } try { pageData(P, '编码'); return false } catch { } try { applyAction(P, '留言', { context: '后台' }); return false } catch { return true } })())
 
 check('writerOf：没人写的文件是 null', writerOf(P, path.join(P, '项目.json')) === null)
 
@@ -249,7 +188,7 @@ check('writerOf：没人写的文件是 null', writerOf(P, path.join(P, '项目.
 const logRow = (date, row) => { const p = path.join(P, '日志', date + '.jsonl'); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.appendFileSync(p, JSON.stringify({ ts: '09:00', ...row }) + '\n') }
 const out = (role, date, task = 'N-1') => logRow(date, { kind: '派出', role, context: '后台', task, text: 'x' })
 const prog = (id = 'N-1') => pageData(P, '项目管理').PROG[id]
-const show = (st) => ['业务', '建模', '界面', '编码'].map((k) => (st[k] ? '绿' : st._doing.includes(k) ? '黄' : '灰')).join('')
+const show = (st) => ['业务', '架构', '界面', '编码'].map((k) => (st[k] ? '绿' : st._doing.includes(k) ? '黄' : '灰')).join('')
 function fresh() {
   reset()
   write('项目管理/需求.json', { items: [{ id: 'N-1', title: '开账户', context: '后台', decision: '做' }, { id: 'N-2', title: '另一条', context: '后台', decision: '做' }, { id: 'N-9', title: '没动过的', decision: '再看' }] })
@@ -264,13 +203,15 @@ fresh(); noScreens()
 check('什么都没派过：四段全灰', show(prog()) === '灰灰灰灰' && show(prog('N-9')) === '灰灰灰灰', prog())
 out('业务', '2026-11-02')
 check('业务派出过：业务黄', show(prog()) === '黄灰灰灰', prog())
-out('建模', '2026-11-03'); out('UI 设计', '2026-11-03')
-check('建模、界面派出过：业务绿，建模和界面同时黄', show(prog()) === '绿黄黄灰' && prog().业务 === '2026-11-03', prog())
+out('架构', '2026-11-03'); out('UI 设计', '2026-11-03')
+check('架构、界面派出过：业务绿，架构和界面同时黄', show(prog()) === '绿黄黄灰' && prog().业务 === '2026-11-03', prog())
 out('软件工程师', '2026-11-05')
-check('编码派出过：建模绿，编码黄；界面不因为编码开始了就绿', show(prog()) === '绿绿黄黄', prog())
+check('编码派出过：架构绿，编码黄；界面不因为编码开始了就绿', show(prog()) === '绿绿黄黄', prog())
 check('别的任务的派出不算到这一条上', (out('业务', '2026-11-05', 'N-2'), show(prog()) === '绿绿黄黄' && show(prog('N-2')) === '黄灰灰灰'))
 logRow('2026-11-06', { kind: '派出', role: '项目管理', task: 'N-1', text: 'x' })
 check('项目管理、指挥的派出不算哪一段', show(prog()) === '绿绿黄黄')
+fresh(); noScreens(); out('业务', '2026-11-02'); out('建模', '2026-11-03')
+check('老日志里角色还叫「建模」的：算在架构那一段', show(prog()) === '绿黄灰灰', prog())
 
 fresh(); out('业务', '2026-11-02'); out('UI 设计', '2026-11-03')
 check('有小样、屏没定全：界面黄', show(prog()) === '绿灰黄灰', prog())
@@ -288,7 +229,7 @@ check('没排进日程的需求也算得出', (out('业务', '2026-11-09', 'N-2'
 fresh(); noScreens()
 { const d = read('项目管理/日程.json'); d.milestones[0].items[0].stages = { 业务: '2026-10-01', 建模: '2026-10-02', 编码: '2026-10-03' }; write('项目管理/日程.json', d) }
 let old = pageData(P, '项目管理').日程.milestones[0].items[0].stages
-check('日程里老数据填过三段的日期：照旧认，界面那一段跟着编码', show(old) === '绿绿绿绿' && old.界面 === '2026-10-03', old)
+check('日程里老数据填过三段的日期：照旧认，界面那一段跟着编码，「建模」那一段算架构', show(old) === '绿绿绿绿' && old.界面 === '2026-10-03', old)
 { const d = read('项目管理/日程.json'); d.milestones[0].items[0].stages = { 业务: '2026-10-01', 建模: null, 编码: null }; write('项目管理/日程.json', d) }
 old = pageData(P, '项目管理').日程.milestones[0].items[0].stages
 check('老数据只填了业务：业务绿，别的照日志算', show(old) === '绿灰灰灰', old)

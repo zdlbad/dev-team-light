@@ -639,9 +639,9 @@ const cmOf = (cx, file) => DATA.OPENC ? (DATA.OPENC[cx + '/' + file] ?? 0) : fil
 const openCx = (cx) => DATA.OPEN ? Object.entries(DATA.OPEN).reduce((t, [k, n]) => t + (k.startsWith(cx + '/') ? n : 0), 0) : Object.values(BIZ[cx]?.MODULES ?? {}).reduce((t, m) => t + openMod(m), 0)
 // 写死的样例：开始
 const SAMPLE_PROGRESS = {
-  care: { 功能: { total: 4, done: 1 }, 业务: { total: 5, done: 2, unit: '主题' }, 模型: { total: 2, done: 2, unit: '聚合' }, 编码: { total: 3, done: 1, unit: '份伪代码' } },
-  chat: { 功能: { total: 2, done: 0 }, 业务: { total: 0, done: 0, unit: '主题' }, 模型: { total: 0, done: 0, unit: '聚合' }, 编码: { total: 0, done: 0, unit: '份伪代码' } },
-  layout: { 功能: { total: 1, done: 0 }, 业务: { total: 1, done: 0, unit: '主题' }, 模型: { total: 0, done: 0, unit: '聚合' }, 编码: { total: 0, done: 0, unit: '份伪代码' } } }
+  care: { 功能: { total: 4, done: 1 }, 业务: { total: 5, done: 2, unit: '主题' }, 架构: { total: 2, done: 1, unit: '主题起了名' }, 编码: { total: 28, done: 11, unit: '样在代码里' } },
+  chat: { 功能: { total: 2, done: 0 }, 业务: { total: 0, done: 0, unit: '主题' }, 架构: { total: 0, done: 0, unit: '主题起了名' }, 编码: { total: 0, done: 0, unit: '样在代码里' } },
+  layout: { 功能: { total: 1, done: 0 }, 业务: { total: 1, done: 0, unit: '主题' }, 架构: { total: 0, done: 0, unit: '主题起了名' }, 编码: { total: 0, done: 0, unit: '样在代码里' } } }
 // 写死的样例：结束
 const PROGRESS = DATA.PROGRESS ?? SAMPLE_PROGRESS
 
@@ -2772,9 +2772,9 @@ function drawCxMap() {
 function cxTable() {
   const cell = (p) => { const cls = !p || p.total === 0 ? '' : p.done === p.total ? 's3' : p.done ? 's1' : ''; return `<span class="st ${cls}">${p?.done ?? 0} / ${p?.total ?? 0}<small>${esc(p?.unit ?? '')}</small></span>` }
   const cxName = (id) => PROJECT.contexts.find((q) => q.id === id)?.name ?? id
-  return `<table class="t"><tr class="hd"><td>上下文</td><td>管什么</td><td>功能</td><td>业务</td><td>模型</td><td>编码</td><td>来往</td></tr>
+  return `<table class="t"><tr class="hd"><td>上下文</td><td>管什么</td><td>功能</td><td>业务</td><td>架构</td><td>编码</td><td>来往</td></tr>
     ${PROJECT.contexts.map((p) => { const g = PROGRESS[p.id] ?? {}; const io = EDGES.filter((e) => e.from === p.id || e.to === p.id)
-      return `<tr class="${selected === p.id ? 'sel' : ''}" data-cx="${p.id}"><td class="n">${esc(p.name)}</td><td class="x">${esc(p.role)}</td><td>${cell(g.功能)}</td><td>${cell(g.业务)}</td><td>${cell(g.模型)}</td><td>${cell(g.编码)}</td><td class="x">${io.map((e) => e.from === p.id ? `${e.kind === '事件' ? '发' : '问'} ${esc(e.name)} → ${esc(cxName(e.to))}` : `${e.kind === '事件' ? '听' : '答'} ${esc(e.name)} ← ${esc(cxName(e.from))}`).join('<br>')}</td></tr>` }).join('')}
+      return `<tr class="${selected === p.id ? 'sel' : ''}" data-cx="${p.id}"><td class="n">${esc(p.name)}</td><td class="x">${esc(p.role)}</td><td>${cell(g.功能)}</td><td>${cell(g.业务)}</td><td>${cell(g.架构)}</td><td>${cell(g.编码)}</td><td class="x">${io.map((e) => e.from === p.id ? `${e.kind === '事件' ? '发' : '问'} ${esc(e.name)} → ${esc(cxName(e.to))}` : `${e.kind === '事件' ? '听' : '答'} ${esc(e.name)} ← ${esc(cxName(e.from))}`).join('<br>')}</td></tr>` }).join('')}
     <tr class="${selected === 'kernel' ? 'sel' : ''}" data-cx="kernel"><td class="n">共享内核</td><td class="x">几个上下文都用的概念，只在这里写一遍，各上下文的概念图引它</td><td></td><td><span class="st s3">${PROJECT.kernel.concepts.length}<small>概念</small></span></td><td></td><td></td><td class="x">${PROJECT.contexts.map((p) => `${esc(p.name)} 用 ${(USES[p.id] ?? []).length} 个`).join('<br>')}</td></tr></table>`
 }
 

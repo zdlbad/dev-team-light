@@ -12,8 +12,9 @@ const edit = (rel, fn) => { const d = read(rel); fn(d); write(rel, d) }
 const run = (...args) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'check.js'), P, ...args], { encoding: 'utf8' }); return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') } }
 
 const A = '上下文/后台/', B = '上下文/手机/'
-// 新写法的主题：一个文件夹七个文件。干净的小项目里放在后台的 g1 下面，内容抄 sample 里的样板主题；手机那个上下文的 m1 也抄一份，给界面、模型指到别的主题、别的上下文时用
+// 新写法的主题：一个文件夹七个文件。干净的小项目里放在后台的 g1 下面，内容抄 sample 里的样板主题；手机那个上下文的 m1 也抄一份，给界面指到别的主题、别的上下文时用
 const T1 = A + '业务/模块业务/g1/', T2 = B + '业务/模块业务/m1/', THEME_SRC = path.join(__dirname, '..', 'sample', '上下文', '样例系统', '业务', '模块业务', 'g2')
+const NAMES_SRC = path.join(__dirname, '..', 'sample', '上下文', '样例系统', '模型', 'g2', '名字.json')
 const THEME_FILES = ['主题.json', '目的.json', '流程.json', '应用层.json', '成员.json', 'mapping.json', '待定.json']
 function clean() {
   fs.rmSync(P, { recursive: true, force: true })
@@ -27,20 +28,9 @@ function clean() {
   write(A + '界面/N-1/b.html', '<p>好了</p>')
   write(B + '界面/N-2.json', { req: 'N-2', title: '登录', topic: ['m1'], views: [{ who: '老人', screens: [{ id: 'x', title: '填号', step: 'm1/q-2', shows: [], does: [] }] }] })
   write(B + '界面/N-2/x.html', '<p>填号</p>')
-  write(A + '模型/全图.json', { edges: [{ from: 'acct', to: 'acct', label: 'x' }] })
-  write(A + '模型/g1/聚合/账户.json', { id: 'acct', title: '账户', members: [{ id: 'root', name: '账户', kind: '根', sources: { origins: [], facts: [{ event: '开了户', fact: '账号', fields: [], trace: { topic: 'g1', goal: 'g-1.1' } }] }, behaviors: [{ name: '换手机号', trace: { topic: 'g1', goal: 'g-3.2' } }] }, { id: 'code', name: '验证码', kind: '值对象' }], links: [{ from: 'root', to: 'code', label: 'x' }] })
-  write(A + '模型/g1/调动/清单.json', { topic: 'g1', items: [
-    { id: 'open', kind: '命令', name: '开账户', call: { aggregate: '账户', behavior: '新建' } },
-    { id: 'change', kind: '命令', name: '改手机号', call: { aggregate: 'acct', behavior: '换手机号' } },
-    { id: 'all', kind: '查询', name: '所有账户', call: { aggregate: '账户', read: true } }] })
-  // 流程索引：一条主题流程一份；行上的 trace 指着主题里的一句目的，别的上下文的再写 context
-  write(A + '模型/g1/调动/g1-fl-1.json', { file: 'g1-fl-1', rows: [{ ref: 'open', trace: { topic: 'g1', goal: 'g-1.1' } }, { ref: 'all', trace: { context: '手机', topic: 'm1', goal: 'g-1.2' } }] })
-  write(A + '代码/结构.json', { base: '../packages', files: [
-    { path: 'backend/src/account.ts', kind: '聚合根', model: { aggregate: 'acct', member: 'root', behaviors: ['换手机号'] } },
-    { path: 'backend/src/change.ts', kind: '命令', model: { item: 'change' } },
-    { path: 'backend/tests/account.test.ts', kind: '测试' },
-    { path: 'web/src/Open.tsx', kind: '页面', screen: 'N-1/a、N-1/b' }] })
-  for (const f of ['backend/src/account.ts', 'backend/src/change.ts', 'web/src/Open.tsx']) write(A + '代码/伪代码/' + f + '.json', { file: f, blocks: [] })
+  // 架构：g1 抄了样板主题，英文名也抄样板的那一份；对照里一个文件认成了 g1 的基金账户，一个是不看的
+  write(A + '模型/g1/名字.json', fs.readFileSync(path.join(NAMES_SRC), 'utf8'))
+  write(A + '代码/对照.json', { base: '../packages', files: [{ path: 'backend/src/fund-account.ts', is: [{ topic: 'g1', name: 'FundAccount' }] }, { path: 'backend/src/app.ts', infra: true }] })
   // 业务：两个主题，g2 分了两个子主题
   write(A + '业务/全局图.json', { background: '银行替人存钱，存了多少、取了多少都要记得清', topics: [{ id: 'g1', title: '开户', x: 0, y: 0, does: [], concepts: [] }, { id: 'g2', title: '记账', x: 1, y: 0, does: [], concepts: [] }], edges: [] })
   write(A + '业务/概念/g2.json', { topic: 'g2', title: '记账', subs: [{ id: 'g2-1', title: '入账', x: 0, y: 0 }, { id: 'g2-2', title: '对账', x: 1, y: 0 }], edges: [{ from: 'g2-1', to: 'g2-2', label: 'x' }] })
@@ -49,8 +39,6 @@ function clean() {
   // 模块业务：后台的 g1、手机的 m1 都是新写法的主题，一个文件夹七个文件，抄 sample 里样板主题的那七个
   for (const x of THEME_FILES) for (const t of [T1, T2]) write(t + x, fs.readFileSync(path.join(THEME_SRC, x), 'utf8'))
   write(B + '业务/全局图.json', { background: '用的人要先登录才能聊天', topics: [{ id: 'm1', title: '登录' }], edges: [] })
-  write(B + '代码/结构.json', { files: [{ path: 'src/Login.tsx', kind: '页面', screen: 'N-2/x' }, { path: 'src/push.ts', kind: '事件处理器', model: { context: '后台', item: 'open' } }] })
-  for (const f of ['src/Login.tsx', 'src/push.ts']) write(B + '代码/伪代码/' + f + '.json', { file: f, blocks: [] })
   write('原料/坏的.json', '{ 这不是 JSON')   // 原料不看
 }
 
@@ -82,25 +70,13 @@ broken('一个主题时 step 带了主题号', () => edit(A + '界面/N-1.json',
 broken('几个主题时 step 没带主题号', () => edit(B + '界面/N-2.json', (d) => d.views[0].screens[0].step = 'q-2'), '要写成「主题号/号」')
 broken('屏写了 step，这一份没写 topic', () => edit(A + '界面/N-1.json', (d) => { delete d.topic }), '屏 a 写了 step，这一份却没写 topic')
 broken('小样里标的问题不在 asks 里', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].asks = []), 'data-ask="a-1"')
-broken('清单项调的聚合不在', () => edit(A + '模型/g1/调动/清单.json', (d) => d.items[0].call.aggregate = '基金'), '聚合「基金」')
-broken('清单项调的行为不在', () => edit(A + '模型/g1/调动/清单.json', (d) => d.items[1].call.behavior = '销号'), '行为「销号」')
-broken('流程索引引的清单项不在', () => edit(A + '模型/g1/调动/g1-fl-1.json', (d) => d.rows[0].ref = 'nope'), '清单项「nope」')
-broken('流程索引的 trace 指着的目的不在（别的上下文的主题）', () => edit(A + '模型/g1/调动/g1-fl-1.json', (d) => d.rows[1].trace.goal = 'g-9'), '第 2 行的 trace：主题 m1 的目的的树上没有「g-9」')
-broken('流程索引的 trace 指着的主题没有照新结构写的文件夹', () => edit(A + '模型/g1/调动/g1-fl-1.json', (d) => d.rows[0].trace.topic = 'g8'), '第 1 行的 trace 指的主题「g8」')
-broken('流程索引的 trace 写的上下文不在', () => edit(A + '模型/g1/调动/g1-fl-1.json', (d) => d.rows[1].trace.context = '网页'), 'context「网页」不是项目里的上下文')
-broken('聚合上行为的 trace 指着的目的不在', () => edit(A + '模型/g1/聚合/账户.json', (d) => d.members[0].behaviors[0].trace.goal = 'g-7'), '成员「账户」的行为「换手机号」的 trace：主题 g1 的目的的树上没有「g-7」')
-broken('聚合上来源的 trace 指着的目的不在', () => edit(A + '模型/g1/聚合/账户.json', (d) => d.members[0].sources.facts[0].trace.goal = 'g-8'), '来源里「开了户」那一条的 trace：主题 g1 的目的的树上没有「g-8」')
-broken('全图的线连着的不是聚合', () => edit(A + '模型/全图.json', (d) => d.edges[0].to = 'ghost'), '「ghost」不是这个上下文的聚合')
-broken('聚合里 links 的一头不是成员', () => edit(A + '模型/g1/聚合/账户.json', (d) => d.links[0].to = 'gone'), 'gone 不是这个聚合的成员')
-broken('结构指回的成员不在', () => edit(A + '代码/结构.json', (d) => d.files[0].model.member = 'entity'), '没有成员「entity」')
-broken('结构指回的行为不在', () => edit(A + '代码/结构.json', (d) => d.files[0].model.behaviors = ['销号']), '没有行为「销号」')
-broken('结构指回的清单项不在（指到别的上下文）', () => edit(B + '代码/结构.json', (d) => d.files[1].model.item = 'nope'), '清单项「nope」在后台的清单里没有')
-broken('结构对着的屏不在', () => edit(A + '代码/结构.json', (d) => d.files[3].screen = 'N-1/a、N-1/zz'), '屏「N-1/zz」')
-broken('聚合上的问题号重复（成员上一条、行为上一条）', () => edit(A + '模型/g1/聚合/账户.json', (d) => { d.members[0].asks = [{ id: 'a-1', q: '甲？', lean: '是' }]; d.members[0].behaviors[0].asks = [{ id: 'a-1', q: '乙？', lean: '否' }] }), '问题号重复：a-1', '账户.json')
-broken('聚合上的问题没写问的是什么', () => edit(A + '模型/g1/聚合/账户.json', (d) => d.members[1].asks = [{ id: 'a-1', lean: '是' }]), '问题 a-1 没写问的是什么')
-broken('伪代码上的问题号重复', () => write(A + '代码/伪代码/backend/src/change.ts.json', { file: 'backend/src/change.ts', blocks: [{ name: '换', steps: [], asks: [{ id: 'a-1', q: '甲？' }] }, { name: '查', steps: [], asks: [{ id: 'a-1', q: '乙？' }] }] }), '问题号重复：a-1', 'change.ts.json')
-broken('伪代码上问题的 options 不是一串', () => write(A + '代码/伪代码/backend/src/change.ts.json', { file: 'backend/src/change.ts', blocks: [{ name: '换', steps: [], asks: [{ id: 'a-1', q: '甲？', options: '是' }] }] }), 'options 要写成一串')
-broken('除了测试都要有伪代码', () => fs.rmSync(path.join(P, A, '代码/伪代码/backend/src/change.ts.json')), 'backend/src/change.ts：没有伪代码')
+broken('名字文件里类的名字写法不对', () => edit(A + '模型/g1/名字.json', (d) => d.events['e-1'] = 'agreementSigned'), '「agreementSigned」写法不对', '模型/g1/名字.json')
+broken('名字文件指着业务模型里没有的成员', () => edit(A + '模型/g1/名字.json', (d) => d.members['没有的成员'] = { name: 'Ghost' }), '成员「没有的成员」业务模型里没有')
+broken('对照指着名字文件里没有的名字', () => edit(A + '代码/对照.json', (d) => d.files[0].is[0].name = 'Nope'), 'Nope', '代码/对照.json')
+broken('对照里认不出的文件没写它是什么', () => edit(A + '代码/对照.json', (d) => d.files.push({ path: 'backend/src/x.ts' })), 'backend/src/x.ts 认不出的话')
+clean(); edit(A + '模型/g1/名字.json', (d) => { delete d.features['q-5'] })
+r = run()
+check('名字文件里少起一样：只提醒', r.code === 0 && r.out.includes('还有 1 样没有起英文名'), r.out)
 
 const G2 = A + '业务/概念/g2.json'
 broken('子主题号重复', () => edit(G2, (d) => d.subs.push({ id: 'g2-1', title: '又一个' })), '子主题号重复：g2-1', 'g2.json')
@@ -119,13 +95,10 @@ check('全局图没写背景：只提醒', r.code === 0 && r.out.includes('全�
 clean(); write(A + '业务/流程/01-开户.json', { file: '01-开户', title: '开户', topic: 'g9', steps: [{ id: 1, title: '填表', rules: [{ id: 'r-1' }, { id: 'r-1' }] }, { id: 1, title: '存', alt: '存得进吗' }], exits: [{ text: '去存钱', step: 7, flow: '00-没有' }] })
 r = run()
 check('旧写法的流程文件：只提醒一句并进主题的七个文件，里面的毛病不再查', r.code === 0 && r.out.includes('旧写法的流程文件，主题改写时把内容并进主题的七个文件') && r.out.includes('业务/流程/01-开户.json') && r.out.includes('0 处错，1 处提醒'), r.out)
-// 界面、模型上还写着指旧流程文件的栏：只提醒改接，不算错
+// 界面上还写着指旧流程文件的栏：只提醒改接，不算错
 clean(); edit(A + '界面/N-1.json', (d) => { delete d.topic; d.flow = '01-开户'; d.views[0].screens[0].step = 1; d.views[0].screens[1].step = 2 })
 r = run()
 check('界面还写着 flow：只提醒改成 topic，它的 step 不查', r.code === 0 && r.out.includes('flow 是旧写法') && r.out.includes('界面/N-1.json') && r.out.includes('0 处错，1 处提醒'), r.out)
-clean(); edit(A + '模型/g1/调动/g1-fl-1.json', (d) => { d.rows[0].trace = { flow: '01-开户', step: '1' } }); edit(A + '模型/g1/聚合/账户.json', (d) => { d.members[0].behaviors[0].trace = { flow: '01-开户', step: '2' } })
-r = run()
-check('模型的 trace 还写着 flow、step：只提醒改成 { topic, goal }', r.code === 0 && r.out.includes('第 1 行的 trace 还是旧写法') && r.out.includes('行为「换手机号」的 trace 还是旧写法') && r.out.includes('0 处错，2 处提醒'), r.out)
 
 // —— 模块业务：新写法一个主题一个文件夹（七个文件），由 tools/check-theme.js 查；这里看 tools/check.js 把它查出来的照样报出来，报在对的文件上 ——
 // 干净的小项目里 g1 的那个文件夹，是抄 sample 里样板主题的七个文件。下面一次改坏一处：d 是七个文件（键是文件名），改完写回去；删掉一个键就是删掉那个文件

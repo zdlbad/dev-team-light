@@ -1,9 +1,8 @@
 // 指挥记现场、写派工书、追加日志：每个动作之前写，做完清掉。
 //   node tools/scene.js <项目> dispatch <派工书.json>        现场.now 加一项（几个角色可以同时在干）；派工/<日期>-<序号>.json 存一份；日志记「派出」
-//                                                           writes 里有代码、却没列它对着的伪代码目录，就印一行提醒，不拦（只改测试这类本来就不碰伪代码的）
 //   node tools/scene.js <项目> back "<一句话>" [--role <角色>] [--files a,b] [--asks <问题.json>] [--answers q-5,q-6]
 //                                                           那个角色从 现场.now 里去掉（几个人在干时要 --role，同一角色在几个上下文时再要 --context）；asks 并进 waiting；日志记「交回」和每个「问」
-//                                                           问题带 to（建模 | 业务）的是问上游角色，不进 waiting，只记日志，等指挥派；没写 to 或 to 是「你」才挂给他
+//                                                           问题带 to（业务、架构这些角色的名字）的是问上游角色，不进 waiting，只记日志，等指挥派；没写 to 或 to 是「你」才挂给他
 //                                                           answers 是这一趟答了的问上游的问题：日志每条记「答」，答的是交回的这个角色；编号不在还开着的里就报错
 //                                                           挂给他的问题 q、why 里带内部字眼（in/out、小样、伪代码、问题号、文件名、英文代号）就印一行提醒，不拦
 //   node tools/scene.js <项目> ask <问题.json> --role <角色> [--context <上下文>]
@@ -16,7 +15,7 @@
 //   node tools/scene.js <项目> upstream                      打印还开着的问上游的问题，按问谁分组：问了什么、谁问的、哪天问的（派那个角色之前看一眼，顺路带上）
 //   node tools/scene.js <项目> show                          打印现场；先一行一个在干的角色、派出去多久，超过 30 分钟没交回的标出来（起了吗）
 //   node tools/scene.js <项目> pending                       打印等你定的：界面的小样里还没按定下的屏，一条需求一行（和首页「等你定」同一份）；末尾带一行待处理留言几条
-//   node tools/scene.js <项目> notes                         打印他在建模页属性后面留的、还没处理的话：上下文、聚合、成员、属性、原话；有就派建模
+//   node tools/scene.js <项目> notes                         打印他在业务页上指着一处留的、还没处理的话：一个主题一组，指着哪一处、原话；他说派再派给业务
 const fs = require('node:fs')
 const path = require('node:path')
 const [dir, cmd, ...rest] = process.argv.slice(2)
@@ -51,26 +50,6 @@ function addAsks(asks, n) {
   }
   for (const [to, k] of Object.entries(up)) console.log(`${k} 条转给 ${to}，等指挥派`)
 }
-// 代码和伪代码成对：照各上下文 结构.json 的 base（没写就是 上下文/<名>/代码）和 files 的头一段，认出代码目录属于哪个上下文
-function missingPseudo(writes) {
-  const ctxRoot = path.join(P, '上下文')
-  const pieces = writes.flatMap((w) => String(w).split('（')[0].split('、')).map((x) => x.trim()).filter(Boolean)
-    .map((x) => path.resolve(P, x).split(path.sep).join('/').replace(/[/]+$/, ''))
-  const under = (p, dir) => p === dir || p.startsWith(dir + '/')
-  const out = []
-  for (const cx of fs.existsSync(ctxRoot) ? fs.readdirSync(ctxRoot) : []) {
-    const sp = path.join(ctxRoot, cx, '代码', '结构.json')
-    if (!fs.existsSync(sp)) continue
-    const st = JSON.parse(fs.readFileSync(sp, 'utf8'))
-    const norm = (p) => p.split(path.sep).join('/').replace(/[/]+$/, '')
-    const root = norm(st.base ? path.resolve(P, st.base) : path.join(ctxRoot, cx, '代码'))
-    const pseudo = norm(path.join(ctxRoot, cx, '代码', '伪代码'))
-    const heads = new Set((st.files ?? []).map((f) => f.path.split('/')[0]))
-    const code = pieces.filter((p) => under(p, root) && !under(p, pseudo) && !p.endsWith('.json') && (p === root || heads.has(p.slice(root.length + 1).split('/')[0])))
-    if (code.length && !pieces.some((p) => under(p, pseudo) || under(pseudo, p))) out.push(`writes 里有${cx}的代码（${[...new Set(code.map((p) => p.slice(root.length + 1).split('/')[0] || p))].join('、')}），没列它对着的 上下文/${cx}/代码/伪代码/`)
-  }
-  return out
-}
 // 问上游的问题不进 waiting，开着的从日志算：「问」带 to 的打开，同一编号的「答」「撤问」关上
 function upstreamOpen() {
   const dir = path.join(P, '日志'), open = new Map()
@@ -93,7 +72,6 @@ if (cmd === 'dispatch') {
   // 几个角色可以同时在干：now 是一排；同一个角色在同一个上下文不能派两次，不同上下文可以
   if (!Array.isArray(scene.now)) scene.now = scene.now ? [scene.now] : []
   if (scene.now.some((x) => x.role === brief.role && (x.context ?? null) === (brief.context ?? null))) { console.error(`${brief.role}${brief.context ? '（' + brief.context + '）' : ''} 还在干，先 back 再派`); process.exit(1) }
-  for (const w of missingPseudo(brief.writes ?? [])) console.log('提醒：' + w)
   fs.mkdirSync(path.join(P, '派工'), { recursive: true })
   fs.writeFileSync(path.join(P, file), JSON.stringify(brief, null, 2) + '\n')
   scene.now.push({ role: brief.role, context: brief.context ?? null, task: brief.task ?? null, stage: brief.stage ?? null, step: brief.step, since: now, reads: brief.reads ?? [], writes: brief.writes ?? [], stop: brief.stop ?? '' })
@@ -150,22 +128,16 @@ if (cmd === 'dispatch') {
     console.log(`「${pg}」页`)
     for (const x of items.filter((y) => y.page === pg)) console.log(`  ${x.title}${x.ref ? '  ' + x.ref : ''}${x.note ? '  · ' + x.note : ''}  → #${x.hash}`)
   }
-  const notes = require('../lib/project.js').pendingNotes(P)
   const cms = require('../lib/project.js').pendingComments(P)
-  if (notes.length + cms.length) console.log(`待处理留言 ${notes.length + cms.length} 条（notes 看全）`)
+  if (cms.length) console.log(`待处理留言 ${cms.length} 条（notes 看全）`)
 } else if (cmd === 'notes') {
-  const notes = require('../lib/project.js').pendingNotes(P)
   const cms = require('../lib/project.js').pendingComments(P)
-  if (!notes.length && !cms.length) console.log('没有待处理的留言')
+  if (!cms.length) console.log('没有待处理的留言')
   // 业务页上指着一处留的话：一个主题一组，有就派业务
   for (const key of [...new Set(cms.map((x) => x.context + '/' + x.topic))]) {
     const list = cms.filter((y) => y.context + '/' + y.topic === key)
     console.log(`「${list[0].context}」业务 · ${list[0].title}（模块业务/${list[0].topic}/留言.json）`)
     for (const x of list) console.log(`  ${x.id}  指着 ${JSON.stringify(x.about)}：${x.text}  （${x.at ?? ''}${x.again ? '，处理过以后他又改了' : ''}）`)
-  }
-  for (const cx of [...new Set(notes.map((x) => x.context))]) {
-    console.log(`「${cx}」`)
-    for (const x of notes.filter((y) => y.context === cx)) console.log(`  ${x.id}  ${x.agg} · ${x.member} · ${x.field}：${x.text}  （${x.at ?? ''}）`)
   }
 } else if (cmd === 'answered') {
   const ids = (rest[0] ?? '').split(',').filter(Boolean), who = opt('--role'), why = rest.find((x, i) => i > 0 && !x.startsWith('--') && rest[i - 1] !== '--role') ?? ''

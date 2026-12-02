@@ -1,5 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
-/* 工作台的外观，六页共用，小样单开也引它。分几层，后面的盖前面的：
+/* 工作台的外观，各页共用，小样单开也引它。分几层，后面的盖前面的：
    1. 框架：顶栏固定、左边栏固定、只有右边主区滚；
    2. 外观：卡片浮层、主区整块浮起；颜色按 60/30/10 分（蓝灰 + 天蓝），颜色全走变量，深色一套、浅色一套；
    3. 字体：Mac 用 SF 和苹方；Windows 英文数字用 Inter、中文用微软雅黑（小字清楚）；没联网退回 Segoe UI；

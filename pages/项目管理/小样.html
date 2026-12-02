@@ -148,7 +148,7 @@
   tr.ov-ms td.n { white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   tr.ov-ms td.prog { white-space: nowrap; min-width: 180px; }
   tr.ov-ms td.prog small { color: var(--ink-3); margin-left: 8px; font-size: 11px; font-variant-numeric: tabular-nums; }
-  /* 进度：四段细条，业务 → 建模 → 界面 → 编码，每段按这一期要做的需求里做完的比例填色 */
+  /* 进度：四段细条，业务 → 架构 → 界面 → 编码，每段按这一期要做的需求里做完的比例填色 */
   .ov-seg { display: inline-flex; gap: 2px; width: 120px; height: 8px; vertical-align: middle; }
   .ov-seg i { flex: 1; display: block; height: 100%; background: var(--todo); border-radius: 2px; overflow: hidden; }
   .ov-seg i b { display: block; height: 100%; background: var(--done); }
@@ -178,11 +178,11 @@
   <p class="sub">日程表与需求清单 · 项目管理写，页面照它画 · 更新于 <span id="updated"></span></p>
 
   <h2>日程表</h2>
-  <p class="hint">一期一个里程碑（菱形），底下是这一期里每条需求的起止；拆了功能的需求点名字展开，一行一个要交付的功能。每个功能一条四段：业务、建模、界面、编码。做到哪一段是工作台从日志和屏算出来的，不用谁去填：哪个角色为它派出过、屏是不是都定下了、指挥记没记「做完」。拖了的里程碑另画一个空心菱形在新日子上。</p>
+  <p class="hint">一期一个里程碑（菱形），底下是这一期里每条需求的起止；拆了功能的需求点名字展开，一行一个要交付的功能。每个功能一条四段：业务、架构、界面、编码。做到哪一段是工作台从日志和屏算出来的，不用谁去填：哪个角色为它派出过、屏是不是都定下了、指挥记没记「做完」。拖了的里程碑另画一个空心菱形在新日子上。</p>
   <div class="wide"><div class="gantt" id="gantt"></div></div>
   <div class="legend">
     <span><i style="background:var(--done)"></i>已完成</span>
-    <span><i style="background:var(--done)"></i><i style="background:var(--doing)"></i><i style="background:var(--todo)"></i>四段是 业务 → 建模 → 界面 → 编码：绿的做完了，黄的正在做</span>
+    <span><i style="background:var(--done)"></i><i style="background:var(--doing)"></i><i style="background:var(--todo)"></i>四段是 业务 → 架构 → 界面 → 编码：绿的做完了，黄的正在做</span>
     <span><i style="background:var(--todo)"></i>未开始</span>
     <span><i style="background:var(--accent)"></i>里程碑</span>
     <span><i style="border:2px solid var(--should)"></i>拖后的里程碑</span>
@@ -218,7 +218,7 @@
   <p class="sub">机器上的每个 lite 项目一段，段里一个上下文一个小节：它每一期做什么、走到哪了 · 纯看，没有按钮 · 今天 <span id="ov-today"></span></p>
   <div id="ov-main"></div>
   <div class="legend">
-    <span><i style="background:var(--done)"></i><i style="background:var(--todo)"></i>进度四段是 业务 → 建模 → 界面 → 编码，每段按这个上下文这一期要做的需求里做完的比例填色</span>
+    <span><i style="background:var(--done)"></i><i style="background:var(--todo)"></i>进度四段是 业务 → 架构 → 界面 → 编码，每段按这个上下文这一期要做的需求里做完的比例填色</span>
     <span><i style="border:1px solid var(--done);background:transparent"></i>需求行的小方块：定了的实心</span>
     <span style="color:var(--red)">截止过了还没全完的标红</span>
   </div>
@@ -248,17 +248,17 @@ const 日程 = DATA.日程 ?? {
   "updatedAt": "2026-11-09",
   "milestones": [
     { "id": "M1", "phase": 1, "title": "第一期：建档、分钱、录一笔服务", "goal": "一个老人能建档、分到钱、录上第一笔服务并扣掉", "date": "2026-11-21",
-      "items": [ { "id": "N-01", "start": "2026-11-01", "end": "2026-11-05", "stages": { "业务": "2026-11-02", "建模": "2026-11-03", "编码": "2026-11-05" } }, { "id": "N-02", "start": "2026-11-04", "end": "2026-11-12", "tasks": [ { "id": "N-02.1", "context": "样例系统", "title": "照通知书记下每笔基金和额度", "scenario": "案例经理照通知书上写的，把黄太太分到的每一笔基金、各多少钱记到她名下。", "start": "2026-11-04", "end": "2026-11-06", "stages": { "业务": "2026-11-04", "建模": "2026-11-05", "编码": "2026-11-06" } }, { "id": "N-02.2", "context": "样例系统", "title": "看她名下各笔基金还剩多少", "scenario": "案例经理打开黄太太的档案，一眼看到她每笔基金的额度、花了多少、还剩多少。", "start": "2026-11-07", "end": "2026-11-10", "stages": { "业务": "2026-11-09", "建模": null, "编码": null } }, { "id": "N-02.3", "context": "样例系统", "title": "来了新通知书，改额度", "scenario": "评估代表寄来新的通知书，额度变了，案例经理照新的改，旧的留着能查。", "start": "2026-11-10", "end": "2026-11-12", "stages": { "业务": null, "建模": null, "编码": null } } ]}, { "id": "N-03", "start": "2026-11-12", "end": "2026-11-21", "stages": { "业务": null, "建模": null, "编码": null } } ] },
+      "items": [ { "id": "N-01", "start": "2026-11-01", "end": "2026-11-05", "stages": { "业务": "2026-11-02", "架构": "2026-11-03", "编码": "2026-11-05" } }, { "id": "N-02", "start": "2026-11-04", "end": "2026-11-12", "tasks": [ { "id": "N-02.1", "context": "样例系统", "title": "照通知书记下每笔基金和额度", "scenario": "案例经理照通知书上写的，把黄太太分到的每一笔基金、各多少钱记到她名下。", "start": "2026-11-04", "end": "2026-11-06", "stages": { "业务": "2026-11-04", "架构": "2026-11-05", "编码": "2026-11-06" } }, { "id": "N-02.2", "context": "样例系统", "title": "看她名下各笔基金还剩多少", "scenario": "案例经理打开黄太太的档案，一眼看到她每笔基金的额度、花了多少、还剩多少。", "start": "2026-11-07", "end": "2026-11-10", "stages": { "业务": "2026-11-09", "架构": null, "编码": null } }, { "id": "N-02.3", "context": "样例系统", "title": "来了新通知书，改额度", "scenario": "评估代表寄来新的通知书，额度变了，案例经理照新的改，旧的留着能查。", "start": "2026-11-10", "end": "2026-11-12", "stages": { "业务": null, "架构": null, "编码": null } } ]}, { "id": "N-03", "start": "2026-11-12", "end": "2026-11-21", "stages": { "业务": null, "架构": null, "编码": null } } ] },
     { "id": "M2", "phase": 2, "title": "第二期：季度预算", "goal": "案例经理能按季度给每个老人做预算、看超没超", "date": "2026-12-05",
-      "items": [ { "id": "N-04", "start": "2026-11-24", "end": "2026-12-05", "stages": { "业务": null, "建模": null, "编码": null } }, { "id": "N-07", "start": "2026-11-26", "end": "2026-12-05", "tasks": [ { "id": "N-07.1", "context": "样例系统", "title": "签了协议发一个事件出去", "scenario": "样例系统记下签协议那一刻，发「协议已签」，带她的编号。", "start": "2026-11-26", "end": "2026-11-28", "stages": { "业务": null, "建模": null, "编码": null } }, { "id": "N-07.2", "context": "聊天 app", "title": "听到协议已签，开聊天", "scenario": "app 听到「协议已签」，给黄太太和她的照护伙伴开一个聊天。", "start": "2026-11-29", "end": "2026-12-05", "stages": { "业务": null, "建模": null, "编码": null } } ]} ] },
+      "items": [ { "id": "N-04", "start": "2026-11-24", "end": "2026-12-05", "stages": { "业务": null, "架构": null, "编码": null } }, { "id": "N-07", "start": "2026-11-26", "end": "2026-12-05", "tasks": [ { "id": "N-07.1", "context": "样例系统", "title": "签了协议发一个事件出去", "scenario": "样例系统记下签协议那一刻，发「协议已签」，带她的编号。", "start": "2026-11-26", "end": "2026-11-28", "stages": { "业务": null, "架构": null, "编码": null } }, { "id": "N-07.2", "context": "聊天 app", "title": "听到协议已签，开聊天", "scenario": "app 听到「协议已签」，给黄太太和她的照护伙伴开一个聊天。", "start": "2026-11-29", "end": "2026-12-05", "stages": { "业务": null, "架构": null, "编码": null } } ]} ] },
     { "id": "M3", "phase": 3, "title": "第三期：月结单", "goal": "每个月能给老人和家属出一份结单", "date": "2026-12-19",
-      "items": [ { "id": "N-05", "start": "2026-12-08", "end": "2026-12-19", "tasks": [ { "id": "N-05.1", "context": "样例系统", "title": "算出这个月花了哪些、剩多少", "scenario": "财务按月把黄太太的服务记录和基金余额汇成一张单。", "start": "2026-12-08", "end": "2026-12-12", "stages": { "业务": null, "建模": null, "编码": null } }, { "id": "N-05.2", "context": "排版系统", "title": "排成能打印的月结单", "scenario": "排版系统拿到这张单，排成能打印、能发给家属的版式。", "start": "2026-12-15", "end": "2026-12-19", "stages": { "业务": null, "建模": null, "编码": null } } ]} ] }
+      "items": [ { "id": "N-05", "start": "2026-12-08", "end": "2026-12-19", "tasks": [ { "id": "N-05.1", "context": "样例系统", "title": "算出这个月花了哪些、剩多少", "scenario": "财务按月把黄太太的服务记录和基金余额汇成一张单。", "start": "2026-12-08", "end": "2026-12-12", "stages": { "业务": null, "架构": null, "编码": null } }, { "id": "N-05.2", "context": "排版系统", "title": "排成能打印的月结单", "scenario": "排版系统拿到这张单，排成能打印、能发给家属的版式。", "start": "2026-12-15", "end": "2026-12-19", "stages": { "业务": null, "架构": null, "编码": null } } ]} ] }
   ],
-  "drift": [ { "milestone": "M1", "days": 3, "why": "N-02 的基金账户类型比预想的多，建模多花了三天" } ]
+  "drift": [ { "milestone": "M1", "days": 3, "why": "N-02 的基金账户类型比预想的多，架构多花了三天" } ]
 };
 // 总览是工作台最上面一层：机器上有几个 lite 项目，一段列全；段里按 contexts 的顺序一个上下文一个小节，小节里一期一行，只列这个上下文的需求。形状：
 // PROJECTS = [{ dir, name, contexts: [{ id, name }], scene: { now: [{ role, task?, step }], waiting: [] },   now 几个角色在干就几项，空数组没人在干
-//   milestones: [{ id, title, goal, due, items: [{ id, title, context, decision, moscow, outcome?, stages: { 业务, 建模, 编码 } }] }],   title 是「第几期：短名」，goal 是项目级的，上下文各自没有目标
+//   milestones: [{ id, title, goal, due, items: [{ id, title, context, decision, moscow, outcome?, stages: { 业务, 架构, 编码 } }] }],   title 是「第几期：短名」，goal 是项目级的，上下文各自没有目标
 //   unplanned?: [同上的需求] }]   unplanned 是没排进任何一期的需求（不做的、再看还没定期的），只为了「共几条」数得全
 const PROJECTS = DATA.PROJECTS ?? [
   // 示例项目两个上下文：样例系统、沟通 app；三期的截止是项目的，沟通 app 每一期都接在样例系统那一期做出来的东西后面
@@ -267,58 +267,58 @@ const PROJECTS = DATA.PROJECTS ?? [
     scene: { now: [], waiting: [] },
     milestones: [
       { id: 'M1', title: '第一期：建档记账与聊天', goal: '能给一位老人建档、签协议、记下她名下的基金，录一笔服务后看到还剩多少钱；签了协议，老人和家属有一个聊天', due: '2026-12-11', items: [
-        { id: 'N-01', title: '给老人建档，记下支持计划和决定通知书', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: '2026-10-28', 建模: '2026-10-30', 编码: '2026-11-01' } },
-        { id: 'N-02', title: '跟老人签服务协议', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: '2026-11-01', 建模: null, 编码: null } },
-        { id: 'N-03', title: '维护公司价目表和每位老人的协议价', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: '2026-11-02', 建模: null, 编码: null } },
-        { id: 'N-04', title: '记下老人名下的每一笔基金和额度', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-05', title: '录一笔做了的服务，从老人的基金里扣', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-06', title: '看老人的基金还剩多少', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-21', title: '签了协议，给老人和家属开一个聊天', context: '沟通 app', decision: '做', moscow: 'Should', stages: { 业务: '2026-11-02', 建模: null, 编码: null } },
-        { id: 'N-22', title: '家属在聊天里看到她的协议和基金', context: '沟通 app', decision: '做', moscow: 'Could', stages: { 业务: null, 建模: null, 编码: null } } ] },
+        { id: 'N-01', title: '给老人建档，记下支持计划和决定通知书', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: '2026-10-28', 架构: '2026-10-30', 编码: '2026-11-01' } },
+        { id: 'N-02', title: '跟老人签服务协议', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: '2026-11-01', 架构: null, 编码: null } },
+        { id: 'N-03', title: '维护公司价目表和每位老人的协议价', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: '2026-11-02', 架构: null, 编码: null } },
+        { id: 'N-04', title: '记下老人名下的每一笔基金和额度', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-05', title: '录一笔做了的服务，从老人的基金里扣', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-06', title: '看老人的基金还剩多少', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-21', title: '签了协议，给老人和家属开一个聊天', context: '沟通 app', decision: '做', moscow: 'Should', stages: { 业务: '2026-11-02', 架构: null, 编码: null } },
+        { id: 'N-22', title: '家属在聊天里看到她的协议和基金', context: '沟通 app', decision: '做', moscow: 'Could', stages: { 业务: null, 架构: null, 编码: null } } ] },
       { id: 'M2', title: '第二期：预算与月结单', goal: '照护计划和季度预算排得出来，每笔服务算清政府补多少、老人出多少，月底出得了月结单并推到家属的聊天里，季度能翻篇', due: '2027-02-05', items: [
-        { id: 'N-07', title: '给老人做照护计划', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-08', title: '照基金给老人排一季的预算', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-11', title: '季度翻篇：新一季的钱到账，上季没花完的结转', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-09', title: '算每笔服务政府补多少、老人自己出多少', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-12', title: '记护理管理的小时，从公司的护理管理账户扣', context: '样例系统', decision: '做', moscow: 'Could', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-10', title: '月底给老人出月结单', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-23', title: '月结单出了，推到家属的聊天里', context: '沟通 app', decision: '做', moscow: 'Could', stages: { 业务: null, 建模: null, 编码: null } } ] },
+        { id: 'N-07', title: '给老人做照护计划', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-08', title: '照基金给老人排一季的预算', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-11', title: '季度翻篇：新一季的钱到账，上季没花完的结转', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-09', title: '算每笔服务政府补多少、老人自己出多少', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-12', title: '记护理管理的小时，从公司的护理管理账户扣', context: '样例系统', decision: '做', moscow: 'Could', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-10', title: '月底给老人出月结单', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-23', title: '月结单出了，推到家属的聊天里', context: '沟通 app', decision: '做', moscow: 'Could', stages: { 业务: null, 架构: null, 编码: null } } ] },
       { id: 'M3', title: '第三期：申报与付款', goal: '做了的服务报得上去、付款单对得上账，外面的发票和老人垫的钱录得进来、付得出去，付款走到哪一步家属在聊天里看得到', due: '2027-03-19', items: [
-        { id: 'N-13', title: '向 Services Australia 申报做了的服务', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-14', title: '收政府的付款单，跟申报的对账', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-15', title: '录外面供应商的发票和老人自己垫的钱', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-16', title: '给关联服务方和供应商付钱，记下每一步', context: '样例系统', decision: '做', moscow: 'Could', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'N-24', title: '付款走到哪一步，在聊天里告诉家属', context: '沟通 app', decision: '做', moscow: 'Could', stages: { 业务: null, 建模: null, 编码: null } } ] } ],
+        { id: 'N-13', title: '向 Services Australia 申报做了的服务', context: '样例系统', decision: '做', moscow: 'Must', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-14', title: '收政府的付款单，跟申报的对账', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-15', title: '录外面供应商的发票和老人自己垫的钱', context: '样例系统', decision: '做', moscow: 'Should', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-16', title: '给关联服务方和供应商付钱，记下每一步', context: '样例系统', decision: '做', moscow: 'Could', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'N-24', title: '付款走到哪一步，在聊天里告诉家属', context: '沟通 app', decision: '做', moscow: 'Could', stages: { 业务: null, 架构: null, 编码: null } } ] } ],
     unplanned: [
-      { id: 'N-17', title: '老人临时取消服务，按规矩收取消费', context: '样例系统', decision: '不做', moscow: "Won't", stages: { 业务: null, 建模: null, 编码: null } },
-      { id: 'N-18', title: '辅助器具和家居改造：从报价到装好', context: '样例系统', decision: '不做', moscow: "Won't", stages: { 业务: null, 建模: null, 编码: null } },
-      { id: 'N-19', title: '老人暂停服务、换服务方、退出', context: '样例系统', decision: '不做', moscow: "Won't", stages: { 业务: null, 建模: null, 编码: null } },
-      { id: 'N-20', title: '直接对接政府 B2G 接口申报', context: '样例系统', decision: '不做', moscow: "Won't", stages: { 业务: null, 建模: null, 编码: null } } ] },
+      { id: 'N-17', title: '老人临时取消服务，按规矩收取消费', context: '样例系统', decision: '不做', moscow: "Won't", stages: { 业务: null, 架构: null, 编码: null } },
+      { id: 'N-18', title: '辅助器具和家居改造：从报价到装好', context: '样例系统', decision: '不做', moscow: "Won't", stages: { 业务: null, 架构: null, 编码: null } },
+      { id: 'N-19', title: '老人暂停服务、换服务方、退出', context: '样例系统', decision: '不做', moscow: "Won't", stages: { 业务: null, 架构: null, 编码: null } },
+      { id: 'N-20', title: '直接对接政府 B2G 接口申报', context: '样例系统', decision: '不做', moscow: "Won't", stages: { 业务: null, 架构: null, 编码: null } } ] },
   { dir: 'sample-chat', name: '聊天 app',
     contexts: [{ id: 'c1', name: '消息' }, { id: 'c2', name: '通讯录' }],
     scene: {
       now: [
-        { role: '建模', task: 'C-02', step: '照主题「消息」的业务起草聚合骨架' },
+        { role: '架构', task: 'C-02', step: '给主题「消息」的目标代码结构起英文名' },
         { role: '业务', task: 'C-04', step: '照第二期的目标写群聊这个主题的业务' } ],
       waiting: [{ id: 'q-1', q: '消息送达和已读要不要分开记？' }] },
     milestones: [
       { id: 'M1', title: '第一期：找到人、发消息', goal: '两个人装上 app 能互相找到、发文字消息', due: '2026-10-30', items: [
-        { id: 'C-01', title: '注册并从通讯录找到对方', context: '通讯录', decision: '做', moscow: 'Must', outcome: '装上 app 的两个人能互相找到', stages: { 业务: '2026-10-12', 建模: '2026-10-16', 编码: '2026-10-22' } },
-        { id: 'C-02', title: '一对一发文字消息', context: '消息', decision: '做', moscow: 'Must', outcome: '找到的人能发文字、对方收得到', stages: { 业务: '2026-10-26', 建模: null, 编码: null } },
-        { id: 'C-03', title: '消息已读回执', context: '消息', decision: '再看', moscow: 'Could', stages: { 业务: null, 建模: null, 编码: null } } ] },
+        { id: 'C-01', title: '注册并从通讯录找到对方', context: '通讯录', decision: '做', moscow: 'Must', outcome: '装上 app 的两个人能互相找到', stages: { 业务: '2026-10-12', 架构: '2026-10-16', 编码: '2026-10-22' } },
+        { id: 'C-02', title: '一对一发文字消息', context: '消息', decision: '做', moscow: 'Must', outcome: '找到的人能发文字、对方收得到', stages: { 业务: '2026-10-26', 架构: null, 编码: null } },
+        { id: 'C-03', title: '消息已读回执', context: '消息', decision: '再看', moscow: 'Could', stages: { 业务: null, 架构: null, 编码: null } } ] },
       { id: 'M2', title: '第二期：群聊与拉黑', goal: '能拉群聊，能把人拉黑', due: '2026-12-18', items: [
-        { id: 'C-04', title: '建群聊、群里发消息', context: '消息', decision: '做', moscow: 'Should', outcome: '三个以上的人在一个聊天里说话', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'C-05', title: '拉黑一个人，收不到他的消息', context: '通讯录', decision: '做', moscow: 'Could', stages: { 业务: null, 建模: null, 编码: null } },
-        { id: 'C-06', title: '语音消息', context: '消息', decision: '不做', moscow: "Won't", stages: { 业务: null, 建模: null, 编码: null } } ] } ] } ]
+        { id: 'C-04', title: '建群聊、群里发消息', context: '消息', decision: '做', moscow: 'Should', outcome: '三个以上的人在一个聊天里说话', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'C-05', title: '拉黑一个人，收不到他的消息', context: '通讯录', decision: '做', moscow: 'Could', stages: { 业务: null, 架构: null, 编码: null } },
+        { id: 'C-06', title: '语音消息', context: '消息', decision: '不做', moscow: "Won't", stages: { 业务: null, 架构: null, 编码: null } } ] } ] } ]
 
 document.getElementById('updated').textContent = 日程.updatedAt;
 const esc = Shell.esc;
 const byId = Object.fromEntries(需求.items.map((r) => [r.id, r]));
-// 一个任务（或没拆任务的需求）四段：业务 → 建模 → 界面 → 编码。每段的值是做完那天的日期或 null，_doing 是正在做的那几段；
+// 一个任务（或没拆任务的需求）四段：业务 → 架构 → 界面 → 编码。每段的值是做完那天的日期或 null，_doing 是正在做的那几段；
 // 这些是工作台从日志和屏算好的（哪个角色为它派出过、屏是不是都定下了、指挥记没记「做完」），日程里不用填。状态、完成日、需求的状态都从这里算
-const STAGES = ['业务', '建模', '界面', '编码'];
+const STAGES = ['业务', '架构', '界面', '编码'];
 // 写死的样例只有三段：界面那一段跟着编码（工作台给的数据已经是四段）
-const full4 = (st) => st && !('界面' in st) ? { 业务: st.业务, 建模: st.建模, 界面: st.编码 ?? null, 编码: st.编码 } : st;
+const full4 = (st) => st && !('界面' in st) ? { 业务: st.业务, 架构: st.架构, 界面: st.编码 ?? null, 编码: st.编码 } : st;
 for (const m of 日程.milestones) for (const it of m.items) for (const x of [it, ...(it.tasks ?? [])]) if (x.stages) x.stages = full4(x.stages);
 for (const p of PROJECTS) for (const it of [...p.milestones.flatMap((m) => m.items), ...(p.unplanned ?? [])]) if (it.stages) it.stages = full4(it.stages);
 // PROG：每条需求四段做到哪（键是需求编号），没排进日程的需求靠它
@@ -413,7 +413,7 @@ Shell.init({ contexts: CONTEXTS, page: {
   badge: (c) => `${reqsOf(c).length} 条`,
   items: (c) => reqsOf(c).map((r) => Shell.line(`<span class="id">${r.id}</span> ${r.title}`)).join(''),
   pick: (c) => { view = 'pm'; filter = c; setHash(''); build() } },
-  topbar: { project: DATA.WB?.project ?? 'AgedCareProvider', pages: DATA.WB?.pages ?? ['总览', '项目管理', '业务', '建模', '编码'], current: '项目管理', live: !!DATA.WB } });
+  topbar: { project: DATA.WB?.project ?? 'AgedCareProvider', pages: DATA.WB?.pages ?? ['总览', '项目管理', '业务', '界面', '架构与代码'], current: '项目管理', live: !!DATA.WB } });
 
 function build() {
 const ov = view === 'overview';

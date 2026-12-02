@@ -17,12 +17,8 @@ const logs = () => { const p = path.join(P, '日志', today + '.jsonl'); return 
 const run = (...args) => { const r = spawnSync(process.execPath, [SCENE, P, ...args], { encoding: 'utf8' }); return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') } }
 const brief = (name, data) => write(`_briefs/${name}.json`, data)
 
-// 空项目：两个上下文，代码都在工作区上一层的 packages/ 里
+// 空项目
 write('现场.json', { now: [], waiting: [] })
-write('上下文/后台/代码/结构.json', { base: '../packages', files: [{ path: 'backend/src/a.ts' }, { path: 'web/src/b.tsx' }] })
-write('上下文/手机/代码/结构.json', { base: '../packages', files: [{ path: 'mobile/src/c.tsx' }] })
-// 没写 base 的上下文：代码就在 上下文/<名>/代码/ 下
-write('上下文/库内/代码/结构.json', { files: [{ path: 'src/d.ts' }] })
 
 const fails = []
 let n = 0
@@ -40,20 +36,9 @@ fs.writeFileSync(path.join(P, '派工', '备注.txt'), 'x')
 r = run('dispatch', brief('ui', { role: 'UI 设计', context: '后台', step: '出小样', writes: ['上下文/后台/界面/N-1.json、N-1/'] }))
 check('dispatch：序号接着当天最大的往下排，夹着别的文件也不撞', r.code === 0 && r.out.includes(`派工/${today}-03.json`), r.out)
 
-// —— dispatch 提醒漏列伪代码 ——
-const remind = (writes) => { const x = run('dispatch', brief('eng', { role: '软件工程师', context: '后台', step: '写代码', writes })); run('back', 'x', '--role', '软件工程师'); return x.out }
-let o = remind(['../packages/backend/src/（只动账户模块）', '../packages/mobile/src/', '上下文/后台/代码/伪代码/'])
-check('提醒：列了手机的代码、没列手机的伪代码', o.includes('提醒') && o.includes('手机') && !o.includes('后台的代码'), o)
-o = remind([path.join(root, 'packages', 'mobile', 'src').split(path.sep).join('/') + '/', '上下文/后台/代码/伪代码/'])
-check('提醒：代码写成完整路径也认得出', o.includes('提醒') && o.includes('手机'), o)
-o = remind(['../packages/backend/src/', '../packages/mobile/src/', '上下文/后台/代码/伪代码/backend/', '上下文/手机/代码/'])
-check('提醒：伪代码目录或者它的上一层列了就不提醒', !o.includes('提醒'), o)
-o = remind(['上下文/后台/业务/模块业务/g1/目的.json', '../packages/别的/'])
-check('提醒：没列代码、或者列的不是哪个上下文的代码，不提醒', !o.includes('提醒'), o)
-o = remind(['上下文/库内/代码/src/d.ts'])
-check('提醒：没写 base 的上下文，代码在工作区里也认', o.includes('提醒') && o.includes('库内'), o)
-o = remind(['上下文/库内/代码/结构.json', '上下文/库内/代码/伪代码/src/d.ts.json'])
-check('提醒：只写结构和伪代码不提醒', !o.includes('提醒'), o)
+// —— dispatch 软件工程师：只列代码目录就行，不再要伪代码 ——
+let o = run('dispatch', brief('eng', { role: '软件工程师', context: '后台', step: '写代码', writes: ['../packages/backend/src/'] })).out; run('back', 'x', '--role', '软件工程师')
+check('dispatch：派软件工程师只列代码目录，不提醒', o.includes('派出 软件工程师') && !o.includes('提醒'), o)
 
 // —— back ——
 r = run('back', '交了')
@@ -76,10 +61,10 @@ check('--answers：编号不在开着的里就报错，什么都不记', r.code 
 r = run('back', '答了', '--role', '业务', '--context', '后台', '--answers', 'q-2')
 check('--answers：日志记一条答，role 是答的角色', r.code === 0 && logs().at(-1).kind === '答' && logs().at(-1).role === '业务' && logs().at(-1).q === 'q-2', r.out)
 check('upstream：答了就不再列', run('upstream').out.includes('没有开着的'))
-run('ask', brief('asks2', [{ to: '建模', q: '这个行为归谁？' }, { to: '业务', q: '这条规则怎么算？' }]), '--role', '软件工程师', '--context', '后台')
-r = run('answered', 'q-4', '--role', '建模', '看了模型')
-check('answered：事后补记答了', r.code === 0 && logs().at(-1).kind === '答' && logs().at(-1).role === '建模' && logs().at(-1).text.includes('看了模型'), r.out)
-r = run('answered', 'q-4', '--role', '建模')
+run('ask', brief('asks2', [{ to: '架构', q: '这一样叫什么名字？' }, { to: '业务', q: '这条规则怎么算？' }]), '--role', '软件工程师', '--context', '后台')
+r = run('answered', 'q-4', '--role', '架构', '看了名字文件')
+check('answered：事后补记答了', r.code === 0 && logs().at(-1).kind === '答' && logs().at(-1).role === '架构' && logs().at(-1).text.includes('看了名字文件'), r.out)
+r = run('answered', 'q-4', '--role', '架构')
 check('answered：答过的再记就报错', r.code === 1, r.out)
 r = run('answered', 'q-5')
 check('answered：要 --role', r.code === 1, r.out)
@@ -109,9 +94,9 @@ check('done：清单和日程里都没有的编号报错', r.code === 1 && r.out
 check('done：要说哪个任务', run('done').code === 1)
 
 // —— show、pending 之外的 ——
-const sc = read('现场.json'); sc.now.push({ role: '建模', context: '后台', step: '老的一件', since: '2020-01-01 08:00' }); write('现场.json', sc)
+const sc = read('现场.json'); sc.now.push({ role: '架构', context: '后台', step: '老的一件', since: '2020-01-01 08:00' }); write('现场.json', sc)
 r = run('show')
-check('show：一行一个在干的角色，派出很久的标出来', r.out.includes('建模（后台） 在干') && r.out.includes('很久了') && r.out.split('\n').find((l) => l.startsWith('业务（手机）')) && !r.out.split('\n').find((l) => l.startsWith('业务（手机）')).includes('很久了'), r.out)
+check('show：一行一个在干的角色，派出很久的标出来', r.out.includes('架构（后台） 在干') && r.out.includes('很久了') && r.out.split('\n').find((l) => l.startsWith('业务（手机）')) && !r.out.split('\n').find((l) => l.startsWith('业务（手机）')).includes('很久了'), r.out)
 check('show：后面照旧是整份现场', (() => { try { return JSON.parse(r.out.slice(r.out.indexOf('{'))).now.length === 2 } catch { return false } })(), r.out)
 r = run('没有的命令')
 check('不认识的命令报错', r.code === 1, r.out)

@@ -366,7 +366,7 @@ Shell.init({ contexts: CONTEXTS, page: {
     }).join('')
   },
   pick: (cx) => { if (cx !== context) { context = cx; view = dfltOf(cx); finished = false } go(view); render() } },
-  topbar: { project: DATA.WB?.project ?? 'AgedCareProvider', pages: DATA.WB?.pages ?? ['总览', '项目管理', '业务', '界面', '建模', '编码'], current: '界面', live: !!DATA.WB } })
+  topbar: { project: DATA.WB?.project ?? 'AgedCareProvider', pages: DATA.WB?.pages ?? ['总览', '项目管理', '业务', '界面', '架构与代码'], current: '界面', live: !!DATA.WB } })
 
 // 「定下」按屏来：这一屏定过就显示那天，没定就一个按钮
 function gateView(sc, locked) {
