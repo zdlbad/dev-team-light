@@ -23,6 +23,8 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { check: checkTheme } = require('./check-theme.js')
+const { checkNames } = require('../lib/target.js')
+const { themes } = require('../lib/project.js')
 
 const [dirArg, onlyCx] = process.argv.slice(2)
 if (!dirArg || !fs.existsSync(path.join(dirArg, '项目.json'))) { console.error('用法：node tools/check.js <工作区> [<上下文名>]（工作区是放着 项目.json 的目录）'); process.exit(1) }
@@ -146,6 +148,12 @@ for (const cx of names) {
     const r = checkTheme(dir)
     for (const e of r.errs) say('错', cx, '业务', path.join(dir, e.file), `${e.msg}〔${e.code}〕`)
     for (const w of r.warns) say('提醒', cx, '业务', path.join(dir, w.file), `${w.msg}〔${w.code}〕`)
+    // 架构角色起的英文名（模型/<主题>/名字.json）：有这份文件才查；业务文件自己有错的先不查
+    const nf = path.join(c, '模型', t, '名字.json')
+    if (exists(nf) && !r.errs.length) {
+      const names = load(nf, cx, '模型'), th = themes(path.join(c, '业务')).find((x) => x.topic === t)
+      if (names && th) { const n = checkNames(th.data, names); for (const e of n.errs) say('错', cx, '模型', nf, e); for (const w of n.warns) say('提醒', cx, '模型', nf, w) }
+    }
     const shared = [...new Set(sourced(t).flatMap((x) => codeIn(x.source)))].filter((p) => [...(srcTopics.get(p) ?? [])].some((o) => o !== t))
     if (shared.length) say('提醒', cx, '业务', path.join(dir, '目的.json'), `出处里写着的 ${shared.join('、')} 也在别的主题（${[...new Set(shared.flatMap((p) => [...srcTopics.get(p)]).filter((o) => o !== t))].join('、')}）的出处里：看一看是不是有一句目的或者约束放错了主题`)
   }

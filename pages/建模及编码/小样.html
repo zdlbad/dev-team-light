@@ -27,7 +27,7 @@ svg#lines path{fill:none;stroke:var(--ink-3);stroke-width:1;opacity:.3}
 svg#lines path.on{stroke:var(--accent);stroke-width:1.8;opacity:1}
 #wrap.sel svg#lines path:not(.on){opacity:.05}
 .col{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px 14px;position:relative;z-index:1;font-size:13px}
-.col.left{flex:1.2}.col.right{flex:.75}
+.col.left{flex:1.1}.col.mid{flex:1.25}.col.right{flex:.65}
 .col h2{font-size:14px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .col h2 small{font-weight:400;color:var(--ink-3);margin-left:10px;font-size:12px}
 .row{position:relative;padding:2px 6px 2px 0;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.65}
@@ -46,6 +46,8 @@ svg#lines path.on{stroke:var(--accent);stroke-width:1.8;opacity:1}
 .k-错误 .kd{color:var(--bad)}
 .row code{font:11px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3);margin-left:6px}
 .row small{color:var(--ink-3);margin-left:8px;font-size:11.5px}
+.row .en{font:11.5px ui-monospace,Menlo,Consolas,monospace;color:var(--accent);margin-left:8px;font-style:normal}
+.row .un{font-style:normal;font-size:11px;margin-left:8px;padding:0 7px;border-radius:8px;border:1px solid currentColor;color:var(--warn)}
 .none{color:var(--ink-3)}
 </style>
 <link rel="stylesheet" href="../../lib/shell.css">
@@ -69,7 +71,7 @@ const TARGET = DATA.TARGET ?? {}
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const brief = (s, n) => (String(s ?? '').length > n ? String(s).slice(0, n - 1) + '…' : String(s ?? ''))
 
-let cx = null, topic = null, on = new Set()
+let cx = null, topic = null, on = new Set(), NAMED = false   // NAMED：这个主题有没有名字文件；没有的不一行行标「没起名」，只在顶上说一句
 const firstCx = () => CONTEXTS.find((c) => TARGET[c]?.themes.length) ?? null
 function parseHash() {
   const h = decodeURIComponent((typeof location !== 'undefined' ? location.hash : '').slice(1)), i = h.indexOf('/')
@@ -95,7 +97,7 @@ function rows(n, open, last, col) {
   const label = col === 'left'
     ? `${n.name ? `<b>${esc(n.name)}</b>　` : ''}<span title="${esc(n.label)}">${esc(brief(n.label, n.name ? 32 : 44))}</span>`
     : `<span${folder ? ' class="dir"' : ''}>${esc(n.label)}</span>`
-  const self = `<div class="row k-${esc(n.kind)}" data-id="${esc(n.id)}" data-d="${depth}" style="padding-left:${depth ? 12 + depth * 20 : 4}px">${guides}<i class="kd">${esc(folder ? '' : n.kind)}</i>${label}${n.code ? `<code>${esc(n.code)}</code>` : ''}${n.note ? `<small>${esc(n.note)}</small>` : ''}</div>`
+  const self = `<div class="row k-${esc(n.kind)}" data-id="${esc(n.id)}" data-d="${depth}" style="padding-left:${depth ? 12 + depth * 20 : 4}px">${guides}<i class="kd">${esc(folder ? '' : n.kind)}</i>${label}${n.code ? `<code>${esc(n.code)}</code>` : ''}${n.en ? `<em class="en"${n.path ? ` title="放在 ${esc(n.path)}"` : ''}>${esc(n.en)}</em>` : ''}${n.unnamed && NAMED ? '<em class="un">没起名</em>' : ''}${n.note ? `<small>${esc(n.note)}</small>` : ''}</div>`
   return self + n.kids.map((k, i) => rows(k, [...open, !last], i === n.kids.length - 1, col)).join('')
 }
 const column = (cls, title, sub, n) => `<section class="col ${cls}"><h2>${title}<small>${sub}</small></h2>${n.kids.length ? n.kids.map((k, i) => rows(k, [true], i === n.kids.length - 1, cls)).join('') : '<p class="none">没有</p>'}</section>`
@@ -105,11 +107,12 @@ function render() {
   const main = document.getElementById('main')
   const T = TARGET[cx], t = T?.themes.find((x) => x.id === topic)
   if (!t) { main.innerHTML = `<div class="hd"><h1>建模及编码</h1><p class="none">${Object.keys(TARGET).length ? '左边选一个主题。' : DATA.WB ? '这个项目还没有照新写法（一个主题一个文件夹）写的业务模型。' : '单开这份小样时没有数据：在工作台里打开这一页看。'}</p></div>`; return }
+  NAMED = !!t.sum.named
   const s = t.sum, kinds = Object.entries(s.byKind).map(([k, v]) => `${k} ${v}`).join('、')
   main.innerHTML = `<div class="hd"><h1>${esc(t.title)} <code>${esc(t.id)}</code></h1>
 <p>左边是这个主题的业务模型，中间是照它排出来的目标代码结构，右边是这个上下文现有的代码。点任何一行，和它连着的从左到右都亮起来；连不过去的地方就是断的。点空白处取消。</p>
-<p class="sm">中间不另写文件，是照七个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口），名字用业务模型里的；代码里的英文名以后由架构角色起。右边这一版只列文件，还没有和中间连线。</p>
-<div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">左边最下面没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">中间左边没连着的 <b>${s.unasked}</b> 样</span>` : ''}<span>现有的代码 <b>${T.code.files}</b> 个文件</span></div></div>
+<p class="sm">中间不另写文件，是照七个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。蓝色的是架构角色起的英文名，鼠标停在上面看它放在哪个文件夹（从这个主题的文件夹算起；文件叫什么照这个项目定下的文件命名规范）。右边这一版只列文件，还没有和中间连线。</p>
+<div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">左边最下面没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">中间左边没连着的 <b>${s.unasked}</b> 样</span>` : ''}${s.named ? (s.unnamed ? `<span style="color:var(--warn)">还没起英文名的 <b>${s.unnamed}</b> 样</span>` : '<span>英文名都起了</span>') : '<span style="color:var(--warn)">这个主题还没有起英文名</span>'}<span>现有的代码 <b>${T.code.files}</b> 个文件</span></div></div>
 <div id="wrap"><svg id="lines"></svg>${column('left', '业务模型', '事项、目的、约束，最下面落到行为和属性', t.left)}${column('mid', '目标代码结构', '应用层、领域层，加端口', t.mid)}${column('right', '现有的代码', '这个上下文的 结构.json', T.code)}</div>`
   draw()
 }

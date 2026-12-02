@@ -1,0 +1,83 @@
+{
+  "module": "participant-file-and-funds",
+  "members": {
+    "参与者档案": {
+      "name": "ParticipantFile",
+      "behaviors": {
+        "b-1": "create",
+        "b-2": "recordAgreement",
+        "b-3": "recordAllocation",
+        "b-4": "fundAccountsToOpen",
+        "b-5": "allocatedAmount"
+      },
+      "children": {
+        "批到的分级和路径": "LevelAndPathway",
+        "签了的服务协议": "SignedAgreement"
+      },
+      "errors": {
+        "决定通知书内容不全": "IncompleteNotice",
+        "参与者档案不是已建档": "ParticipantFileNotCreated",
+        "参与者档案已经停用": "ParticipantFileDeactivated"
+      }
+    },
+    "基金账户": {
+      "name": "FundAccount",
+      "behaviors": {
+        "b-6": "open",
+        "b-7": "deduct",
+        "b-8": "topUp"
+      },
+      "errors": {
+        "服务类型不是这个基金账户的": "ServiceTypeMismatch",
+        "基金账户余额不足": "InsufficientFundBalance"
+      }
+    }
+  },
+  "services": {
+    "ds-1": {
+      "name": "FundAllocation"
+    }
+  },
+  "events": {
+    "e-1": "AgreementSigned"
+  },
+  "features": {
+    "c-1": "Register",
+    "c-2": "RecordAgreement",
+    "c-3": "RecordAllocation",
+    "c-4": "DeductFundForClaimLine",
+    "q-1": "FindFileByAgedCareId",
+    "q-2": "ViewFile",
+    "q-3": "ListFundAccounts",
+    "q-4": "FindFundAccountToDeduct",
+    "q-5": "ViewFundBalance"
+  },
+  "errors": {
+    "这个编号已经有参与者档案": "ParticipantFileAlreadyExists",
+    "申报行不是审核通过": "ClaimLineNotApproved",
+    "申报行已经扣过款": "ClaimLineAlreadyDeducted"
+  },
+  "items": {
+    "g-1": "registration-and-allocation",
+    "g-2": "fund-deduction-and-balance",
+    "g-3": "agreement-signing"
+  },
+  "flows": {
+    "fl-1": "from-registration-to-allocation"
+  },
+  "ports": {
+    "服务方与协议": {
+      "name": "ProviderAgreementPort",
+      "methods": {
+        "查一份服务协议": "findAgreement"
+      }
+    },
+    "服务发生与申报": {
+      "name": "ServiceClaimPort",
+      "methods": {
+        "一行申报行政府审核通过了没有、扣过款没有": "claimLineStatus",
+        "把一行申报行记成已扣款": "markClaimLineDeducted"
+      }
+    }
+  }
+}
