@@ -23,7 +23,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { check: checkTheme } = require('./check-theme.js')
-const { checkNames } = require('../lib/target.js')
+const { checkNames, checkMap, targetOf, unitsByName } = require('../lib/target.js')
 const { themes } = require('../lib/project.js')
 
 const [dirArg, onlyCx] = process.argv.slice(2)
@@ -156,6 +156,13 @@ for (const cx of names) {
     }
     const shared = [...new Set(sourced(t).flatMap((x) => codeIn(x.source)))].filter((p) => [...(srcTopics.get(p) ?? [])].some((o) => o !== t))
     if (shared.length) say('提醒', cx, '业务', path.join(dir, '目的.json'), `出处里写着的 ${shared.join('、')} 也在别的主题（${[...new Set(shared.flatMap((p) => [...srcTopics.get(p)]).filter((o) => o !== t))].join('、')}）的出处里：看一看是不是有一句目的或者约束放错了主题`)
+  }
+  // 架构角色读代码以后写的对照（代码/对照.json）：有这份文件才查
+  const mapFile = path.join(c, '代码', '对照.json')
+  if (exists(mapFile)) {
+    const map = load(mapFile, cx, '代码'), index = {}
+    for (const th of themes(path.join(c, '业务')).filter((x) => x.folder)) { const nf = path.join(c, '模型', th.topic, '名字.json'), names = exists(nf) ? load(nf, cx, '模型') : null; index[th.topic] = names ? new Set(unitsByName(targetOf(th.data, names).mid).keys()) : null }
+    if (map) { const sf = path.join(c, '代码', '结构.json'), st = exists(sf) ? load(sf, cx, '代码') : null, r = checkMap(map, index, (st?.files ?? []).map((x) => x.path)); for (const e of r.errs) say('错', cx, '代码', mapFile, e); for (const w of r.warns) say('提醒', cx, '代码', mapFile, w) }
   }
   for (const { name, file } of jsonIn(mdir)) if (!themeDirs.includes(name)) say('提醒', cx, '业务', file, '这个主题还是旧写法，要照新结构改写：一个主题一个文件夹 模块业务/<主题>/，里面固定七个文件')
 

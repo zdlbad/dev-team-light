@@ -1,0 +1,25 @@
+{
+  "files": [
+    { "path": "src/app.ts", "infra": true, "note": "入口：把各样东西接起来" },
+    { "path": "src/participant-file/participant-file.ts", "is": [{ "topic": "g2", "name": "ParticipantFile" }] },
+    { "path": "src/participant-file/level-and-pathway.ts", "is": [{ "topic": "g2", "name": "LevelAndPathway" }] },
+    { "path": "src/participant-file/copay-rate.ts", "note": "值对象「自付比例」：业务模型里没有这个概念" },
+    { "path": "src/participant-file/events.ts", "is": [{ "topic": "g2", "name": "AgreementSigned" }], "note": "里面有 4 个事件，业务模型里只有「协议已签」1 个" },
+    { "path": "src/participant-file/participant-file-repository.ts", "is": [{ "topic": "g2", "name": "ParticipantFileRepository" }] },
+    { "path": "src/participant-file/in-memory-participant-file-repository.ts", "infra": true },
+    { "path": "src/participant-file/participant-registration.ts", "note": "领域服务「参与者登记」：业务模型里没有这一项" },
+    { "path": "src/participant-file/register.ts", "is": [{ "topic": "g2", "name": "Register" }] },
+    { "path": "src/participant-file/record-agreement.ts", "is": [{ "topic": "g2", "name": "RecordAgreement" }] },
+    { "path": "src/participant-file/record-allocation.ts", "is": [{ "topic": "g2", "name": "RecordAllocation" }] },
+    { "path": "src/participant-file/view-file.ts", "is": [{ "topic": "g2", "name": "ViewFile" }] },
+    { "path": "src/participant-file/participant-file.test.ts", "is": [{ "topic": "g2", "name": "ParticipantFile" }] },
+    { "path": "src/participant-file/register.test.ts", "is": [{ "topic": "g2", "name": "Register" }] },
+    { "path": "src/fund/fund.ts", "is": [{ "topic": "g2", "name": "FundAccount" }], "note": "代码里多一层「她名下的基金」当聚合根，业务模型里根是基金账户" },
+    { "path": "src/fund/fund-account.ts", "is": [{ "topic": "g2", "name": "FundAccount" }] },
+    { "path": "src/fund/events.ts", "note": "3 个事件，业务模型里都没有" },
+    { "path": "src/fund/fund-repository.ts", "is": [{ "topic": "g2", "name": "FundAccountRepository" }] },
+    { "path": "src/fund/in-memory-fund-repository.ts", "infra": true },
+    { "path": "src/fund/open-fund-on-allocation.ts", "is": [{ "topic": "g2", "name": "FundAllocation" }], "note": "把钱落到基金账户上的事写在事件处理器里；目标里它是一项领域服务" },
+    { "path": "src/fund/fund.test.ts", "is": [{ "topic": "g2", "name": "FundAccount" }] }
+  ]
+}

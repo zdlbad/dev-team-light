@@ -2,7 +2,9 @@
 const fs = require('fs'), path = require('path')
 const ROOT = path.join(__dirname, '..', '..')
 const { pageData } = require(path.join(ROOT, 'lib', 'project.js'))
-const { targetOf, checkNames } = require(path.join(ROOT, 'lib', 'target.js'))
+const { targetOf, checkNames, linkCode, checkMap, unitsByName } = require(path.join(ROOT, 'lib', 'target.js'))
+const MAP = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'sample', '上下文', '样例系统', '代码', '对照.json'), 'utf8'))
+const NAMESET = () => new Set(unitsByName(targetOf(BIZ2(), NAMES()).mid).keys())
 const BIZ2 = () => JSON.parse(JSON.stringify(pageData(path.join(ROOT, 'sample'), '业务').BIZ['样例系统'].MODULES.g2))
 const NAMES = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'sample', '上下文', '样例系统', '模型', 'g2', '名字.json'), 'utf8'))
 const SAMPLE = path.join(ROOT, 'sample')
@@ -18,7 +20,7 @@ const els = {}
 const el = (id) => (els[id] ??= { id, innerHTML: '', handlers: {}, dataset: {}, className: '', addEventListener(k, f) { this.handlers[k] = f } })
 global.Shell = require(path.join(ROOT, 'lib', 'shell.js')).Shell
 global.document = { getElementById: el, querySelector: () => null, addEventListener() {} }
-global.window = { DATA: { ...D, WB: { project: '样板', pages: ['总览', '建模及编码'], base: '/sample' } }, addEventListener() {} }
+global.window = { DATA: { ...D, WB: { project: '样板', pages: ['总览', '建模及编码'], base: '/sample' } }, handlers: {}, addEventListener(k, fn) { this.handlers[k] = fn } }
 global.location = { hash: '#' + encodeURIComponent('样例系统/g5'), search: '' }
 const html = fs.readFileSync(path.join(__dirname, '小样.html'), 'utf8')
 const script = html.slice(html.indexOf('<script>', html.indexOf('</head>')) + 8, html.lastIndexOf('</script>'))
@@ -27,7 +29,7 @@ try { eval(script) } catch (e) { pageErr = e }
 const main = () => els.main.innerHTML
 
 const cases = [
-  ['样板两个主题都算了', () => T.themes.length === 2 && !!g2 && !!g5 && T.code.files === 21],
+  ['样板两个主题都算了', () => T.themes.length === 2 && !!g2 && !!g5 && g2.code.files === 21 && g2.csum.files === 21],
   ['g2：目标里 28 样，8 个错误，两个聚合根、两个仓储', () => g2.sum.units === 28 && g2.sum.byKind['错误'] === 8 && g2.sum.byKind['聚合根'] === 2 && g2.sum.byKind['仓储接口'] === 2],
   ['g2：左边每一句最下面都落到了行为、属性、约束或者叫别的主题办的那一步', () => g2.sum.loose === 0],
   ['错误的名字用规则的检查上写的 error，同一个聚合里同一个名字只出一次', () => labels(M2, '错误').includes('基金账户余额不足') && labels(M2, '错误').includes('这个编号已经有参与者档案') && labels(M5, '错误').filter((x) => x === '申报行不是审核通过').length === 1],
@@ -47,7 +49,17 @@ const cases = [
   ['名字文件的检查：样板的没有毛病', () => { const r = checkNames(BIZ2(), NAMES()); return !r.errs.length && !r.warns.length }],
   ['名字文件的检查：指着没有的行为、类名小写、两样重名、文件夹名带大写都报错', () => { const n = NAMES(); n.members['基金账户'].behaviors['b-99'] = 'x'; n.events['e-1'] = 'agreementSigned'; n.features['q-2'] = 'Register'; n.items['g-1'] = 'Registration'; const e = checkNames(BIZ2(), n).errs.join('\n'); return e.includes('没有行为 b-99') && e.includes('agreementSigned') && e.includes('都叫 Register') && e.includes('Registration') }],
   ['名字文件的检查：少起一样只提醒', () => { const n = NAMES(); delete n.features['q-5']; const r = checkNames(BIZ2(), n); return !r.errs.length && r.warns.length === 1 && r.warns[0].includes('1 样') }],
+  ['对照：g2 的 21 个文件认了 15 个，3 个基础设施，3 个认不出', () => g2.csum.linked && g2.csum.ok === 15 && g2.csum.infra === 3 && g2.csum.unknown === 3 && g2.csum.unread === 0],
+  ['中间标出：基金账户散在两处，余额不足这个错误代码里没有，参与者档案对上了但位置不对', () => M2.get('root:基金账户').st === 'split' && M2.get('root:基金账户').places === 2 && M2.get('err:agg/基金账户:基金账户余额不足').st === 'none' && M2.get('root:参与者档案').st === 'misplaced'],
+  ['测试文件连线，不算一处', () => has(g2.links2, 'root:参与者档案', 'file:src/participant-file/participant-file.test.ts') && M2.get('feat:c-1').st === 'misplaced'],
+  ['搬家的单子是算出来的：从现在的路径到该放的文件夹', () => g2.moves.some((m) => m.name === 'ParticipantFile' && m.from === 'src/participant-file/participant-file.ts' && m.to === 'participant-file-and-funds/domain/aggregates/participant-file/') && g2.moves.length === g2.csum.units.misplaced],
+  ['已经在该放的文件夹里的算对上（前面多几级 src/ 不要紧）', () => { const T2 = targetOf(BIZ2(), NAMES()); const r = linkCode(T2, 'g2', null, { files: [{ path: 'src/modules/participant-file-and-funds/domain/aggregates/fund-account/x.ts', is: [{ topic: 'g2', name: 'FundAccount' }] }] }); return ids(T2.mid).get('root:基金账户').st === 'ok' && !r.moves.length }],
+  ['没有起英文名的主题连不了：g5 中间什么都不标，文件算别的主题的', () => ![...M5.values()].some((n) => n.st) && g5.csum.other === 15],
+  ['没有对照文件：只列文件，什么都不标', () => { const T2 = targetOf(BIZ2(), NAMES()); const r = linkCode(T2, 'g2', { files: [{ path: 'src/a.ts', kind: '命令' }] }, null); return !r.csum.linked && !r.links2.length && r.code.kids[0].kids[0].st === undefined && ![...ids(T2.mid).values()].some((n) => n.st) }],
+  ['对照文件的检查：样板的没有毛病', () => { const r = checkMap(MAP(), { g2: NAMESET(), g5: null }, MAP().files.map((x) => x.path)); return !r.errs.length && !r.warns.length }],
+  ['对照文件的检查：指着没起的名字、没有名字文件的主题、认不出又没写是什么、列了两次都报错；结构里有没认的提醒', () => { const m = MAP(); m.files[1].is[0].name = 'Nope'; m.files[2].is[0].topic = 'g5'; delete m.files[3].note; m.files.push({ path: 'src/app.ts', infra: true }); const r = checkMap(m, { g2: NAMESET(), g5: null }, ['src/zzz.ts']); const e = r.errs.join('\n'); return e.includes('Nope') && e.includes('还没有名字文件') && e.includes('写一句它是什么') && e.includes('列了两次') && r.warns.length === 1 && r.warns[0].includes('src/zzz.ts') }],
   ['页面脚本跑得通，按地址开 g5', () => !pageErr && main().includes('服务发生与申报') && main().includes('目标代码结构') && main().includes('现有的代码') && main().includes('class="col left"')],
+  ['页面换到 g2：右边连上了，标着状态，有搬家的单子', () => { global.location.hash = '#' + encodeURIComponent('样例系统/g2'); global.window.handlers.hashchange(); const ok = main().includes('搬家的单子：10 个文件') && main().includes('散在 2 处') && main().includes('代码里没有') && main().includes('认不出') && main().includes('s-infra'); global.location.hash = '#' + encodeURIComponent('样例系统/g5'); global.window.handlers.hashchange(); return ok }],
   ['没有名字文件的主题顶上说一句，不一行行标', () => main().includes('这个主题还没有起英文名') && !main().includes('class="un"')],
   ['三栏画出缩进的线，左边带约束、行为，中间带聚合、事项', () => main().includes('class="tg') && main().includes('k-约束') && main().includes('k-行为') && main().includes('k-聚合') && main().includes('k-事项')],
   ['左边栏列出主题，当前的那个亮着', () => els.nav.innerHTML.includes('服务发生与申报') && els.nav.innerHTML.includes('参与者档案与她名下的钱') && /class="sub on"[^>]*>服务发生与申报/.test(els.nav.innerHTML)],
