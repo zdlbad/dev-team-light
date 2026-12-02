@@ -38,12 +38,12 @@ const ID_RE = { commands: /^c-\d+$/, queries: /^q-\d+$/, handlers: /^h-\d+$/ };
 const ID_SAY = { commands: 'c-1', queries: 'q-1', handlers: 'h-1' };
 // 每一种记录认得的键；不在里面的给提醒
 const KEYS = {
-  goal: ['id', 'desc', 'name', 'why', 'how', 'addressed', 'expl', 'sub-goals', 'stop', 'constraints', 'source', 'made'],
+  goal: ['id', 'desc', 'name', 'why', 'how', 'addressed', 'expl', 'sub-goals', 'stop', 'constraints', 'source', 'made', 'stages', 'stage', 'enters', 'route'],
   constraint: ['id', 'desc', 'source'],
   flow: ['id', 'name', 'steps'],
   flowStep: ['goal', 'who', 'use', 'when', 'note', 'routes'],
   route: ['goal', 'who', 'use', 'when', 'note'],
-  tour: ['title', 'note', 'picks', 'case', 'holds'],
+  tour: ['title', 'note', 'picks', 'case', 'holds', 'flows'],
   commands: ['id', 'name', 'who', 'exposed-to', 'in', 'steps', 'returns', 'tests', 'note', 'made'],
   queries: ['id', 'name', 'who', 'exposed-to', 'in', 'steps', 'returns', 'tests', 'note', 'made'],
   handlers: ['id', 'name', 'listen', 'steps', 'tests', 'note', 'made'],
@@ -83,6 +83,8 @@ const CHECKS = [
   ['树3', '补', '提醒', '没有子目的的目的不写 addressed、expl；stop 开头后面接着写了为什么到这里就够了'],
   ['树4', '搬', '错', '每个目的有一句 desc；同一个目的下面并列的几句不一样'],
   ['树6', '补', '提醒', '树最上面一层的每一句目的是一个业务事项，写了名字（name）、来由（why）、办法（how）'],
+  ['树7', '补', '错', '分段：stages 只写在有一条主线的业务事项上，每段有 id（st-1 这样的）、name、desc，id 不重；stage 只写在这条主线下面的目的上，enters 只写在事项下一层、主线以外的一句上；route 要先有 enters，写的是主线上分路的地方的一条路；指着的段都是这个事项列着的'],
+  ['树8', '补', '提醒', '分段：主线上用动作的一步都落在一段里（自己或者上面几层写了 stage）；每一段里有主线的步骤，或者有会在这一段进来的一句'],
   ['树5', '补', '提醒', '步骤下面的子目的只是：最下面的目的、停在外部调用的目的、对着响应的那一句、跨成员的目的（对着领域服务的）'],
   ['答1', '搬', '错', '拆成子空间的目的在 mapping 里没有条目，别的每个目的正好一条；条目指着的目的在树上有'],
   ['答2', '搬', '错', '被流程回答的目的指着一条有的流程；步骤指着一个有的命令、响应或者定时任务，不指查询'],
@@ -136,9 +138,9 @@ const CHECKS = [
   ['流4', '补', '错', 'routes 里的每条路是那个并列的目的的子目的；用命令或者查询的一步写了谁做'],
   ['流5', '补', '错', '只给别的主题调用的命令、查询（只写了 exposed-to、没有 who）不排进流程'],
   ['流6', '补', '提醒', '并列的目的下面的每个子目的都排成了一条路'],
-  ['览1', '搬', '错', '速览的 picks 每一个是一条路；流程里每个分路的地方正好选一条'],
+  ['览1', '搬', '错', '速览的 picks 每一个是一条路；它走到的流程里每个分路的地方正好选一条（写了 flows 的，走到的是点名的几条和它们里面套着的；没写的是全部流程）'],
   ['览2', '搬', '错', '速览的 holds 里写的是带条件的流程步骤的目的号，或者带条件才发出的事件号'],
-  ['览3', '补', '错', '速览有标题，picks 是数组'],
+  ['览3', '补', '错', '速览有标题，picks 是数组；写了 flows 的，flows 是一列这个主题里有的流程的号'],
   ['览4', '补', '提醒', '速览写了 holds 的，也写了 case（这条速览走的是哪种情况）'],
   ['成1', '补', '错', '成员有名字，attrs、behaviors 是数组；属性有名字，分类是标识、状态、业务属性、外部成员索引、业务概念、审计里的一种'],
   ['成2', '搬', '错', '装着的东西的 kind 只有实体、值对象；many 只能写 true 或者不写'],
@@ -815,7 +817,10 @@ function check(dir) {
         }
       });
     }
-    const forks = []; for (const f of doc.flows) for (const s of f.steps) if (s.routes) forks.push(s.routes.map(r => r.goal));
+    const forksIn = (list) => { const out = []; for (const f of list) for (const s of f.steps) if (s.routes) out.push(s.routes.map(r => r.goal)); return out; };
+    const forks = forksIn(doc.flows);
+    // 一条流程走到的流程：它自己，加上它的步骤、路里套着的（那一步对着的目的由另一条流程回答）
+    const reach = (ids) => { const seen = new Set(); const go = (id) => { if (seen.has(id) || !flows.has(id)) return; seen.add(id); for (const st of flows.get(id).steps) for (const r of [st, ...(st.routes || [])]) { const m = mg.get(r.goal); if (m && str(m.flow)) go(m.flow); } }; ids.forEach(go); return [...seen].map(id => flows.get(id)); };
     const cond = new Set();
     for (const f of doc.flows) for (const s of f.steps) if (str(s.when)) cond.add(s.goal);
     for (const f of featList) if (f.type === 'commands') for (const { s } of typed(f)) if (s.kind === '发出事件' && str(s.when)) cond.add(s.ref);
@@ -826,11 +831,83 @@ function check(dir) {
       if (!Array.isArray(t.picks)) err('览3', fL, say + '的 picks 该是一个数组，里面是每个分路的地方选的那条路对着的目的的号。');
       if ('holds' in t && !Array.isArray(t.holds)) err('览3', fL, say + '的 holds 该是一个数组。');
       const picks = arr(t.picks);
+      let myForks = forks;
+      if ('flows' in t) {
+        if (!Array.isArray(t.flows)) err('览3', fL, say + '的 flows 该是一个数组，里面是这条速览走的流程的号，照走的先后。');
+        else { for (const id of t.flows) if (!flows.has(id)) err('览3', fL, say + '的 flows 里写的 ' + id + ' 这个主题里没有这条流程。'); myForks = forksIn(reach(t.flows.filter(id => flows.has(id)))); }
+      }
       for (const h of arr(t.holds)) if (!cond.has(h)) err('览2', fL, say + '的 holds 里写的 ' + h + ' 不对。holds 里只能写这种情况下成立的、带条件的东西：流程里带「才做」的步骤的目的号，或者命令里带「才做」才发出的事件号。');
-      for (const p of picks) if (!forks.some(f => f.includes(p))) err('览1', fL, say + '的 picks 里写的 ' + p + ' 不是一条路。picks 写的是流程里分路的地方选中的那条路对着的目的的号。');
-      for (const f of forks) { const k = f.filter(x => picks.includes(x)).length; if (k !== 1) err('览1', fL, say + '在分路 ' + f.join('／') + ' 上' + (k ? '选了 ' + k + ' 条' : '没有选') + '。流程里每个分路的地方要正好选一条。'); }
+      for (const p of picks) if (!myForks.some(f => f.includes(p))) err('览1', fL, say + '的 picks 里写的 ' + p + ' 不是一条路。picks 写的是流程里分路的地方选中的那条路对着的目的的号。');
+      for (const f of myForks) { const k = f.filter(x => picks.includes(x)).length; if (k !== 1) err('览1', fL, say + '在分路 ' + f.join('／') + ' 上' + (k ? '选了 ' + k + ' 条' : '没有选') + '。流程里每个分路的地方要正好选一条。'); }
       if (arr(t.holds).length && !str(t.case)) warn('览4', fL, say + '写了 holds，没有写 case（一句话说这条速览走的是哪种情况）。');
     });
+  });
+
+  // ---------- 分段 ----------
+  // 一个业务事项（树最上面一层）的主线：它自己由一条流程回答，就是它自己；不然是它下一层里由一条流程回答的那一句（正好一句才算有主线）
+  group('分段', () => {
+    const roots = order.filter(r => !r.parent);
+    const rootOf = (r) => { while (r.parent) r = r.parent; return r; };
+    const isFlow = (r) => str((mg.get(r.id) || {}).flow);
+    const mainOf = (root) => { if (isFlow(root)) return root; const fs2 = root.kids.filter(isFlow); return fs2.length === 1 ? fs2[0] : null; };
+    const under = (r, top) => { for (let x = r.parent; x; x = x.parent) if (x === top) return true; return false; };
+    const stagesOf = new Map(); // 事项 → 段的号
+    for (const root of roots) {
+      const n = root.n;
+      if (!('stages' in n)) continue;
+      const main = mainOf(root);
+      if (!main) { err('树7', fG, root.say + '写了 stages，可它下面没有一条主线（它自己或者下一层正好一句由一条流程回答）。分段只给有主线的事项；下面都是各办各的事的不分段。'); continue; }
+      if (!Array.isArray(n.stages) || !n.stages.length) { err('树7', fG, root.say + '的 stages 该是一个数组，一段一项 { id, name, desc }。'); continue; }
+      const ids = new Set();
+      n.stages.forEach((st, i) => {
+        const say = root.say + '的第 ' + (i + 1) + ' 段';
+        if (!isObj(st)) { err('树7', fG, say + '不是一个对象。'); return; }
+        for (const k of Object.keys(st)) if (!['id', 'name', 'desc'].includes(k)) warn('文5', fG, say + '上有一个不认识的键「' + k + '」。一段只写 id、name、desc。');
+        if (!str(st.id) || !/^st-\d+$/.test(st.id)) err('树7', fG, say + '的号' + (str(st.id) ? '「' + st.id + '」写法不对' : '没有写') + '。段的号是 st-1、st-2 这样的，照先后排。');
+        else if (ids.has(st.id)) err('树7', fG, say + '的号 ' + st.id + ' 重了。'); else ids.add(st.id);
+        if (!str(st.name)) err('树7', fG, say + '没有写 name（几个字，页面拿它当小页签）。');
+        if (!str(st.desc)) err('树7', fG, say + '没有写 desc（一句话：这一段要办成什么）。');
+      });
+      stagesOf.set(root, { ids, main });
+    }
+    for (const r of order) {
+      const n = r.n, root = rootOf(r), info = stagesOf.get(root);
+      if (r.parent && 'stages' in n) err('树7', fG, r.say + '写了 stages。段只列在业务事项（树最上面一层）上。');
+      if ('stage' in n) {
+        if (!info) err('树7', fG, r.say + '写了 stage，可它所在的事项 ' + root.id + ' 没有列段（stages）。');
+        else if (!under(r, info.main)) err('树7', fG, r.say + '写了 stage，可它不在事项 ' + root.id + ' 的主线 ' + info.main.id + ' 下面。主线以外的一句写 enters（会在哪一段进来）。');
+        else if (!info.ids.has(n.stage)) err('树7', fG, r.say + '的 stage 写的「' + n.stage + '」，事项 ' + root.id + ' 没有列这一段。');
+      }
+      if ('enters' in n) {
+        if (!info) err('树7', fG, r.say + '写了 enters，可它所在的事项 ' + root.id + ' 没有列段（stages）。');
+        else if (r.parent !== root || r === info.main) err('树7', fG, r.say + '写了 enters。enters 只写在事项下一层、主线以外的一句上；主线下面的目的写 stage。');
+        else if (!info.ids.has(n.enters)) err('树7', fG, r.say + '的 enters 写的「' + n.enters + '」，事项 ' + root.id + ' 没有列这一段。');
+      }
+      if ('route' in n) {
+        if (!('enters' in n)) err('树7', fG, r.say + '写了 route，没有写 enters。先写它会在哪一段进来，只在主线的一条路上才进来的再写 route。');
+        else if (info) {
+          const routeGoals = new Set(); for (const x of order) if ((x === info.main || under(x, info.main)) && isFlow(x) && flows.has(mg.get(x.id).flow)) for (const st of flows.get(mg.get(x.id).flow).steps) for (const ro of st.routes || []) routeGoals.add(ro.goal);
+          if (!routeGoals.has(n.route)) err('树7', fG, r.say + '的 route 写的「' + n.route + '」不是主线上分路的地方的一条路。route 写流程里那条路对着的目的的号。');
+        }
+      }
+    }
+    // 提醒：主线上用动作的一步都落在一段里；每一段里有东西
+    for (const [root, { ids, main }] of stagesOf) {
+      const stageOf = (r) => { for (let x = r; x && x !== main.parent; x = x.parent) { if (str(x.n.stage)) return x.n.stage; if (x === main) break; } return null; };
+      const count = new Map([...ids].map(id => [id, 0]));
+      for (const x of order) {
+        if (!(x === main || under(x, main)) || !isFlow(x) || !flows.has(mg.get(x.id).flow)) continue;
+        for (const st of flows.get(mg.get(x.id).flow).steps) for (const ro of st.routes || [st]) {
+          if (!str(ro.use)) continue;
+          const node = nodes.get(ro.goal); if (!node) continue;
+          const sg = stageOf(node);
+          if (!sg) warn('树8', fG, node.say + '是主线上用 ' + ro.use + ' 的一步，没有落在哪一段。给它或者它上面的一句写 stage。');
+          else if (count.has(sg)) count.set(sg, count.get(sg) + 1);
+        }
+      }
+      for (const k of root.kids) if (str(k.n.enters) && count.has(k.n.enters)) count.set(k.n.enters, count.get(k.n.enters) + 1);
+      for (const [id, c] of count) if (!c) warn('树8', fG, root.say + '的段 ' + id + ' 里既没有主线的步骤，也没有会在这一段进来的一句。');
+    }
   });
 
   // ---------- 成员 ----------

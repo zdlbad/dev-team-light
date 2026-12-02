@@ -445,13 +445,36 @@ const cases = [
   ['#样例系统/module/g2', (s) => { const m = mainHtml(s); return m.includes('<span class="cmm on" data-cm="goal:g-1"') && !m.includes('class="cma"') && !m.includes('data-cm-edit') && secOf(s, 'cms').includes('只能看，不能在这里留言') }, '',
     (() => { const d = EXP('g2'); d.BIZ['样例系统'].MODULES.g2.comments = [{ id: 'cm-1', about: { goal: 'g-1' }, text: '这一句太口语', at: '2026-12-02 10:00' }]; return d })(), '?open=all'],
   ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'class="sec open') === 6 && count(m, 'data-goal-node=') === 28 && !m.includes('数据里没有这一个') && !m.includes('undefined') && !m.includes('没有写它用哪一个') }, '', undefined, '?open=all&goals=all'],
-  // 事项视角：一条路自己是一段的（不写 use，对着一句 flow 的目的），那一段的两步接着排在这条路里；那一段不另算一条最上面的流程，所以没有流程的页签
-  ['#样例系统/module/g5', (s) => { const m = mainHtml(s)
-    return m.includes('<i class="rn">服务由外部服务方提供</i><span class="fp" data-pop="feat:c-2"') && m.includes('照护伙伴 · 登记外部服务方发票上的一行</span><i class="fa">→</i><span class="fp" data-pop="feat:c-3"') && !m.includes('外部服务方发票的登记与核对</button>') }, '', undefined, '?open=plan'],
+  // 事项视角，分段的事项（g5 的第一个事项列了三段）：一条主线 · 3 段；小页签一段一个加「随时会进来的」，+N 是会在这一段进来的旁边的事；
+  // 头一段：主线那一句照常排，下面是落在这一段的那一步；分路的一条路一行，自己是一段流程的那条路下面接着排它的两步；只在这条路上进来的岔路排在那条路下面；别的段的步骤不排
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'plan')
+    return m.includes('<span class="fkind seq">一条主线 · 3 段，按先后办</span>') && m.includes('<button data-flow-stage="st-1" class="on" title=') && m.includes('记录服务<small>+1</small>') && m.includes('审核与扣款<small>+2</small>') && m.includes('data-flow-stage="any"')
+      && m.includes('<b>这一段</b>一次服务完成以后') && m.includes('主线：流程「服务的记录、申报与审核结果登记」') && m.includes('<i class="rn">服务由外部服务方提供</i>') && m.includes('data-pop="feat:c-2"') && m.includes('data-pop="feat:c-3"')
+      && m.includes('会在这条路上进来的岔路') && m.includes('外部服务方提供的每一次服务，都指得出它依据的凭据是哪一份') && !m.includes('data-pop="feat:c-6"') && !m.includes('data-pop="feat:c-7"') && !m.includes('外部服务方发票的登记与核对</button>') }, '', undefined, '?open=plan'],
+  // 第三段：上面一层（主线那一句）照常排，落在这一段的一步带着系统接着办的响应；会在这一段进来的两句排在虚线下面，不在流程里的小标签写「子目的 号 · 一条命令办成」
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'plan')
+    return m.includes('<button data-flow-stage="st-3" class="on"') && m.includes('data-pop="feat:c-7"') && m.includes('data-pop="feat:h-1"') && !m.includes('data-pop="feat:c-1"') && m.includes('<tr class="fsep"><td colspan="2">会在这一段进来的，不在主线上</td></tr>')
+      && m.includes('子目的 g-1.3 · 一条命令办成') && m.includes('子目的 g-1.4 · 一条查询办成') }, "fire(els.main.on.click, { target: at({ '[data-flow-stage]': { dataset: { flowStage: 'st-3' } } }) })", undefined, '?open=plan'],
+  // 第二段：主线那一句下面只有落在这一段的「生成申报」一步，序号照它在原来那一串里的（2）
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'plan'); return m.includes('data-pop="feat:c-6"') && m.includes('<b><i>2</i>记下的每一次服务') && !m.includes('data-pop="feat:c-7"') && !m.includes('fsep') }, "fire(els.main.on.click, { target: at({ '[data-flow-stage]': { dataset: { flowStage: 'st-2' } } }) })", undefined, '?open=plan'],
+  // 「随时会进来的」：这个事项里旁边的事都标了段，这一页没有
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'plan'); return m.includes('<button data-flow-stage="any" class="on"') && m.includes('<p class="none">没有。</p>') }, "fire(els.main.on.click, { target: at({ '[data-flow-stage]': { dataset: { flowStage: 'any' } } }) })", undefined, '?open=plan'],
+  // 收起：全部收起以后只剩最上面那一行，它前面的小三角是 ▸；不分段的事项（g5 的第三个）照旧是一条流程
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'plan'); return count(m, '<tr') === 1 && m.includes('data-flow-fold="g-1.1" title="展开下面的行">▸') }, "fire(els.main.on.click, { target: at({ '[data-flow-all]': { dataset: { flowAll: '0' } } }) })", undefined, '?open=plan'],
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'plan'); return m.includes('<span class="fkind seq">流程 · 1 步，按先后办</span>') && !m.includes('data-flow-stage=') }, "fire(els.main.on.click, { target: at({ '[data-flow-tab]': { dataset: { flowTab: '2' } } }) })", undefined, '?open=plan'],
+  // 从树上点一条命令跳过来：翻到它所在的那一段（c-8 是会在审核与扣款那一段进来的）
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'plan'); return m.includes('<button data-flow-stage="st-3" class="on"') && m.includes('子目的 g-1.3 · 一条命令办成') }, "fire(els.main.on.click, { target: at({ '[data-use]': { dataset: { use: 'c-8' } } }) })", undefined, ''],
+  // 角色视角：主题里有分段的事项，照护伙伴的事落在「记录服务」那一段和「照护管理的记录」那个事项里，分两个小页签
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'plan'); return m.includes('data-role-group="g-1:st-1" class="on"') && m.includes('服务的记录、申报与扣款 · 记录服务<small>3</small>') && m.includes('data-role-group="g-2"') && count(m, '<tr class="j1">') === 3 }, '', undefined, '?open=plan&pt=role'],
+  // 树：分段的事项下面主线那一句单独一行，下面一段一组（小标题、几句、跳到事项视角这一段的按钮），标了段的一句带「段 · 名字」，写了 route 的带「路 · 哪条路」
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'model')
+    return m.includes('<i class="gk">主线</i>') && count(m, 'class="sgrp"') === 4 && m.includes('<b>段 · 记录服务</b>') && m.includes('data-flow-goto="0|st-3"') && m.includes('<b>随时会进来的</b>') && m.includes('<span class="sgt">段 · 申报</span>') && m.includes('<span class="sgt">路 · 服务由外部服务方提供</span>') && m.includes('4 个子目的，分 3 段') }, '', undefined, '?open=model&goals=all'],
+  // 速览写了 flows：只走点名的那一条（和它里面套着的），照护管理、月结单那两条不画进来
+  ['#样例系统/module/g5', (s) => { const m = secOf(s, 'tours'); return !m.includes('c-5 记录一次照护管理') && !m.includes('c-9 出具一位老人当月的月结单') && m.includes('c-1 记录注册服务方自己的工作者提供的一次服务') }, '', undefined, '?open=tours'],
   // 速览：选了这条路就顺着那一段走，那一段的步骤不在后面再排一遍
   ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return count(m, 'c-2 登记外部服务方发票上的一行') === 1 && count(m, 'c-3 核对发票行并依据它记录服务') === 1 && m.includes('h-1 申报行审核通过以后提请扣款') }, '', undefined, '?open=tours&tour=1'],
   // 从树上点那一段流程跳到事项视角：标出装着它的那一步
-  ['#样例系统/module/g5', (s) => count(mainHtml(s), 'data-flow-hit="1"') === 1 && mainHtml(s).includes('<tr class="hi" data-flow-hit="1"><td style="padding-left:58px">'), '', undefined, '?flow=fl-2'],
+  ['#样例系统/module/g5', (s) => count(mainHtml(s), 'data-flow-hit="1"') === 1 && /<tr class="hi" data-flow-hit="1"><td style="padding-left:86px">.*?<i class="rn">服务由外部服务方提供<\/i>/.test(mainHtml(s)) && mainHtml(s).includes('<button data-flow-stage="st-1" class="on"'), '', undefined, '?flow=fl-2'],
   // 状态转换：行为「记下审核结果」的 to 是一列，状态图上画两条线，下面列两行
   ['#样例系统/module/g5', (s) => { const w = popup(s); return w.includes('<span>已报送 → 审核通过</span><span class="chip bh" data-pop="beh:b-7">') && w.includes('<span>已报送 → 已退回</span><span class="chip bh" data-pop="beh:b-7">') && !w.includes('审核通过,已退回') }, '', undefined, '?pop=wf:4'],
   // 行为的窗口和成员那一行上，走到几个状态里的一个写成「或」
