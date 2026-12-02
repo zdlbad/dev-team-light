@@ -367,6 +367,9 @@ const cases = [
   // 「业务目的及模型」的另两个页签：业务模型成员（两个根成员、一项领域服务）、约束一览
   ['#样例系统/module/g2', (s) => { const m = secOf(s, 'model'); return m.includes('<button data-model-tab="parts" class="on">业务模型成员</button>') && m.includes('参与者档案') && m.includes('基金账户') && m.includes('data-pop="svc:ds-1"') && m.includes('data-pop="mem:0"') }, '', undefined, '?open=model&mt=parts'],
   ['#样例系统/module/g2', (s) => { const m = secOf(s, 'model'); return m.includes('<button data-model-tab="cons" class="on">约束一览</button>') && m.includes('class="jtb cst"') && count(m, '<tr') >= 7 }, '', undefined, '?open=model&mt=cons'],
+  // 约束下面写着为什么：约束一览在约束那一格的小字里，树上在约束那张卡里
+  ['#样例系统/module/g2', (s) => { const m = secOf(s, 'model'); return m.includes('<div class="cwy">同一行申报扣两次，老人名下的资金就为一次服务付了两次。</div>') }, '', undefined, '?open=model&mt=cons'],
+  ['#样例系统/module/g2', (s) => { const m = secOf(s, 'model'); return m.includes('<div class="csr"><i>为什么</i>同一行申报扣两次') }, '', undefined, '?open=model&goals=all'],
   // 「业务方案」的角色视角
   ['#样例系统/module/g2', (s) => { const m = secOf(s, 'plan'); return m.includes('<button data-plan-tab="role" class="on">角色视角</button>') && m.includes('照护伙伴') && m.includes('data-pop="feat:c-1"') }, '', undefined, '?open=plan&pt=role'],
   // 点一块的标题行展开；点页签换页签；点树上一行收起

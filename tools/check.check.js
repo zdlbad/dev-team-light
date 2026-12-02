@@ -242,6 +242,7 @@ const THEME_CASES2 = [
   ['约束指着的测试不在回答它的命令上：g-1.1/c1 的 tests 加 c-4/t1', '约8', 'g2', (d) => { mcons(d, 'g-1.1/c1').tests.push('c-4/t1') }],
   ['一条约束有两种回答：给拦下的 g-1.1/c1 再写上 covers', '约9', 'g2', (d) => { mcons(d, 'g-1.1/c1').covers = ['参与者档案-My Aged Care 编号'] }],
   ['测试的 guards 和 mapping 对不上：从 g-1.1/c1 的 tests 里拿掉 c-1/t1', '约10', 'g2', (d) => { const m = mcons(d, 'g-1.1/c1'); m.tests = m.tests.filter((x) => x !== 'c-1/t1') }],
+  ['约束没有写为什么（只提醒）：去掉 g-2.1/c2 的 why', '约11', 'g2', (d) => { delete goal(d, 'g-2.1').constraints[1].why }, '提醒'],
   ['不守约束的检查没有写为了什么（只提醒）：去掉 b-2 第 1 步的 note', '约12', 'g2', (d) => { delete beh(d, 'b-2').steps[0].note }, '提醒'],
   // 步骤
   ['步骤的种类不是定好的：c-1 第 1 步的 kind 改成「查一下」', '步1', 'g2', (d) => { feat(d, 'c-1').steps[0].kind = '查一下' }],

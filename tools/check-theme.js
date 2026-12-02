@@ -39,7 +39,7 @@ const ID_SAY = { commands: 'c-1', queries: 'q-1', handlers: 'h-1' };
 // 每一种记录认得的键；不在里面的给提醒
 const KEYS = {
   goal: ['id', 'desc', 'name', 'why', 'how', 'addressed', 'expl', 'sub-goals', 'stop', 'constraints', 'source', 'made', 'stages', 'stage', 'enters', 'route'],
-  constraint: ['id', 'desc', 'source'],
+  constraint: ['id', 'desc', 'why', 'source'],
   flow: ['id', 'name', 'steps'],
   flowStep: ['goal', 'who', 'use', 'when', 'note', 'routes'],
   route: ['goal', 'who', 'use', 'when', 'note'],
@@ -109,6 +109,7 @@ const CHECKS = [
   ['约8', '搬', '错', 'mapping 里约束指着的测试存在，写在回答它的那条命令或者那个行为上'],
   ['约9', '补', '错', '一条约束只有一种回答：拦下的、修回来的不写 covers，规则那一格写的是哪一步'],
   ['约10', '补', '错', '测试的 guards 和 mapping 里约束的 tests 两边对得上'],
+  ['约11', '补', '提醒', '每条约束写了为什么（why）：外面的哪件事，打破了它谁会疼在哪'],
   ['约12', '补', '提醒', '不守约束的检查在说明里写了为了什么'],
   ['步1', '搬', '错', '步骤的种类是定好的：命令、响应、定时任务、查询里是那六种，命令不直接用公式；行为里是规则的检查、调用行为、用公式和一句话，不能有外部命令'],
   ['步2', '补', '错', '行为里没有「发出事件」这一步（行为只产生事件，写在副作用里；发出去是命令里的一步）'],
@@ -729,6 +730,7 @@ function check(dir) {
       const c = cr.c; const say = '约束 ' + cr.say;
       if (!str(c.desc)) err('约1', fG, say + '没有写 desc（要保持的那个关系，一句话）。');
       if (!str(c.source)) err('约1', fG, say + '没有出处（source）。约束是业务本来就有的关系，要写它是原料哪里来的，或者人哪天说的。');
+      if (!str(c.why)) warn('约11', fG, say + '没有写为什么（why）。写一句：外面的哪件事，打破了它谁会疼在哪。');
       const m = mc.get(cr.id);
       if (!m) { err('约1', fP, say + '在 mapping 的 constraints 表里没有条目。每条约束正好一条，写它是怎么回答的。'); continue; }
       if (!WAYS.includes(m.way)) err('约2', fP, say + '的 way ' + (m.way === undefined ? '没有写' : '写的是 ' + JSON.stringify(m.way)) + '。一条约束只有一种回答，way 写这三种里的一种：' + WAYS.join('、') + '。');
