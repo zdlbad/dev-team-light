@@ -23,8 +23,8 @@ const PORT = flagAt('--port') >= 0 ? Number(args[flagAt('--port') + 1]) : 4870
 // --now '2026-11-09 16:20'：把「现在」钉在某个时刻，对着样板项目看页面用；平时不传。dirs 给项目管理页的总览列所有项目
 const OPTS = { ...(flagAt('--now') >= 0 ? { now: args[flagAt('--now') + 1] } : {}), dirs: Object.values(PROJECTS) }
 
-// 六页；地址栏用页名，页面代码在 pages/<页名>/小样.html
-const PAGES = Object.fromEntries(['总览', '项目管理', '业务', '界面', '建模', '编码'].map((p) => [p, p]))
+// 七页（「建模及编码」是新加的，以后把建模、编码两页并进去）；地址栏用页名，页面代码在 pages/<页名>/小样.html
+const PAGES = Object.fromEntries(['总览', '项目管理', '业务', '界面', '建模', '编码', '建模及编码'].map((p) => [p, p]))
 const samplePath = (page) => path.join(__dirname, 'pages', PAGES[page], '小样.html')
 // 业务页旁边还有一份旧写法的只读页面（pages/业务/旧写法.html），地址是 /<项目目录名>/业务-旧写法；它不在顶栏的六页里，数据用业务页的那一份。
 // 模块业务还是一个主题一个文件的主题，业务页上点进去转到这里看；等这些主题都照新结构改写完，这一份和这条路一起拿掉

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作台 · 建模及编码</title>
+<style>
+:root{
+  --bg:#f7f6f3; --panel:#ffffff; --ink:#1d1d1b; --ink-2:#55534e; --ink-3:#8a877f; --line:#dedbd3; --accent:#2563eb; --accent-bg:#e8efff;
+  --warn:#b35c00; --bad:#d6342c;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#18181a; --panel:#222225; --ink:#ecebe7; --ink-2:#b5b2ab; --ink-3:#85827b; --line:#3a3a3e; --accent:#7aa2ff; --accent-bg:#26314d;
+    --warn:#fb923c; --bad:#f87171;
+  }
+}
+.hd h1{font-size:19px;margin:0 0 4px}
+.hd p{margin:2px 0;color:var(--ink-2);font-size:13px}
+.hd p.sm{color:var(--ink-3);font-size:12px}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;font-size:12.5px}
+.sum span{border:1px solid var(--line);border-radius:14px;padding:1px 12px;background:var(--panel)}
+.sum b{font-size:13.5px}
+#wrap{position:relative;display:flex;gap:96px;padding:8px 0 40px;align-items:flex-start;min-width:1400px}
+svg#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+svg#lines path{fill:none;stroke:var(--ink-3);stroke-width:1;opacity:.3}
+svg#lines path.on{stroke:var(--accent);stroke-width:1.8;opacity:1}
+#wrap.sel svg#lines path:not(.on){opacity:.05}
+.col{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px 14px;position:relative;z-index:1;font-size:13px}
+.col.left{flex:1.2}.col.right{flex:.75}
+.col h2{font-size:14px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.col h2 small{font-weight:400;color:var(--ink-3);margin-left:10px;font-size:12px}
+.row{position:relative;padding:2px 6px 2px 0;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.65}
+.row:hover{background:var(--accent-bg)}
+.row.on{background:var(--accent-bg);box-shadow:inset 0 0 0 1px var(--accent)}
+#wrap.sel .row:not(.on){opacity:.4}
+.tg{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
+.tg.end{bottom:auto;height:13px}
+.th{position:absolute;top:13px;width:9px;border-top:1px solid var(--line)}
+.kd{font-style:normal;font-size:11px;color:var(--ink-3);margin-right:6px}
+.kd:empty{display:none}
+.dir{color:var(--ink-2)}
+.k-事项>span,.k-流程>span,.k-聚合>span,.k-层>span,.k-模块>span{font-weight:600}
+.k-层{margin-top:4px}
+.k-约束 .kd{color:var(--warn)}
+.k-错误 .kd{color:var(--bad)}
+.row code{font:11px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3);margin-left:6px}
+.row small{color:var(--ink-3);margin-left:8px;font-size:11.5px}
+.none{color:var(--ink-3)}
+</style>
+<link rel="stylesheet" href="../../lib/shell.css">
+<script src="../../lib/shell.js"></script>
+</head>
+<body>
+<div class="topbar" id="topbar"></div>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+// 「建模及编码」：一个主题三栏并排。左是业务模型（目的的树，一路到成员的行为、属性），中是目标代码结构，右是现有的代码。
+// 左边和中间由工作台照七个文件算好（lib/target.js），右边照这个上下文的 代码/结构.json 列文件；这一版右边只列、不连线。
+// 点任何一行：它自己、它下面的各行，顺着线往左往右连出去的都亮起来；点空白处取消。三栏在一个区里，一起滚。
+// 地址 #<上下文>/<主题号>。单开这份小样时没有数据，只说一句去工作台里看。
+const DATA = (typeof window !== 'undefined' && window.DATA) || {}
+const CONTEXTS = DATA.CONTEXTS ?? ['样例系统']
+const TARGET = DATA.TARGET ?? {}
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const brief = (s, n) => (String(s ?? '').length > n ? String(s).slice(0, n - 1) + '…' : String(s ?? ''))
+
+let cx = null, topic = null, on = new Set()
+const firstCx = () => CONTEXTS.find((c) => TARGET[c]?.themes.length) ?? null
+function parseHash() {
+  const h = decodeURIComponent((typeof location !== 'undefined' ? location.hash : '').slice(1)), i = h.indexOf('/')
+  const c = i > 0 ? h.slice(0, i) : h
+  cx = TARGET[c] ? c : firstCx()
+  const ts = TARGET[cx]?.themes ?? [], t = i > 0 ? h.slice(i + 1) : ''
+  topic = ts.some((x) => x.id === t) ? t : ts[0]?.id ?? null
+  on = new Set()
+  if (cx) Shell.show(cx)
+}
+
+Shell.init({ contexts: CONTEXTS, page: {
+  badge: (c) => (TARGET[c] ? TARGET[c].themes.length + ' 个主题' : ''),
+  items: (c) => (TARGET[c]?.themes ?? []).map((t) => Shell.link('#' + encodeURIComponent(c) + '/' + encodeURIComponent(t.id), t.title, c === cx && t.id === topic)).join('') || Shell.line('还没有照新写法写的主题', true),
+  pick: (c) => { if (TARGET[c] && c !== cx) location.hash = encodeURIComponent(c); else Shell.nav() } },
+  topbar: { project: DATA.WB?.project ?? 'AgedCareProvider', pages: DATA.WB?.pages ?? ['总览', '项目管理', '业务', '界面', '建模', '编码', '建模及编码'], current: '建模及编码', live: !!DATA.WB } })
+
+// 一行：缩进的线（祖先还有后面的兄弟就画一条竖线），种类，名字，号，说明
+function rows(n, open, last, col) {
+  const depth = open.length
+  const guides = depth ? open.slice(1).map((o, j) => (o ? `<i class="tg" style="left:${9 + j * 20}px"></i>` : '')).join('') + `<i class="tg${last ? ' end' : ''}" style="left:${9 + (depth - 1) * 20}px"></i><i class="th" style="left:${9 + (depth - 1) * 20}px"></i>` : ''
+  const folder = n.kind === '夹' || n.kind === '层'
+  const label = col === 'left'
+    ? `${n.name ? `<b>${esc(n.name)}</b>　` : ''}<span title="${esc(n.label)}">${esc(brief(n.label, n.name ? 32 : 44))}</span>`
+    : `<span${folder ? ' class="dir"' : ''}>${esc(n.label)}</span>`
+  const self = `<div class="row k-${esc(n.kind)}" data-id="${esc(n.id)}" data-d="${depth}" style="padding-left:${depth ? 12 + depth * 20 : 4}px">${guides}<i class="kd">${esc(folder ? '' : n.kind)}</i>${label}${n.code ? `<code>${esc(n.code)}</code>` : ''}${n.note ? `<small>${esc(n.note)}</small>` : ''}</div>`
+  return self + n.kids.map((k, i) => rows(k, [...open, !last], i === n.kids.length - 1, col)).join('')
+}
+const column = (cls, title, sub, n) => `<section class="col ${cls}"><h2>${title}<small>${sub}</small></h2>${n.kids.length ? n.kids.map((k, i) => rows(k, [true], i === n.kids.length - 1, cls)).join('') : '<p class="none">没有</p>'}</section>`
+
+function render() {
+  Shell.nav()
+  const main = document.getElementById('main')
+  const T = TARGET[cx], t = T?.themes.find((x) => x.id === topic)
+  if (!t) { main.innerHTML = `<div class="hd"><h1>建模及编码</h1><p class="none">${Object.keys(TARGET).length ? '左边选一个主题。' : DATA.WB ? '这个项目还没有照新写法（一个主题一个文件夹）写的业务模型。' : '单开这份小样时没有数据：在工作台里打开这一页看。'}</p></div>`; return }
+  const s = t.sum, kinds = Object.entries(s.byKind).map(([k, v]) => `${k} ${v}`).join('、')
+  main.innerHTML = `<div class="hd"><h1>${esc(t.title)} <code>${esc(t.id)}</code></h1>
+<p>左边是这个主题的业务模型，中间是照它排出来的目标代码结构，右边是这个上下文现有的代码。点任何一行，和它连着的从左到右都亮起来；连不过去的地方就是断的。点空白处取消。</p>
+<p class="sm">中间不另写文件，是照七个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口），名字用业务模型里的；代码里的英文名以后由架构角色起。右边这一版只列文件，还没有和中间连线。</p>
+<div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">左边最下面没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">中间左边没连着的 <b>${s.unasked}</b> 样</span>` : ''}<span>现有的代码 <b>${T.code.files}</b> 个文件</span></div></div>
+<div id="wrap"><svg id="lines"></svg>${column('left', '业务模型', '事项、目的、约束，最下面落到行为和属性', t.left)}${column('mid', '目标代码结构', '应用层、领域层，加端口', t.mid)}${column('right', '现有的代码', '这个上下文的 结构.json', T.code)}</div>`
+  draw()
+}
+
+// 线：左到中，照 lib/target.js 算的 links。亮着的两头都亮才算亮
+function draw() {
+  const wrap = document.getElementById('wrap'), svg = document.getElementById('lines'), t = TARGET[cx]?.themes.find((x) => x.id === topic)
+  if (!wrap || !svg || !t || !wrap.getBoundingClientRect) return
+  const w = wrap.getBoundingClientRect(), el = (id) => wrap.querySelector('[data-id="' + CSS.escape(id) + '"]')
+  let out = ''
+  for (const [a, b] of t.links) {
+    const ea = el(a), eb = el(b); if (!ea || !eb) continue
+    const ca = ea.closest('.col').getBoundingClientRect(), cb = eb.closest('.col').getBoundingClientRect(), ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect()
+    const x1 = ca.right - w.left, y1 = ra.top + ra.height / 2 - w.top, x2 = cb.left - w.left, y2 = rb.top + rb.height / 2 - w.top, m = (x2 - x1) / 2
+    out += `<path class="${on.has(a) && on.has(b) ? 'on' : ''}" d="M${x1} ${y1} C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}"/>`
+  }
+  svg.innerHTML = out
+}
+
+// 点一行：它自己和它下面的各行，再顺着线往右、往左一直连出去
+function pick(id) {
+  const wrap = document.getElementById('wrap'), t = TARGET[cx].themes.find((x) => x.id === topic)
+  const rowsAll = [...wrap.querySelectorAll('.row')], i = rowsAll.findIndex((r) => r.dataset.id === id)
+  on = new Set([id])
+  const d = +rowsAll[i].dataset.d, col = rowsAll[i].closest('.col')
+  for (let j = i + 1; j < rowsAll.length && rowsAll[j].closest('.col') === col && +rowsAll[j].dataset.d > d; j++) on.add(rowsAll[j].dataset.id)
+  // 往右走、往左走各从点着的那几行出发，不拐回头：走到聚合根以后不再往回亮同一个聚合的别的行为
+  const start = [...on]
+  for (const dir of [0, 1]) {
+    let front = [...start]
+    while (front.length) {
+      const next = []
+      for (const x of front) for (const l of t.links) { const y = l[dir] === x ? l[1 - dir] : null; if (y && !on.has(y)) { on.add(y); next.push(y) } }
+      front = next
+    }
+  }
+  wrap.classList.add('sel')
+  rowsAll.forEach((r) => r.classList.toggle('on', on.has(r.dataset.id)))
+  draw()
+}
+function clear() {
+  const wrap = document.getElementById('wrap'); if (!wrap) return
+  on = new Set(); wrap.classList.remove('sel'); wrap.querySelectorAll('.row.on').forEach((r) => r.classList.remove('on')); draw()
+}
+
+document.getElementById('main').addEventListener('click', (e) => {
+  const r = e.target.closest?.('.row')
+  if (r) return pick(r.dataset.id)
+  if (e.target.closest?.('#wrap')) clear()
+})
+if (typeof window !== 'undefined') {
+  // 换了上下文或者主题才重画；地址没变的（工作台截图时先写的 hash 晚到一步）不动，免得把点着的那一行清掉
+  window.addEventListener('hashchange', () => { const was = cx + '/' + topic, keep = on; parseHash(); if (cx + '/' + topic === was) { on = keep; return } render() })
+  window.addEventListener('resize', draw)
+}
+parseHash(); render()
+// 地址带 ?pick=<一行的 id> 的，打开就点着那一行（截图时用）
+{ const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('pick'); if (q && document.querySelector?.('#wrap [data-id="' + CSS.escape(q) + '"]')) pick(q) }
+</script>
+</body>
+</html>
