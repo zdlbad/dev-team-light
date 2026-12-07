@@ -1,7 +1,7 @@
 {
-  "decidedAt": "2026-11-01",
   "answers": {
     "HTTP": "不用框架，node:http 自己配路由",
+    "测试": "vitest，写 describe、it、expect；测试文件挨着被测的文件",
     "前端": "原型阶段没有前端，页面在工作台里点"
   }
 }

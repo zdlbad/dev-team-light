@@ -55,6 +55,13 @@ const cases = [
     eval(script); Shell.show('聊天 app'); render()
     return main().includes('id="progress">进度 · 第二期') && main().includes('class="lab mile">第二期：季度预算') && !main().includes('class="lab mile">第一期') && navHtml().includes('当期任务 <b>0</b> / 1')
   }],
+  // 写死的现场里 q-1 的 goto 是 { page: '架构与代码', hash: '样例系统/g2' }，q-3 的是 { page: '项目管理', hash: '' }
+  ['工作台：「等你答」里 goto 写成 { page, hash } 的，链到 <base>/<页>#<一段段编码的 hash>', () => {
+    global.window.DATA = { WB: { base: '/sample-care', project: '养老', pages: ['总览', '架构与代码', '项目管理'] } }
+    eval(script)
+    const pg = (p) => '/sample-care/' + encodeURIComponent(p)
+    return main().includes(`去「架构与代码」页看着答 <a href="${pg('架构与代码')}#${encodeURIComponent('样例系统')}/g2">›</a>`) && main().includes(`去「项目管理」页看着答 <a href="${pg('项目管理')}">›</a>`)
+  }],
 ];
 let bad = 0;
 for (const [name, ok] of cases) {

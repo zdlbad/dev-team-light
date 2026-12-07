@@ -4,7 +4,7 @@
     "参与者档案": {
       "name": "ParticipantFile",
       "behaviors": {
-        "b-1": "create",
+        "b-1": "register",
         "b-2": "recordAgreement",
         "b-3": "recordAllocation",
         "b-4": "fundAccountsToOpen",
@@ -53,7 +53,7 @@
     "q-5": "ViewFundBalance"
   },
   "errors": {
-    "这个编号已经有参与者档案": "ParticipantFileAlreadyExists",
+    "这个编号已经有参与者档案": "DuplicateParticipant",
     "申报行不是审核通过": "ClaimLineNotApproved",
     "申报行已经扣过款": "ClaimLineAlreadyDeducted"
   },
@@ -62,10 +62,7 @@
     "g-2": "fund-deduction-and-balance",
     "g-3": "agreement-signing"
   },
-  "flows": {
-    "g-1": "from-registration-to-allocation",
-    "g-3": "from-reading-to-signing"
-  },
+  "stages": {},
   "ports": {
     "服务方与协议": {
       "name": "ProviderAgreementPort",
@@ -76,8 +73,8 @@
     "服务发生与申报": {
       "name": "ServiceClaimPort",
       "methods": {
-        "一行申报行政府审核通过了没有、扣过款没有": "claimLineStatus",
-        "把一行申报行记成已扣款": "markClaimLineDeducted"
+        "查询一行申报行是否已通过政府审核、是否已扣款": "claimLineStatus",
+        "将一行申报行登记为已扣款": "markClaimLineDeducted"
       }
     }
   }

@@ -11,11 +11,13 @@
 //           它查哪几条用 node tools/check-theme.js --list 看；报出来的每一句最后的〔〕里是那一条的号。这里另查四样：文件夹的名字是不是全局图上的主题（不是是错）；
 //           同一个主题是不是又有文件夹又有旧写法的单个文件（是错）；新写法的主题是不是还留着概念文件（提醒，概念图由页面照成员文件算）；
 //           目的、约束的出处（source）里写着的代码文件是不是也出现在别的主题的出处里（提醒，可能有一句放错了主题）。
+//           跨主题对名字（提醒）：一步外部查询、外部命令指着同一个上下文里另一个照六个文件写的主题时，那个主题里有没有叫这个名字的命令或者查询，它的 exposed-to 里有没有这边主题的名字。
 //           旧写法是一个主题一个文件 模块业务/<主题>.json：只提醒一句「这个主题还是旧写法，要照新结构改写」，里面不再查；它的概念文件也不再查
 //   界面    屏号、问题号有没有重复；每一屏的小样文件在不在；does 的 to 指不指得到屏；topic 写的是不是新写法的主题；
 //           屏的 step 指着的那一步在不在：目的号要是主题的树上写了谁来办（who）的一步，别的要是那个主题的命令或者查询的号；还写着 flow 的是旧写法，只提醒；
 //           小样里 data-ask 标的问题在不在这一屏的 asks 里；文件夹里有没有哪一屏都不用的小样文件（提醒）
 //   架构    名字文件（模型/<主题>/名字.json）：指着的东西业务模型里有没有、名字的写法对不对、重没重名；还有没起名的只提醒
+//           结构设计（代码/规范/结构设计.json）里一个主题的文件夹（modules 的 dir）和这个主题名字文件的 module 是不是一样（提醒：页面只认名字文件的 module）
 //           对照（代码/对照.json）：指着的主题、英文名在不在；认不出的写没写它是什么；一个文件列没列两次
 const fs = require('node:fs')
 const path = require('node:path')
@@ -133,6 +135,28 @@ for (const cx of names) {
     }
     const shared = [...new Set(sourced(t).flatMap((x) => codeIn(x.source)))].filter((p) => [...(srcTopics.get(p) ?? [])].some((o) => o !== t))
     if (shared.length) say('提醒', cx, '业务', path.join(dir, '问题空间解构.json'), `出处里写着的 ${shared.join('、')} 也在别的主题（${[...new Set(shared.flatMap((p) => [...srcTopics.get(p)]).filter((o) => o !== t))].join('、')}）的出处里：看一看是不是有一句目的或者约束放错了主题`)
+  }
+  // 跨主题对名字：一个主题的一步外部查询、外部命令指着同一个上下文里另一个照六个文件写的主题，那边要有叫这个名字的命令或者查询，并且标了给这边调用。只提醒：一次只读一个主题的检查查不到这里
+  {
+    const all = themes(path.join(c, '业务')).filter((x) => x.folder), byTitle = new Map(all.map((x) => [String(x.data.title ?? '').trim(), x]))
+    const list = (x) => (Array.isArray(x) ? x : [])
+    for (const th of all) {
+      const me = String(th.data.title ?? '').trim(), af = path.join(mdir, th.topic, '应用层.json')
+      for (const k of ['commands', 'queries', 'handlers', 'scheduled-sys-jobs']) for (const o of list(th.data[k])) list(o?.steps).forEach((s, i) => {
+        if (!s || (s.kind !== '外部查询' && s.kind !== '外部命令') || typeof s.ref?.topic !== 'string') return
+        const other = byTitle.get(s.ref.topic.trim()); if (!other || other.topic === th.topic) return
+        const hit = [...list(other.data.commands), ...list(other.data.queries)].find((x) => x?.name === s.ref.title)
+        const where = `${o.id}「${o.name ?? ''}」第 ${i + 1} 步指着主题 ${other.topic}「${s.ref.topic}」的「${s.ref.title ?? ''}」`
+        if (!hit) say('提醒', cx, '业务', af, `${where}：那个主题里没有叫这个名字的命令或者查询。两边的名字要一字不差，对一下是哪一边写得不对`)
+        else if (!list(hit['exposed-to']).includes(me)) say('提醒', cx, '业务', af, `${where}：那边的 ${hit.id} 没有在 exposed-to 里写「${me}」，还没有标成给这个主题调用`)
+      })
+    }
+  }
+  // 一个主题的文件夹名只认名字文件的 module：结构设计里写的不一样的提醒
+  const stFile = path.join(c, '代码', '规范', '结构设计.json')
+  if (exists(stFile)) for (const m of Array.isArray(load(stFile, cx, '架构')?.modules) ? load(stFile, cx, '架构').modules : []) {
+    const nf = m?.topic ? path.join(c, '模型', String(m.topic), '名字.json') : null, mod = nf && exists(nf) ? load(nf, cx, '架构')?.module : null
+    if (typeof mod === 'string' && mod.trim() && m.dir !== mod) say('提醒', cx, '架构', stFile, `modules 里主题 ${m.topic} 的文件夹写的是「${m.dir ?? ''}」，这个主题的名字文件里 module 是「${mod}」：页面算每一样该放在哪只认名字文件的 module，这里照它写`)
   }
   // 架构角色读代码以后写的对照（代码/对照.json）：有这份文件才查
   const mapFile = path.join(c, '代码', '对照.json')

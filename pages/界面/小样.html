@@ -117,7 +117,7 @@ nav a .open,nav a.sub2.scr i.open{display:inline-block;min-width:8px;padding:0 5
 const DATA = (typeof window !== 'undefined' && window.DATA) || {}
 const LIVE = Object.keys(DATA).length > 0
 const post = (action, body) => fetch('api/' + action, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json()).then((o) => { if (o.ok) location.reload(); else alert(o.error) })
-// UI 设计的输出，形状照 roles/UI 设计.md：
+// UI 设计的输出，形状照 roles/写的样子/UI 设计.md：
 // 上下文/<名>/界面/<需求编号>.json：{ req, title, topic?（这条需求对着的主题号，跨几个主题的写成数组）, views: [{ who, screens: [{ id, title, file, step?, shows: [字段], does: [{ act, to, note? }], asks?: [{ id, q, lean, options?, answer?, answeredAt? }], finds?: [一句需求候选], decidedAt? }] }] }
 //   一条需求是系统功能，里面有几个角色就有几个视角（views），每个视角自己一串屏，按操作先后排
 //   屏 id 在一条需求里不重复（跨视角也不重复）；does 的 to 是这条需求里任何一屏的 id 或「完」；to 指到别的视角的屏就是交棒

@@ -1,5 +1,4 @@
 {
-  "decidedAt": "2026-11-01",
   "layers": [
     {
       "name": "外壳",
@@ -7,11 +6,11 @@
     },
     {
       "name": "应用",
-      "holds": "命令、查询、事件处理器"
+      "holds": "命令、查询、事件处理器，和对外的入口"
     },
     {
       "name": "领域",
-      "holds": "聚合、领域服务、事件、仓储接口"
+      "holds": "聚合、领域服务、事件、错误、仓储接口"
     }
   ],
   "deps": [
@@ -28,11 +27,11 @@
       "领域"
     ]
   ],
-  "between": "一个主题一个模块；模块之间只靠事件和查询，不互相 import",
+  "between": "一个主题一个模块；模块之间只通过对外的入口、端口和事件来往，不互相 import 里面的文件",
   "outside": [
     {
       "name": "政府门户",
-      "how": "端口在领域，适配器在外壳；原型先给假实现"
+      "how": "端口在 ports/，适配器在外壳；原型先给假实现"
     },
     {
       "name": "银行",
@@ -42,11 +41,7 @@
   "modules": [
     {
       "topic": "g2",
-      "dir": "participant-file"
-    },
-    {
-      "topic": "g4",
-      "dir": "fund"
+      "dir": "participant-file-and-funds"
     }
   ],
   "parts": [
@@ -58,16 +53,21 @@
     {
       "dir": "application/",
       "layer": "应用",
-      "holds": "命令、查询、事件处理器"
+      "holds": "一个业务事项一个文件夹，事项分了段的一段一个文件夹；里面分 commands/、queries/、handlers/、errors/；定时任务在 system-function/"
     },
     {
       "dir": "domain/",
       "layer": "领域",
-      "holds": "聚合、领域服务、事件、仓储接口"
+      "holds": "aggregates/ 一个聚合一个文件夹（聚合根、仓储接口，entities/、value-objects/、errors/）；events/；services/ 一项领域服务一个文件夹"
     },
     {
       "dir": "ports/",
-      "holds": "向别的模块要东西的接口"
+      "holds": "叫别的模块办事、向别的模块查的接口，一个对方模块一个"
+    },
+    {
+      "dir": "application.ts",
+      "layer": "应用",
+      "holds": "对外的入口：放给别的模块调用的命令、查询"
     },
     {
       "dir": "module.ts",
@@ -95,7 +95,7 @@
     {
       "name": "模块间事件总线",
       "scope": "模块间",
-      "holds": "一个模块的事件给别的模块听，比如 资金已分到 → 基金开立",
+      "holds": "一个模块的事件给别的模块听，比如 申报行审核通过 → 照申报行从基金账户扣款",
       "where": "src/infras/event-bus/cross-module-event-bus.ts，bootstrap/ new 一条交给各模块"
     }
   ],
@@ -104,61 +104,89 @@
       "line": "src/"
     },
     {
-      "line": "  participant-file/",
+      "line": "  participant-file-and-funds/",
       "note": "一个主题一个模块，层在模块里面"
     },
     {
-      "line": "    participant-file.ts",
-      "layer": "领域",
+      "line": "    application.ts",
+      "layer": "应用",
+      "note": "对外的入口"
+    },
+    {
+      "line": "    ports/"
+    },
+    {
+      "line": "      service-claim-port.ts",
+      "note": "对着主题「服务发生与申报」的端口"
+    },
+    {
+      "line": "    domain/",
+      "layer": "领域"
+    },
+    {
+      "line": "      aggregates/participant-file/",
+      "note": "一个聚合一个文件夹"
+    },
+    {
+      "line": "        participant-file.ts",
       "note": "聚合根"
     },
     {
-      "line": "    level-and-pathway.ts",
-      "layer": "领域",
-      "note": "值对象"
+      "line": "        participant-file.test.ts",
+      "note": "测试挨着被测的文件"
     },
     {
-      "line": "    events.ts",
-      "layer": "领域",
-      "note": "这个聚合的事件"
-    },
-    {
-      "line": "    participant-file-repository.ts",
-      "layer": "领域",
+      "line": "        participant-file-repository.ts",
       "note": "仓储接口"
     },
     {
-      "line": "    participant-registration.ts",
-      "layer": "领域",
-      "note": "领域服务"
+      "line": "        value-objects/level-and-pathway.ts",
+      "note": "值对象"
     },
     {
-      "line": "    register.ts",
-      "layer": "应用",
+      "line": "        errors/incomplete-notice.ts",
+      "note": "错误，一种一个文件"
+    },
+    {
+      "line": "      events/agreement-signed.ts",
+      "note": "事件，一个一个文件"
+    },
+    {
+      "line": "      services/fund-allocation/fund-allocation.ts",
+      "note": "领域服务，一项一个文件夹"
+    },
+    {
+      "line": "    application/",
+      "layer": "应用"
+    },
+    {
+      "line": "      registration-and-allocation/",
+      "note": "业务事项；事项分了段的，下面一段一个文件夹"
+    },
+    {
+      "line": "        commands/register.ts",
       "note": "命令"
     },
     {
-      "line": "    view-file.ts",
-      "layer": "应用",
+      "line": "        queries/find-file-by-aged-care-id.ts",
       "note": "查询"
     },
     {
-      "line": "    in-memory-participant-file-repository.ts",
-      "layer": "外壳",
+      "line": "        errors/duplicate-participant.ts",
+      "note": "命令里的检查发出的错误"
+    },
+    {
+      "line": "    adapters/",
+      "layer": "外壳"
+    },
+    {
+      "line": "      in-memory-participant-file-repository.ts",
       "note": "内存仓储"
     },
     {
-      "line": "    participant-file.test.ts",
-      "note": "测试挨着源文件"
-    },
-    {
-      "line": "  fund/",
-      "note": "另一个模块，同样的摆法"
-    },
-    {
-      "line": "    open-fund-on-allocation.ts",
-      "layer": "应用",
-      "note": "事件处理器，听 participant-file 的事件"
+      "line": "    module.ts",
+      "layer": "外壳",
+      "note": "模块组合根"
     },
     {
       "line": "  app.ts",

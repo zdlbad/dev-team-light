@@ -732,7 +732,9 @@ ok('g5 q-1 查询：树上没有对着它的目的，被 c-6 第 1 步调用', c
 APP.select(APP.K.fn(g5, 'h-1'));
 ok('g5 h-1 响应：被谁调用写听 e-4、由 c-7 发出；外部命令连到 g2 的 c-4', canvas().includes('听 e-4 申报行审核通过，由 c-7 发出') && canvas().includes('data-go="fn:样例系统/g2/c-4"'));
 APP.select(APP.K.fn(g5, 'c-8'));
-ok('g5 c-8 命令：写着给「参与者档案与她名下的钱」调用，那边照名字找不到调用它的一条', canvas().includes('写着给它调用，那边没有照这个名字调用它的一条'));
+ok('g5 c-8 命令：写着给「参与者档案与她名下的钱」调用，那边 c-4 第 6 步照同一个名字调用它', canvas().includes('「参与者档案与她名下的钱」c-4 照申报行从基金账户扣款 第 6 步') && canvas().includes('data-go="fn:样例系统/g2/c-4"') && !canvas().includes('写着给它调用，那边没有照这个名字调用它的一条'));
+APP.select(APP.K.fn(g5, 'q-3'));
+ok('g5 q-3 查询：那边 c-4 第 1 步照同一个名字调用它', canvas().includes('「参与者档案与她名下的钱」c-4 照申报行从基金账户扣款 第 1 步') && !canvas().includes('写着给它调用，那边没有照这个名字调用它的一条'));
 APP.select(APP.K.fn(g2, 'c-4'));
 ok('g2 c-4 命令：被 g5 的 h-1 调用', canvas().includes('「服务发生与申报」h-1 申报行审核通过以后提请扣款 第 1 步'));
 ok('g2 c-4 命令：业务那一栏跟着到 g2 的 g-2.1 那一步', APP.state().CTX === 'step:样例系统/g2/g-2.1');

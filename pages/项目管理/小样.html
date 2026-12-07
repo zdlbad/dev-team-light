@@ -258,7 +258,8 @@ const 日程 = DATA.日程 ?? {
 };
 // 总览是工作台最上面一层：机器上有几个 lite 项目，一段列全；段里按 contexts 的顺序一个上下文一个小节，小节里一期一行，只列这个上下文的需求。形状：
 // PROJECTS = [{ dir, name, contexts: [{ id, name }], scene: { now: [{ role, task?, step }], waiting: [] },   now 几个角色在干就几项，空数组没人在干
-//   milestones: [{ id, title, goal, due, items: [{ id, title, context, decision, moscow, outcome?, stages: { 业务, 架构, 编码 } }] }],   title 是「第几期：短名」，goal 是项目级的，上下文各自没有目标
+//   milestones: [{ id, title, goal, due, items: [{ id, title, context, contexts?, stagesIn?, decision, moscow, outcome?, stages: { 业务, 架构, 编码 } }] }],   title 是「第几期：短名」，goal 是项目级的，上下文各自没有目标
+//   contexts 是这条需求落在哪几个上下文（拆了功能的照功能算，工作台给），没有就看 context；stagesIn 是跨几个上下文时每个上下文自己那几个功能的四段
 //   unplanned?: [同上的需求] }]   unplanned 是没排进任何一期的需求（不做的、再看还没定期的），只为了「共几条」数得全
 const PROJECTS = DATA.PROJECTS ?? [
   // 示例项目两个上下文：样例系统、沟通 app；三期的截止是项目的，沟通 app 每一期都接在样例系统那一期做出来的东西后面
@@ -319,6 +320,9 @@ const byId = Object.fromEntries(需求.items.map((r) => [r.id, r]));
 const STAGES = ['业务', '架构', '界面', '编码'];
 // 写死的样例只有三段：界面那一段跟着编码（工作台给的数据已经是四段）
 const full4 = (st) => st && !('界面' in st) ? { 业务: st.业务, 架构: st.架构, 界面: st.编码 ?? null, 编码: st.编码 } : st;
+// 一期里一条需求都没排时 items 是空的，也可能不写；没拖过的日程可能不写 drift
+for (const m of 日程.milestones) m.items ??= [];
+日程.drift ??= [];
 for (const m of 日程.milestones) for (const it of m.items) for (const x of [it, ...(it.tasks ?? [])]) if (x.stages) x.stages = full4(x.stages);
 for (const p of PROJECTS) for (const it of [...p.milestones.flatMap((m) => m.items), ...(p.unplanned ?? [])]) if (it.stages) it.stages = full4(it.stages);
 // PROG：每条需求四段做到哪（键是需求编号），没排进日程的需求靠它
@@ -361,10 +365,13 @@ const complete = (it) => STAGES.every((k) => it.stages?.[k]);
 const itemsOf = (p) => [...p.milestones.flatMap((m) => m.items), ...(p.unplanned ?? [])];
 // 一个项目按上下文分：照 PROJECTS[].contexts 的顺序一个一个来；需求带的上下文不在名单里的，补在名单后面，免得需求没处列。
 // 每个上下文底下是它每一期的需求（context 是它的那些），这一期没它的需求就不列那一期
+// 一条需求落在哪几个上下文：跨几个上下文的在每个小节各列一次，进度只算落在这个小节的功能（stagesIn）；哪个上下文都没写的归进「没写上下文」那一小节，免得看不见
+const NO_CX = '没写上下文';
+const cxsOfItem = (it) => it.contexts?.length ? it.contexts : it.context ? [it.context] : [NO_CX];
 const cxOfProj = (p) => {
-  const listed = p.contexts.map((c) => c.name), extra = [...new Set(p.milestones.flatMap((m) => m.items.map((it) => it.context)))].filter((c) => !listed.includes(c));
+  const listed = p.contexts.map((c) => c.name), extra = [...new Set(p.milestones.flatMap((m) => m.items.flatMap(cxsOfItem)))].filter((c) => !listed.includes(c));
   return [...listed, ...extra].map((c) => ({ name: c, key: `${p.dir}/${c}`,
-    periods: p.milestones.map((m) => ({ m, key: `${p.dir}/${c}/${m.id}`, items: m.items.filter((it) => it.context === c) })).filter((x) => x.items.length) }));
+    periods: p.milestones.map((m) => ({ m, key: `${p.dir}/${c}/${m.id}`, items: m.items.filter((it) => cxsOfItem(it).includes(c)).map((it) => it.stagesIn?.[c] ? { ...it, stages: it.stagesIn[c] } : it) })).filter((x) => x.items.length) }));
 };
 // 期的名字分两截：「第一期：建档记账与聊天」，段头的目标行用全名，期行只用冒号前面那截
 const shortTitle = (m) => m.title.split('：')[0];
@@ -427,14 +434,17 @@ document.getElementById('gantt').innerHTML = ''; document.getElementById('drifts
 // 甘特图：11/01 起八周，一周一格
 const day = 86400000, d = (s) => new Date(s + 'T00:00:00');
 const allItems = 日程.milestones.flatMap((m) => m.items.flatMap((it) => [it, ...(it.tasks ?? [])]));
-const lateOf = (m) => { const x = 日程.drift.find((y) => y.milestone === m.id); return x ? new Date(d(m.date).getTime() + x.days * day) : d(m.date) };
-const minD = allItems.length ? new Date(Math.min(...allItems.map((it) => d(it.start)))) : d(日程.updatedAt);
+// 同一期记了几条拖期：截止日照原定日期加上它们的天数之和（和工作台算截止的口径一样）
+const driftDays = (id) => 日程.drift.filter((x) => x.milestone === id).reduce((n, x) => n + (x.days ?? 0), 0);
+const lateOf = (m) => new Date(d(m.date).getTime() + driftDays(m.id) * day);
+const minD = allItems.length ? new Date(Math.min(...allItems.map((it) => d(it.start)))) : d(日程.updatedAt ?? TODAY);
 const maxD = new Date(Math.max(...allItems.map((it) => d(it.end)), ...日程.milestones.map(lateOf), d(TODAY)));
 const start = new Date(minD.getTime() - ((minD.getDay() + 6) % 7) * day);
 const weeks = Math.max(4, Math.ceil((maxD - start) / day / 7) + 1), span = weeks * 7, tickEvery = weeks > 12 ? 2 : 1;
 const pct = (date) => ((d(date) - start) / day / span * 100).toFixed(2) + '%';
-const shift = (date, days) => new Date(d(date).getTime() + days * day).toISOString().slice(0, 10);
-const driftOf = Object.fromEntries(日程.drift.map((x) => [x.milestone, x]));
+// 日子按本地算：toISOString 是 UTC，在东边的时区会早一天
+const ymd = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+const shift = (date, days) => { const t = d(date); t.setDate(t.getDate() + days); return ymd(t) };
 const g = document.getElementById('gantt');
 // 点中的一条的细节卡：标题、整段场景、做完后能干什么、取舍与先后的数、起止、四段；拆了功能的把功能列出来。出现在点的那一行底下
 const pickCard = (sel) => {
@@ -451,13 +461,14 @@ const row = (cls, label, trackHtml) => {
 };
 // 坐标轴
 let ticks = '';
-for (let w = 0; w < weeks; w += tickEvery) { const t = shift(start.toISOString().slice(0, 10), w * 7); ticks += `<span style="left:${pct(t)}">${d(t).getMonth() + 1}/${d(t).getDate()}</span>`; }
+for (let w = 0; w < weeks; w += tickEvery) { const t = shift(ymd(start), w * 7); ticks += `<span style="left:${pct(t)}">${d(t).getMonth() + 1}/${d(t).getDate()}</span>`; }
 row('axis', '', ticks);
 // 一期一组：里程碑行 + 它的需求行
 for (const m of 日程.milestones) {
-  const first = m.items[0].start, dr = driftOf[m.id];
-  let html = `<div class="ms-line" style="left:${pct(first)};width:calc(${pct(m.date)} - ${pct(first)})"></div><div class="diamond" style="left:${pct(m.date)}"></div>`;
-  if (dr) { const late = shift(m.date, dr.days); html += `<div class="diamond late" style="left:${pct(late)}"></div><span class="diamond-text" style="left:calc(${pct(late)} + 8px)">拖 ${dr.days} 天</span>`; }
+  // 一期里一条需求都没排：没有起点，只画菱形
+  const first = m.items[0]?.start, dd = driftDays(m.id);
+  let html = `${first ? `<div class="ms-line" style="left:${pct(first)};width:calc(${pct(m.date)} - ${pct(first)})"></div>` : ''}<div class="diamond" style="left:${pct(m.date)}"></div>`;
+  if (dd) { const late = shift(m.date, dd); html += `<div class="diamond late" style="left:${pct(late)}"></div><span class="diamond-text" style="left:calc(${pct(late)} + 8px)">拖 ${dd} 天</span>`; }
   const folded = closedMs.has(m.id), n = m.items.filter((it) => show(byId[it.id])).length;
   const mr = row('ms', `<span class="tri">${folded ? '▸' : '▾'}</span>${m.title}<small style="margin-left:8px">${m.date}${folded ? ` · ${n} 条` : ''}</small>`, html);
   mr.onclick = () => { folded ? closedMs.delete(m.id) : closedMs.add(m.id); build(); };
@@ -537,7 +548,7 @@ for (const r of 需求.items) {
 // 展开的需求一行一条。五栏对着上面的五栏摆：编号、标题、做不做、优先、四段
 const reqRow = (it) => {
   const rr = document.createElement('tr'); rr.className = `ov-req${it.decision === '不做' ? ' ov-wont' : ''}`; rr.dataset.id = it.id;
-  rr.innerHTML = `<td class="id">${esc(it.id)}</td><td class="title">${esc(it.title)}<span class="cxt">${esc(it.context)}</span>${it.outcome ? `<small>${esc(it.outcome)}</small>` : ''}</td><td>${esc(it.decision)}</td><td><span class="tag ${esc(it.moscow)}">${esc(it.moscow)}</span></td><td>${squares(it)}</td>`;
+  rr.innerHTML = `<td class="id">${esc(it.id)}</td><td class="title">${esc(it.title)}${cxsOfItem(it).map((c) => `<span class="cxt">${esc(c)}</span>`).join('')}${it.outcome ? `<small>${esc(it.outcome)}</small>` : ''}</td><td>${esc(it.decision)}</td><td><span class="tag ${esc(it.moscow)}">${esc(it.moscow)}</span></td><td>${squares(it)}</td>`;
   return rr;
 };
 function buildOverview() {

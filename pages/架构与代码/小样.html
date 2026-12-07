@@ -54,7 +54,9 @@ svg#lines path.on{stroke:var(--accent);stroke-width:1.8;opacity:1}
 .kd{font-style:normal;font-size:11px;color:var(--ink-3);margin-right:6px}
 .kd:empty{display:none}
 .dir{color:var(--ink-2)}
-.k-事项>span,.k-流程>span,.k-聚合>span,.k-层>span,.k-模块>span{font-weight:600}
+.k-事项>span,.k-段>span,.k-聚合>span,.k-层>span,.k-模块>span{font-weight:600}
+/* 段没有名字，显示它那一整句，不截断：架构对着整句起文件夹名 */
+.row.k-段{white-space:normal;overflow:visible}
 .k-层{margin-top:4px}
 .k-约束 .kd{color:var(--warn)}
 .k-错误 .kd{color:var(--bad)}

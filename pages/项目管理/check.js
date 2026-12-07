@@ -117,7 +117,39 @@ const cases = [
   ['从总览点回全项目', () => { click('');
     return els['pm-view'].hidden === false && els['ov-view'].hidden === true && els.nav.innerHTML.includes('class="cx proj on" href="#" data-act="all"') && els.nav.innerHTML.includes('class="cx proj" href="#总览" data-act="overview"')
       && els.gantt.children.some((r) => r.className.includes('ms')) && reqRows().length === 7 && els.cxh.textContent.includes('全项目') }],
+
+  // 下面换成工作台注入的数据重跑页面（放最后，跑过就不回写死的样例了）
+  // 拆了功能的需求自己没有 context：总览照它的功能落在哪几个上下文归，跨几个上下文的在每个小节各列一次，进度只算落在这个小节的功能
+  ['工作台：拆了功能的需求照功能的上下文归，不落进 null 小节', () => { runWith(require('../../lib/project.js').pageData(`${__dirname}/../../sample`, '项目管理', { now: '2026-11-09 10:00' })); clickTop('overview');
+    const names = cxSecs(0).map((s) => s.dataset.cx), ids = (cx) => cxSec('sample', cx).children.find((c) => c.tag === 'table')?.children[0].children.map((r) => r.dataset.mid).filter(Boolean) ?? [];
+    for (const k of ['sample/样例系统/M1', 'sample/样例系统/M2', 'sample/样例系统/M3', 'sample/聊天 app/M2', 'sample/排版系统/M3']) if (msRow(...k.split('/'))) msRow(...k.split('/')).onclick();
+    const reqIn = (cx) => ovReq('sample', cx).map((r) => r.dataset.id).join('|');
+    return names.join('|') === '聊天 app|样例系统|排版系统' && !names.some((n) => n == null || n === 'null' || n === 'undefined') && ids('样例系统').join('|') === 'M1|M2|M3'
+      && reqIn('样例系统') === 'N-01|N-02|N-03|N-04|N-07|N-05' && reqIn('聊天 app') === 'N-07' && reqIn('排版系统') === 'N-05'
+      && ovReq('sample', '聊天 app')[0].innerHTML.includes('<span class="cxt">样例系统</span><span class="cxt">聊天 app</span>') }],
+  // 同一期记了几条拖期：截止日加起来算，空心菱形画在加起来的那一天，字写加起来的天数
+  ['同一期几条拖期：空心菱形画在加起来的那天', () => { runWith(liveData({ milestones: [
+      { id: 'M1', phase: 1, title: '第一期：一', date: '2026-11-21', items: [{ id: 'N-01', start: '2026-11-02', end: '2026-11-20', stages: { 业务: null, 架构: null, 编码: null } }] },
+      { id: 'M2', phase: 2, title: '第二期：二', date: '2026-11-26', items: [{ id: 'N-02', start: '2026-11-22', end: '2026-11-26', stages: { 业务: null, 架构: null, 编码: null } }] }],
+    drift: [{ milestone: 'M1', days: 2, why: '甲' }, { milestone: 'M1', days: 3, why: '乙' }] }));
+    const ms = els.gantt.children.filter((r) => r.className.includes('ms')), left = (h, cls) => (h.match(new RegExp(`class="${cls}" style="left:([^"]+)"`)) || [])[1];
+    return ms.length === 2 && left(ms[0].innerHTML, 'diamond late') === left(ms[1].innerHTML, 'diamond') && ms[0].innerHTML.includes('拖 5 天') && (ms[0].innerHTML.match(/diamond late/g) || []).length === 1
+      && els.drifts.children.length === 2 }],
+  // 一期里一条需求都没排：照样画出这一期的菱形，不报错
+  ['一期一条需求都没排：照样画出这一期', () => { runWith(liveData({ milestones: [
+      { id: 'M1', phase: 1, title: '第一期：一', date: '2026-11-21', items: [{ id: 'N-01', start: '2026-11-02', end: '2026-11-20', stages: { 业务: null, 架构: null, 编码: null } }] },
+      { id: 'M2', phase: 2, title: '第二期：空的', date: '2026-12-05', items: [] }], drift: [] }));
+    const ms = els.gantt.children.filter((r) => r.className.includes('ms'));
+    return ms.length === 2 && ms[1].innerHTML.includes('第二期：空的') && ms[1].innerHTML.includes('class="diamond"') && !ms[1].innerHTML.includes('NaN') && !ms[1].innerHTML.includes('undefined') }],
 ];
+// 换成工作台注入的数据重跑页面：地址清空，回甘特图
+function runWith(data) { win.DATA = data; location.hash = ''; eval(script) }
+// 一份最小的工作台数据：两条需求、给的日程
+function liveData(日程) {
+  return { CONTEXTS: ['后台'], TODAY: '2026-11-09', PROJECTS: [], PROG: {}, 日程: { updatedAt: '2026-11-09', ...日程 },
+    需求: { items: [{ id: 'N-01', context: '后台', title: '一', scenario: '', value: 1, cost: 1, roi: 1, phase: 1, decision: '做', moscow: 'Must', dependsOn: [] },
+      { id: 'N-02', context: '后台', title: '二', scenario: '', value: 1, cost: 1, roi: 1, phase: 2, decision: '做', moscow: 'Must', dependsOn: [] }] } };
+}
 let bad = 0;
 for (const [name, ok] of cases) {
   let pass = false;

@@ -26,7 +26,7 @@ description: 轻量的、模型驱动的开发团队：六个角色（业务建�
 你每派一步，照这个顺序做，中间不插别的事：
 
 1. 写一份派工书（形状在 `roles/写的样子/指挥.md`），存成一个临时文件。
-2. `node <队>/tools/scene.js <工作区> dispatch <派工书文件>`。它把派工书存进 `<工作区>/派工/`，印出存好的路径；印出「提醒」的，你先看要不要补派工书。
+2. `node <队>/tools/scene.js <工作区> dispatch <派工书文件>`。它把派工书存进 `<工作区>/派工/`，印出存好的路径。
 3. 同一步起一个后台的子智能体，提示词照下面写，方括号里的有才写：
 
 ```
@@ -47,4 +47,4 @@ description: 轻量的、模型驱动的开发团队：六个角色（业务建�
 - 人问进度，你先 `show` 一遍，拿现场上在干的和真在跑的子智能体对过，再回答。
 - 子智能体说它被拦下了一个动作、请你替它做的，你不替它做，告诉人，由人定。
 - 只有人说了提交，你才提交；只有人说了推送，你才推送。工作区和项目的代码库都是这样。
-- 你改这支队自己的文件（`roles/`、`tools/`、页面）之前，先跟人说定；改完跑一遍对应的检查：页面是它文件夹里的 `check.js`，`tools/scene.js` 是 `node tools/scene.check.js`，`lib/project.js` 写回文件的那几样是 `node tools/workbench.check.js`，`tools/check.js` 是 `node tools/check.check.js`，`tools/browser.js` 是 `node tools/browser.check.js`，导出业务页的那几样（`lib/export-page.js`、`tools/export-page.js`、业务页里只在导出的一份上才有的显示）是 `node tools/export-page.check.js`。
+- 你改这支队自己的文件（`roles/`、`tools/`、页面）之前，先跟人说定；改完跑一遍对应的检查：页面是它文件夹里的 `check.js`，`tools/scene.js` 是 `node tools/scene.check.js`，`lib/project.js` 写回文件的那几样是 `node tools/workbench.check.js`，`tools/check.js` 是 `node tools/check.check.js`，`tools/target.js`（把目标代码结构印成文字）是 `node tools/target.check.js`，`tools/browser.js` 是 `node tools/browser.check.js`，导出业务页的那几样（`lib/export-page.js`、`tools/export-page.js`、业务页里只在导出的一份上才有的显示）是 `node tools/export-page.check.js`。

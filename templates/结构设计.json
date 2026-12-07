@@ -6,9 +6,9 @@
     { "name": "领域", "holds": "聚合、领域服务、事件、错误、仓储接口" }
   ],
   "deps": [["外壳", "应用"], ["应用", "领域"], ["外壳", "领域"]],
-  "between": "一个主题一个模块，层在模块里面；模块之间不互相 import，只靠事件和端口来往",
+  "between": "一个主题一个模块，层在模块里面；模块之间不互相 import 里面的文件，只通过对外的入口、端口和事件来往",
   "outside": [
-    { "name": "外部系统", "how": "端口（接口）在领域旁的 ports/，适配器在外壳；原型先给假实现" }
+    { "name": "外部系统", "how": "端口（接口）在模块的 ports/，适配器在外壳；原型先给假实现" }
   ],
   "modules": [
     { "topic": "t1", "dir": "orders" },
@@ -17,9 +17,10 @@
   ],
   "parts": [
     { "dir": "adapters/", "layer": "外壳", "holds": "仓储实现、实现 ports/ 的适配器、入站路由；用到 infras/ 的总线和 HTTP 件的只有这里" },
-    { "dir": "application/", "layer": "应用", "holds": "命令、查询、事件处理器" },
-    { "dir": "domain/", "layer": "领域", "holds": "聚合、领域服务、事件、错误、仓储接口" },
-    { "dir": "ports/", "holds": "向别的模块、向外面要东西的口" },
+    { "dir": "application/", "layer": "应用", "holds": "一个业务事项一个文件夹，事项分了段的一段一个文件夹；里面分 commands/、queries/、handlers/、errors/；定时任务在 system-function/" },
+    { "dir": "domain/", "layer": "领域", "holds": "aggregates/ 一个聚合一个文件夹（聚合根、仓储接口，entities/、value-objects/、errors/）；events/；services/ 一项领域服务一个文件夹" },
+    { "dir": "ports/", "holds": "叫别的模块办事、向别的模块和外面查的口，一个对方一个；发事件的口也在这里" },
+    { "dir": "application.ts", "layer": "应用", "holds": "对外的入口：放给别的模块调用的命令、查询" },
     { "dir": "module.ts", "layer": "外壳", "holds": "模块组合根，只管装载：new 总线、适配器、领域服务、处理器，把它们接起来、订阅事件" }
   ],
   "top": [
@@ -32,20 +33,28 @@
   ],
   "sample": [
     { "line": "src/" },
-    { "line": "  modules/orders/", "note": "一个主题一个模块" },
+    { "line": "  modules/orders/", "note": "一个主题一个模块；文件夹名是架构在这个主题的名字文件里起的 module" },
+    { "line": "    application.ts", "layer": "应用", "note": "对外的入口：放给别的模块调用的命令、查询" },
     { "line": "    domain/", "layer": "领域" },
-    { "line": "      order/", "note": "一个聚合一个文件夹" },
+    { "line": "      aggregates/order/", "note": "一个聚合一个文件夹" },
     { "line": "        aggregate-root.OrderAggregateRoot.ts", "note": "聚合根" },
-    { "line": "        entity.OrderLineEntity.ts", "note": "实体" },
-    { "line": "        value-object.MoneyValueObject.ts", "note": "值对象" },
-    { "line": "        event.OrderCreatedEvent.ts", "note": "事件，一个一个文件" },
-    { "line": "        error.OrderClosedError.ts", "note": "错误，一个一个文件" },
+    { "line": "        aggregate-root.OrderAggregateRoot.test.ts", "note": "测试挨着被测的文件" },
     { "line": "        repository.OrderRepositoryInterface.ts", "note": "仓储接口" },
-    { "line": "      service.PricingService.ts", "note": "领域服务直接放 domain/ 下" },
+    { "line": "        entities/entity.OrderLineEntity.ts", "note": "实体" },
+    { "line": "        value-objects/value-object.MoneyValueObject.ts", "note": "值对象" },
+    { "line": "        errors/error.OrderClosedError.ts", "note": "聚合的行为发出的错误，一种一个文件" },
+    { "line": "      events/event.OrderCreatedEvent.ts", "note": "事件单独一层，一个一个文件" },
+    { "line": "      services/pricing/", "note": "一项领域服务一个文件夹" },
+    { "line": "        service.PricingService.ts", "note": "领域服务" },
+    { "line": "        errors/error.PriceNotSetError.ts", "note": "这项领域服务发出的错误" },
     { "line": "    application/", "layer": "应用" },
-    { "line": "      command-handler.CreateOrderCommandHandler.ts", "note": "命令" },
-    { "line": "      query-handler.GetOrderQueryHandler.ts", "note": "查询" },
-    { "line": "      event-handler.NotifySupplierOnOrderCreatedEventHandler.ts", "note": "事件处理器" },
+    { "line": "      ordering/", "note": "一个业务事项一个文件夹；没有分段的事项，命令、查询直接放在它下面" },
+    { "line": "        placing/", "note": "事项分了段的，一段一个文件夹" },
+    { "line": "          commands/command-handler.CreateOrderCommandHandler.ts", "note": "命令" },
+    { "line": "          queries/query-handler.GetOrderQueryHandler.ts", "note": "查询" },
+    { "line": "          handlers/event-handler.NotifySupplierOnOrderCreatedEventHandler.ts", "note": "事件处理器" },
+    { "line": "          errors/error.CustomerBlockedError.ts", "note": "命令、查询里的检查发出的错误" },
+    { "line": "      system-function/", "note": "定时任务" },
     { "line": "    ports/" },
     { "line": "      port.PaymentGatewayInterface.ts", "note": "向外面要：付款网关" },
     { "line": "      port.CustomerProfileQueryInterface.ts", "note": "向别的模块要：customers 的客户资料（查询）" },
@@ -67,7 +76,6 @@
     { "line": "    event-bus/module-event-bus.ts", "note": "模块内事件总线，每个模块 new 一条" },
     { "line": "    event-bus/cross-module-event-bus.ts", "note": "模块间事件总线，整个后端一条" },
     { "line": "    clock/system-clock.ts", "note": "取当前时间；测试里换成固定时间" },
-    { "line": "    id/uuid-generator.ts", "note": "发编号" },
-    { "line": "tests/modules/orders/", "note": "测试单独一棵，镜像 src/modules/" }
+    { "line": "    id/uuid-generator.ts", "note": "发编号" }
   ]
 }
