@@ -461,7 +461,7 @@ p.none,p.tip{margin:0 0 8px;font-size:13px}p.tip{color:var(--ink-3);font-size:12
 </head>
 <body>
 <div class="topbar" id="topbar"></div>
-<div class="oldbar"><b>旧写法，等改写</b>这一页只读，只给还没有照新结构改写的主题看：模块业务还是一个主题一个文件的那些。它不再维护，页面上不能答待定和问题；主题改写成一个文件夹七个文件以后，在业务页上看。<a id="backToNew" href="小样.html">回到业务页</a></div>
+<div class="oldbar"><b>旧写法，等改写</b>这一页只读，只给还没有照新结构改写的主题看：模块业务还是一个主题一个文件的那些。它不再维护，页面上不能答待定和问题；主题改写成一个文件夹六个文件以后，在业务页上看。<a id="backToNew" href="小样.html">回到业务页</a></div>
 <div class="wrap">
   <nav id="nav"></nav>
   <main id="main"></main>
@@ -477,7 +477,7 @@ const LIVE = Object.keys(DATA).length > 0
 const READONLY = '这一页是旧写法的只读页面，不能在上面答。流程上的问题到业务页上答；这个主题的待定，等它照新结构改写以后在业务页上答。'
 const post = () => { if (typeof alert === 'function') alert(READONLY) }
 if (typeof document !== 'undefined' && DATA.WB?.base) { const a = document.getElementById('backToNew'); if (a) a.href = DATA.WB.base + '/' + encodeURIComponent('业务') }
-// 业务这个角色的三份输出，一个上下文一套；数据写死在这里，真做时是 上下文/<名>/业务/ 下三种 JSON 文件。
+// 业务建模这个角色的三份输出，一个上下文一套；数据写死在这里，真做时是 上下文/<名>/业务/ 下三种 JSON 文件。
 // 工作台注入 DATA.BIZ = { <上下文名>: { MAP, CONCEPTS, FLOWS } }，有业务的上下文各一项；单开时用下面写死的样例系统和排版系统。三份的形状：
 // 1. 全局图.json
 //    { topics: [{ id, title, c, x, y, does: [两句], concepts: [几样数据名] }],   c 是颜色号 1–5；x、y 是格子位置，从左到右、从上到下是发生的先后
@@ -820,7 +820,7 @@ const SAMPLE_MODULES = {"g2":{"topic":"g2","title":"参与者档案与她名下�
 // 工作台给 BIZ；只给了 MAP/CONCEPTS/FLOWS 的旧数据当第一个上下文的；单开时用写死的两个上下文
 const BIZ = DATA.BIZ ?? (DATA.MAP ? { [(DATA.CONTEXTS ?? ['样例系统'])[0]]: { MAP: DATA.MAP, CONCEPTS: DATA.CONCEPTS ?? {}, FLOWS: DATA.FLOWS ?? [] } }
   : { '样例系统': { MAP: SAMPLE_MAP, CONCEPTS: SAMPLE_CONCEPTS, FLOWS: SAMPLE_FLOWS, MODULES: SAMPLE_MODULES }, '排版系统': SAMPLE_LAYOUT })
-// 新写法的主题（工作台给的带 folder: true，一个文件夹七个文件）这一页不认，不列出来：它们在业务页上看
+// 新写法的主题（工作台给的带 folder: true，一个文件夹六个文件）这一页不认，不列出来：它们在业务页上看
 for (const b of Object.values(BIZ)) for (const k of Object.keys(b?.MODULES ?? {})) if (b.MODULES[k]?.folder) delete b.MODULES[k]
 // 界面页的屏名，键「<需求编号>/<屏 id>」：流程里别的角色在界面上问的问题（asks 带 screen）标屏名、链过去用；工作台从 上下文/<名>/界面/ 读
 const SCREENS = DATA.SCREENS ?? { 'N-01/new': { title: '建档', context: '样例系统' } }
@@ -844,7 +844,7 @@ function useCx(cx) {
   grpOf = Object.fromEntries(MAP.topics.map((t) => [t.id, t]))
 }
 
-// 上下文地图：项目级，业务画。两份文件：
+// 上下文地图：项目级，业务建模画。两份文件：
 // 项目.json：{ name, contexts: [{ id, name, role, c }], kernel: { concepts: [概念名] } }   role 一句话说它管什么；c 是颜色号；kernel 是共享内核里的概念
 // 上下文图.json：{ edges: [{ from, to, kind, name, note? }] }   kind 是「事件」「查询」：事件 from 发、to 听；查询 from 问、to 答（箭头都从 from 指向 to）
 // 哪个上下文用了共享内核的哪些概念、各上下文到哪一步，都是从文件夹里数出来的，这里写死

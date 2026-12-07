@@ -2,7 +2,7 @@
 //   node tools/scene.js <项目> dispatch <派工书.json>        现场.now 加一项（几个角色可以同时在干）；派工/<日期>-<序号>.json 存一份；日志记「派出」
 //   node tools/scene.js <项目> back "<一句话>" [--role <角色>] [--files a,b] [--asks <问题.json>] [--answers q-5,q-6]
 //                                                           那个角色从 现场.now 里去掉（几个人在干时要 --role，同一角色在几个上下文时再要 --context）；asks 并进 waiting；日志记「交回」和每个「问」
-//                                                           问题带 to（业务、架构这些角色的名字）的是问上游角色，不进 waiting，只记日志，等指挥派；没写 to 或 to 是「你」才挂给他
+//                                                           问题带 to（业务建模、架构这些角色的名字）的是问上游角色，不进 waiting，只记日志，等指挥派；没写 to 或 to 是「你」才挂给他
 //                                                           answers 是这一趟答了的问上游的问题：日志每条记「答」，答的是交回的这个角色；编号不在还开着的里就报错
 //                                                           挂给他的问题 q、why 里带内部字眼（in/out、小样、伪代码、问题号、文件名、英文代号）就印一行提醒，不拦
 //   node tools/scene.js <项目> ask <问题.json> --role <角色> [--context <上下文>]
@@ -15,7 +15,7 @@
 //   node tools/scene.js <项目> upstream                      打印还开着的问上游的问题，按问谁分组：问了什么、谁问的、哪天问的（派那个角色之前看一眼，顺路带上）
 //   node tools/scene.js <项目> show                          打印现场；先一行一个在干的角色、派出去多久，超过 30 分钟没交回的标出来（起了吗）
 //   node tools/scene.js <项目> pending                       打印等你定的：界面的小样里还没按定下的屏，一条需求一行（和首页「等你定」同一份）；末尾带一行待处理留言几条
-//   node tools/scene.js <项目> notes                         打印他在业务页上指着一处留的、还没处理的话：一个主题一组，指着哪一处、原话；他说派再派给业务
+//   node tools/scene.js <项目> notes                         打印他在业务页上指着一处留的、还没处理的话：一个主题一组，指着哪一处、原话；他说派再派给业务建模
 const fs = require('node:fs')
 const path = require('node:path')
 const [dir, cmd, ...rest] = process.argv.slice(2)
@@ -51,13 +51,15 @@ function addAsks(asks, n) {
   for (const [to, k] of Object.entries(up)) console.log(`${k} 条转给 ${to}，等指挥派`)
 }
 // 问上游的问题不进 waiting，开着的从日志算：「问」带 to 的打开，同一编号的「答」「撤问」关上
+// 业务建模这个角色以前叫「业务」：老日志里问它的问题 to 还是旧名字，读的时候照新名字算，和新问的列在同一组
+const ROLE_NOW = { '业务': '业务建模' }
 function upstreamOpen() {
   const dir = path.join(P, '日志'), open = new Map()
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith('.jsonl')).sort() : []) {
     for (const line of fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/)) {
       if (!line.trim()) continue
       const e = JSON.parse(line)
-      if (e.kind === '问' && e.to && e.to !== '你') open.set(e.q, { ...e, date: f.slice(0, -6) })
+      if (e.kind === '问' && e.to && e.to !== '你') open.set(e.q, { ...e, to: ROLE_NOW[e.to] ?? e.to, date: f.slice(0, -6) })
       else if ((e.kind === '答' || e.kind === '撤问') && e.q) open.delete(e.q)
     }
   }
@@ -133,7 +135,7 @@ if (cmd === 'dispatch') {
 } else if (cmd === 'notes') {
   const cms = require('../lib/project.js').pendingComments(P)
   if (!cms.length) console.log('没有待处理的留言')
-  // 业务页上指着一处留的话：一个主题一组，有就派业务
+  // 业务页上指着一处留的话：一个主题一组，有就派业务建模
   for (const key of [...new Set(cms.map((x) => x.context + '/' + x.topic))]) {
     const list = cms.filter((y) => y.context + '/' + y.topic === key)
     console.log(`「${list[0].context}」业务 · ${list[0].title}（模块业务/${list[0].topic}/留言.json）`)

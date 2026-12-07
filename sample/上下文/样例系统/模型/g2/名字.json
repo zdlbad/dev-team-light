@@ -63,7 +63,8 @@
     "g-3": "agreement-signing"
   },
   "flows": {
-    "fl-1": "from-registration-to-allocation"
+    "g-1": "from-registration-to-allocation",
+    "g-3": "from-reading-to-signing"
   },
   "ports": {
     "服务方与协议": {

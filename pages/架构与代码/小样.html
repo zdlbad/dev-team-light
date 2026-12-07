@@ -177,7 +177,7 @@ details.mv td code{font:11.5px ui-monospace,Menlo,Consolas,monospace}
 
 <script>
 // 「架构与代码」：一个主题三栏并排。左是业务模型（目的的树，一路到成员的行为、属性），中是目标代码结构，右是现有的代码。
-// 左边和中间由工作台照七个文件算好（lib/target.js），右边是架构角色读代码以后写的对照（代码/对照.json）里列着的文件，照对照连到中间。
+// 左边和中间由工作台照六个文件算好（lib/target.js），右边是架构角色读代码以后写的对照（代码/对照.json）里列着的文件，照对照连到中间。
 // 点任何一行：它自己、它下面的各行，顺着线往左往右连出去的都亮起来；点空白处取消。三栏在一个区里，一起滚。点右边的一个文件，下面看它的全文。
 // 左边栏另有「规范」一组：软件工程师定的全局结构（整个项目一份）、每个上下文的结构设计、文件命名、技术选型；还没定的画模板，标出来。
 // 地址：#<上下文>/<主题号>、#<上下文>/规范/<结构设计 | 文件命名 | 技术选型>、#全局结构。单开这份小样时没有数据，只说一句去工作台里看。
@@ -864,7 +864,7 @@ function render() {
   const s = t.sum, kinds = Object.entries(s.byKind).map(([k, v]) => `${k} ${v}`).join('、')
   main.innerHTML = `<div class="hd"><h1>${esc(t.title)} <code>${esc(t.id)}</code></h1>
 <p>左边是这个主题的业务模型，中间是照它排出来的目标代码结构，右边是这个上下文现有的代码。点任何一行，和它连着的从左到右都亮起来；连不过去的地方就是断的。点空白处取消。</p>
-<p class="sm">中间不另写文件，是照七个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。蓝色的是架构角色起的英文名，鼠标停在上面看它放在哪个文件夹（从这个主题的文件夹算起；文件叫什么照这个项目定下的文件命名规范）。右边是架构角色读代码以后写的对照里列着的文件，照对照连到中间；点一个文件，下面看它的全文。</p>
+<p class="sm">中间不另写文件，是照六个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。蓝色的是架构角色起的英文名，鼠标停在上面看它放在哪个文件夹（从这个主题的文件夹算起；文件叫什么照这个项目定下的文件命名规范）。右边是架构角色读代码以后写的对照里列着的文件，照对照连到中间；点一个文件，下面看它的全文。</p>
 <div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">左边最下面没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">中间左边没连着的 <b>${s.unasked}</b> 样</span>` : ''}${s.named ? (s.unnamed ? `<span style="color:var(--warn)">还没起英文名的 <b>${s.unnamed}</b> 样</span>` : '<span>英文名都起了</span>') : '<span style="color:var(--warn)">这个主题还没有起英文名</span>'}${codeSum(t.csum)}</div>${movesView(t.moves)}</div>
 <div id="wrap"><svg id="lines"></svg>${column('left', '业务模型', '事项、目的、约束，最下面落到行为和属性', t.left)}${column('mid', '目标代码结构', '应用层、领域层，加端口', t.mid)}${column('right', '现有的代码', '架构角色认过的文件', t.code)}</div><div id="codebox"></div>`
   draw()

@@ -68,7 +68,13 @@ nav .tn .bar i { display: block; height: 100%; background: var(--data-line); }
 .topbar .acts { margin-left: auto; }
 .topbar .acts + .theme { margin-left: 8px; }
 .topbar details.acts { position: relative; }
-.topbar details.acts summary { cursor: pointer; list-style: none; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid #57606a; color: #d0d7de; }
+.topbar details.acts summary { cursor: pointer; list-style: none; font-size: 12px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--top-line); color: var(--top-ink-2); }
+.topbar details.acts summary:hover { background: var(--top-hover); color: var(--top-ink); }
+/* 页面放在右上角的几样排成一排：按钮（class="tact"）和「导出」那样的小单子，样子和明暗的开关一样 */
+.topbar span.acts { display: flex; align-items: center; gap: 8px; }
+.topbar .acts .tact { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--top-line); background: transparent; color: var(--top-ink-2); cursor: pointer; }
+.topbar .acts .tact:hover { background: var(--top-hover); color: var(--top-ink); }
+.topbar .acts .tact:disabled { opacity: .45; cursor: default; background: transparent; color: var(--top-ink-2); }
 .topbar details.acts summary::-webkit-details-marker { display: none; }
 .topbar details.acts > div { position: absolute; top: 34px; right: 0; z-index: 50; min-width: 220px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .topbar details.acts > div a, .topbar details.acts > div span { display: block; white-space: nowrap; color: var(--ink-2); }

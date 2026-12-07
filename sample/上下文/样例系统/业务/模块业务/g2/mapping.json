@@ -2,10 +2,6 @@
   "mapping": {
     "goals": [
       {
-        "goal": "g-1",
-        "flow": "fl-1"
-      },
-      {
         "goal": "g-1.1",
         "feature": "c-1"
       },

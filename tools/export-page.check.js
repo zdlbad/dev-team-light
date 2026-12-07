@@ -34,7 +34,7 @@ write(A + '流程/01-旧流程.json', { file: '01-旧流程', title: '旧流程�
 write(B + '全局图.json', { background: '前台的背景', topics: [{ id: 'f1', title: '接待', c: 1, x: 0, y: 0, does: [], concepts: [] }], edges: [] })
 write(B + '模块业务/f1/主题.json', { title: '接待', summary: '前台独有的词', intro: { context: '', duty: [] } })
 // 角色正在改 g1：工作台上会带 locked，导出的一份不带
-write('现场.json', { now: [{ role: '业务', context: '后台', step: '补约束', since: '2026-01-01 09:00', writes: [A + '模块业务/g1'] }], waiting: [] })
+write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '补约束', since: '2026-01-01 09:00', writes: [A + '模块业务/g1'] }], waiting: [] })
 
 const NOW = '2026-12-01 09:30'
 const whole = exportBusiness(P, { context: '后台', now: NOW }), one = exportBusiness(P, { context: '后台', topic: 'g1', now: NOW })
@@ -43,7 +43,7 @@ const scriptsOf = (html) => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].
 // ---- 一个文件，不引用外面的 ----
 for (const [what, x] of [['整个业务', whole], ['一个主题', one]]) {
   const h = x.html
-  check(`${what}：没有引外面的样式、脚本、图片、字体`, !/<link\b/i.test(h) && !/<script[^>]+src=/i.test(h) && !/<(img|iframe|video|audio|source|object|embed)\b/i.test(h) && !/@import/.test(h) && !/url\(\s*['"]?(https?:|\/\/|\.\.?\/|data:)/.test(h) && !h.includes('../../lib/'))
+  check(`${what}：没有引外面的样式、脚本、图片、字体`, !/<link\b/i.test(h) && !/<script[^>]+src=/i.test(h) && !/<(img|video|audio|source|object|embed)\b/i.test(h) && !/<iframe\b/i.test(h) && !/@import/.test(h) && !/url\(\s*['"]?(https?:|\/\/|\.\.?\/|data:)/.test(h) && !h.includes('../../lib/'))
   check(`${what}：没有网上的地址`, !/https?:\/\/(?!www\.w3\.org\/)/.test(h), (h.match(/https?:\/\/[^\s"'<)]{0,60}/g) ?? []).slice(0, 3))
   check(`${what}：lib/shell.css、lib/shell.js 写在文件里`, h.includes('.topbar {') && h.includes('root.Shell = Shell'))
   check(`${what}：正好三段脚本（数据、框架、页面），主题里那段会断开脚本的字转掉了`, scriptsOf(h).length === 3 && h.split('</script>').length - 1 === 3 && h.includes('开户独有的词 \\u003c/script>\\u003c!-- \\u003cb>'))
@@ -85,30 +85,30 @@ function runFile(html, { hash = '', search = '' } = {}) {
     ;(0, eval)(data); (0, eval)(shell); global.Shell = global.window.Shell
     const tail = "\n;try { answerModule({ module: Object.keys(MODULES)[0], ask: 'ask-1', opt: '八位' }) } catch (e) { document.getElementById('main').innerHTML += '<!--答的时候抛了错-->' }"
     new Function(page + tail)()
-    return { main: els.main?.innerHTML ?? '', nav: els.nav?.innerHTML ?? '', top: els.topbar?.innerHTML ?? '', bar: els.expbar?.innerHTML ?? '', barHidden: els.expbar?.hidden, pop: els.pop && !els.pop.hidden ? els.pop.innerHTML : '', asked, hash: global.location.hash }
+    return { main: els.main?.innerHTML ?? '', biz: els['col-biz']?.innerHTML ?? '', top: els.topbar?.innerHTML ?? '', bar: els.expbar?.innerHTML ?? '', barHidden: els.expbar?.hidden, pop: els.pop && !els.pop.hidden ? els.pop.innerHTML : '', canvas: els.canvas?.innerHTML ?? '', asked, hash: global.location.hash }
   } finally { for (const [k, d] of keep) { if (d) Object.defineProperty(global, k, d); else delete global[k] } }
 }
 let r = runFile(one.html, { search: '?open=all' })
-check('一个主题的那一份：一打开就是这个主题的页', r.main.includes('开户 <span class="kind">· 业务</span>') && r.main.includes('开户独有的词 &lt;/script&gt;&lt;!-- &lt;b&gt;'), r.main.slice(0, 200))
+check('一个主题的那一份：一打开选中的就是这个主题，画布画着它', r.main.includes('<div class="ml" id="ml">') && r.canvas.includes('<h2 class="ttl">开户在做什么</h2>') && r.biz.includes('<div class="tr on" style="--d:1"><span class="tri" data-tg="theme:后台/g1"') && r.canvas.includes('开户独有的词 &lt;/script&gt;&lt;!-- &lt;b&gt;'), r.canvas.slice(0, 300))
 check('顶上一条写明什么时候导出的、导的是哪一块', r.barHidden === false && r.bar.includes('<b>导出的一份快照</b>2026-12-01 09:30 导出') && r.bar.includes('项目「检查用的项目」上下文「后台」的主题「开户」') && r.bar.includes('只能看，不能答'), r.bar)
-check('顶栏只留业务，没有别的页的链接，没有「导出」', r.top.includes('<span class="on">业务</span>') && !r.top.includes('<a ') && !r.top.includes('总览') && !r.top.includes('class="acts"'), r.top)
-check('待定看得到、不能答：没有答的按钮，写着在这里答了不会存下来', r.main.includes('data-ask-row="ask-1"') && r.main.includes('户号几位？') && r.main.includes('<i>答了</i><span><b>好</b>') && !r.main.includes('class="mbtn') && r.main.includes('这是导出的一份，只能看，不能在这里答：在这里答了不会存下来。'))
+check('顶栏只留业务，没有别的页的链接；右上角有「后退」「回到最上面一级」，没有「导出」', r.top.includes('<span class="on">业务</span>') && !r.top.includes('<a ') && !r.top.includes('总览') && r.top.includes('data-act="back"') && r.top.includes('data-act="home"') && !r.top.includes('<details class="acts"') && !r.top.includes('导出 ▾'), r.top)
+check('待定看得到、不能答：没有答的按钮，写着在这里答了不会存下来', r.canvas.includes('data-ask-row="ask-1"') && r.canvas.includes('户号几位？') && r.canvas.includes('<i>答了</i><span><b>好</b>') && !r.canvas.includes('class="mbtn') && r.canvas.includes('这是导出的一份，只能看，不能在这里答：在这里答了不会存下来。'))
 check('硬调答的函数：不发给后端，不抛错', r.asked === 0 && !r.main.includes('答的时候抛了错'))
-check('左边栏只有这一个上下文、这一个主题，没有上下文地图', r.nav.includes('data-cx="后台"') && !r.nav.includes('上下文地图') && !r.nav.includes('记账') && !r.nav.includes('共享内核'), r.nav)
+check('「业务」一栏只有这一个系统、这一个主题，没有共享内核、没有「旧写法」那一组', r.biz.split('data-go="sys:').length === 2 && r.biz.includes('data-go="sys:后台"') && r.biz.split('data-go="theme:').length === 2 && !r.biz.includes('记账') && !r.biz.includes('共享内核') && !r.biz.includes('旧写法'), r.biz)
 r = runFile(whole.html, { hash: '#' + encodeURIComponent('后台/map') })
-check('整个业务的那一份：一打开是全局图，图画出来了，三个主题都在', r.main.includes('全局图 <span class="kind">· 后台</span>') && r.main.includes('<svg') && ['g1', 'g2', 'g8'].every((g) => r.main.includes(`data-g="${g}"`)) && r.bar.includes('上下文「后台」的整个业务'))
-check('整个业务的那一份：旧写法的主题左边栏列一句，没有指到旧写法页面的链接', r.nav.includes('旧的对账<i class="oldtag">旧写法，没有导出</i>') && !r.nav.includes('旧写法.html') && !r.nav.includes('流程文件'), r.nav)
+check('整个业务的那一份：系统那一级有背景、主题的卡片和全局图，图画出来了，三个主题都在', r.canvas.includes('<h2 class="ttl">后台</h2>') && r.canvas.includes('后台的背景') && r.canvas.includes('<h3 class="msh">全局图') && r.canvas.includes('<svg') && ['g1', 'g2', 'g8'].every((g) => r.canvas.includes(`data-g="${g}"`)) && r.bar.includes('上下文「后台」的整个业务'))
+check('整个业务的那一份：旧写法的主题在「业务」一栏灰着列一句，点不了，没有「旧写法」那一组', r.biz.includes('<span class="nm">旧的对账</span><small>旧写法，没有导出</small>') && !r.biz.includes('x:old') && !r.biz.includes('旧写法.html') && !r.biz.includes('流程文件'), r.biz)
 r = runFile(whole.html, { hash: '#' + encodeURIComponent('后台/module/g8') })
-check('整个业务的那一份：点到旧写法的主题只说一句', r.main.includes('这个主题还是旧写法，没有导出。') && !r.main.includes('旧写法.html'))
+check('整个业务的那一份：点到旧写法的主题只说一句', r.canvas.includes('这个主题还是旧写法，没有导出。') && !r.canvas.includes('旧写法.html') && !r.canvas.includes('<iframe'))
 r = runFile(whole.html, { hash: '#cxmap' })
-check('整个业务的那一份：地址写上下文地图的落到全局图', r.main.includes('全局图 <span class="kind">· 后台</span>') && !r.main.includes('上下文地图'))
+check('整个业务的那一份：地址写上下文地图的落到系统那一级（导出的一份里没有上下文地图）', r.canvas.includes('<h2 class="ttl">后台</h2>') && !r.canvas.includes('上下文地图'))
 r = runFile(one.html, { search: '?pop=mem:0' })
 check('成员的窗口点得开', r.pop.includes('data-win="mem:0"') && r.pop.includes('户号'), r.pop.slice(0, 200))
-// 样板也导一遍：主题页的图（流程、看板）画得出来
+// 样板也导一遍：主题那一级的画布、后面接着的三块、窗口里的看板都画得出来
 {
   const s = exportBusiness(path.join(ROOT, 'sample'), { context: '样例系统', topic: 'g2', now: NOW })
   const a = runFile(s.html, { search: '?open=all&pop=mem:0' })
-  check('样板的一个主题：五块都展开，图画出来了，窗口里的看板也画出来了', ['intro', 'tours', 'model', 'plan', 'asks'].every((k) => a.main.includes(`data-sec="${k}"`)) && a.main.includes('<svg') && a.pop.includes('<svg') && !a.main.includes('class="mbtn'))
+  check('样板的一个主题：主题那一级的画布后面三块都展开，窗口里的看板也画出来了', ['model', 'asks', 'cms'].every((k) => a.canvas.includes(`<div class="sec open${k === 'asks' ? ' red' : ''}" data-sec="${k}">`)) && a.main.includes('<div class="ml" id="ml">') && a.canvas.includes('参与者档案与她名下的钱在做什么') && a.canvas.includes('data-goal-node=') && a.pop.includes('核心数据的看板') && !a.canvas.includes('class="mbtn') && !a.canvas.includes('class="cma"'))
   const b = exportBusiness(path.join(ROOT, 'sample'), { context: '样例系统', now: NOW })
   check('样板的整个业务：两个主题都在，比只导一个主题的大', Object.keys(b.data.BIZ.样例系统.MODULES).join() === 'g2,g5' && b.html.length > s.html.length)
 }

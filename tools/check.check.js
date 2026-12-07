@@ -12,15 +12,21 @@ const edit = (rel, fn) => { const d = read(rel); fn(d); write(rel, d) }
 const run = (...args) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'check.js'), P, ...args], { encoding: 'utf8' }); return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') } }
 
 const A = '上下文/后台/', B = '上下文/手机/'
-// 新写法的主题：一个文件夹七个文件。干净的小项目里放在后台的 g1 下面，内容抄 sample 里的样板主题；手机那个上下文的 m1 也抄一份，给界面指到别的主题、别的上下文时用
-const T1 = A + '业务/模块业务/g1/', T2 = B + '业务/模块业务/m1/', THEME_SRC = path.join(__dirname, '..', 'sample', '上下文', '样例系统', '业务', '模块业务', 'g2')
+// 新写法的主题：一个文件夹六个文件。干净的小项目里放在后台的 g1 下面，内容抄 sample 里的样板主题 g2；手机那个上下文的 m1 也抄一份，给界面指到别的主题、别的上下文时用
+const T1 = A + '业务/模块业务/g1/', T2 = B + '业务/模块业务/m1/'
 const NAMES_SRC = path.join(__dirname, '..', 'sample', '上下文', '样例系统', '模型', 'g2', '名字.json')
-const THEME_FILES = ['主题.json', '目的.json', '流程.json', '应用层.json', '成员.json', 'mapping.json', '待定.json']
+const THEME_FILES = ['主题.json', '问题空间解构.json', '应用层.json', '成员.json', 'mapping.json', '待定.json']
+const SAMPLE_THEME = (t) => path.join(__dirname, '..', 'sample', '上下文', '样例系统', '业务', '模块业务', t)
+// 样板主题的六个文件，读成 { 文件名: 内容 }
+function sampleTheme(t) {
+  const rd = (x) => JSON.parse(fs.readFileSync(path.join(SAMPLE_THEME(t), x), 'utf8'))
+  return Object.fromEntries(THEME_FILES.map((x) => [x, rd(x)]))
+}
 function clean() {
   fs.rmSync(P, { recursive: true, force: true })
   write('项目.json', { name: '检查用', contexts: [{ id: 'c1', name: '后台' }, { id: 'c2', name: '手机' }], kernel: { concepts: [] } })
   write('现场.json', { now: [], waiting: [] })
-  // 界面：N-1 对着后台的主题 g1，一屏对着主题流程里的一步（写目的号），一屏对着不在流程里的一条命令；N-2 的 topic 写成数组，step 带主题号
+  // 界面：N-1 对着后台的主题 g1，一屏对着树上写了谁来办的一步（写目的号），一屏对着一条命令；N-2 的 topic 写成数组，step 带主题号
   write(A + '界面/N-1.json', { req: 'N-1', title: '开账户', topic: 'g1', views: [{ who: '管理员', screens: [
     { id: 'a', title: '填表', file: 'a.html', step: 'g-1.1', shows: [], does: [{ act: '保存', to: 'b' }], asks: [{ id: 'a-1', q: '放几栏？' }] },
     { id: 'b', title: '存好了', step: 'c-2', shows: [], does: [{ act: '完', to: '完' }] }] }] })
@@ -29,15 +35,16 @@ function clean() {
   write(B + '界面/N-2.json', { req: 'N-2', title: '登录', topic: ['m1'], views: [{ who: '老人', screens: [{ id: 'x', title: '填号', step: 'm1/q-2', shows: [], does: [] }] }] })
   write(B + '界面/N-2/x.html', '<p>填号</p>')
   // 架构：g1 抄了样板主题，英文名也抄样板的那一份；对照里一个文件认成了 g1 的基金账户，一个是不看的
-  write(A + '模型/g1/名字.json', fs.readFileSync(path.join(NAMES_SRC), 'utf8'))
+  write(A + '模型/g1/名字.json', JSON.parse(fs.readFileSync(NAMES_SRC, 'utf8')))
   write(A + '代码/对照.json', { base: '../packages', files: [{ path: 'backend/src/fund-account.ts', is: [{ topic: 'g1', name: 'FundAccount' }] }, { path: 'backend/src/app.ts', infra: true }] })
   // 业务：两个主题，g2 分了两个子主题
   write(A + '业务/全局图.json', { background: '银行替人存钱，存了多少、取了多少都要记得清', topics: [{ id: 'g1', title: '开户', x: 0, y: 0, does: [], concepts: [] }, { id: 'g2', title: '记账', x: 1, y: 0, does: [], concepts: [] }], edges: [] })
   write(A + '业务/概念/g2.json', { topic: 'g2', title: '记账', subs: [{ id: 'g2-1', title: '入账', x: 0, y: 0 }, { id: 'g2-2', title: '对账', x: 1, y: 0 }], edges: [{ from: 'g2-1', to: 'g2-2', label: 'x' }] })
   write(A + '业务/概念/g2/g2-1.json', { topic: 'g2', sub: 'g2-1', title: '入账', concepts: [], external: [], edges: [] })
   write(A + '业务/概念/g2/g2-2.json', { topic: 'g2', sub: 'g2-2', title: '对账', concepts: [], external: [], edges: [] })
-  // 模块业务：后台的 g1、手机的 m1 都是新写法的主题，一个文件夹七个文件，抄 sample 里样板主题的那七个
-  for (const x of THEME_FILES) for (const t of [T1, T2]) write(t + x, fs.readFileSync(path.join(THEME_SRC, x), 'utf8'))
+  // 模块业务：后台的 g1、手机的 m1 都是新写法的主题，一个文件夹六个文件，抄 sample 里样板主题 g2 的那六个
+  const g2 = sampleTheme('g2')
+  for (const x of THEME_FILES) for (const t of [T1, T2]) write(t + x, g2[x])
   write(B + '业务/全局图.json', { background: '用的人要先登录才能聊天', topics: [{ id: 'm1', title: '登录' }], edges: [] })
   write('原料/坏的.json', '{ 这不是 JSON')   // 原料不看
 }
@@ -64,7 +71,8 @@ broken('JSON 读不出', () => write(A + '界面/N-1.json', '{ "req": '), 'JSON 
 broken('屏的小样文件不在', () => fs.rmSync(path.join(P, A, '界面/N-1/b.html')), '屏 b 的小样文件不在')
 broken('does 的 to 指不到屏', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].does[0].to = 'zz'), '指到的屏 zz')
 broken('topic 写的主题没有照新结构写的文件夹', () => edit(A + '界面/N-1.json', (d) => d.topic = 'g9'), 'topic 写的主题「g9」在 业务/模块业务/ 下没有照新结构写的文件夹')
-broken('step 写的目的不是主题流程里的一步', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].step = 'g-3.2'), '屏 a 对着的 g-3.2：主题 g1 的流程里没有对着这一句目的的一步')
+broken('step 写的目的不是树上有人办的一步', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].step = 'g-1.1.1'), '屏 a 对着的 g-1.1.1：主题 g1 的树上这一句没有写谁来办（who）')
+broken('step 写的目的树上没有', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].step = 'g-9.1'), '屏 a 对着的 g-9.1：主题 g1 的树上没有这一句目的')
 broken('step 写的命令这个主题里没有', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[1].step = 'c-99'), '屏 b 对着的「c-99」：主题 g1 里没有这个号的命令或者查询')
 broken('一个主题时 step 带了主题号', () => edit(A + '界面/N-1.json', (d) => d.views[0].screens[0].step = 'g1/g-1.1'), '只写号，不带主题号')
 broken('几个主题时 step 没带主题号', () => edit(B + '界面/N-2.json', (d) => d.views[0].screens[0].step = 'q-2'), '要写成「主题号/号」')
@@ -94,18 +102,18 @@ check('全局图没写背景：只提醒', r.code === 0 && r.out.includes('全�
 // 业务/流程/ 下还留着旧写法的流程文件：里面写得再乱也不查，只提醒一句
 clean(); write(A + '业务/流程/01-开户.json', { file: '01-开户', title: '开户', topic: 'g9', steps: [{ id: 1, title: '填表', rules: [{ id: 'r-1' }, { id: 'r-1' }] }, { id: 1, title: '存', alt: '存得进吗' }], exits: [{ text: '去存钱', step: 7, flow: '00-没有' }] })
 r = run()
-check('旧写法的流程文件：只提醒一句并进主题的七个文件，里面的毛病不再查', r.code === 0 && r.out.includes('旧写法的流程文件，主题改写时把内容并进主题的七个文件') && r.out.includes('业务/流程/01-开户.json') && r.out.includes('0 处错，1 处提醒'), r.out)
+check('旧写法的流程文件：只提醒一句并进主题的六个文件，里面的毛病不再查', r.code === 0 && r.out.includes('旧写法的流程文件，主题改写时把内容并进主题的六个文件') && r.out.includes('业务/流程/01-开户.json') && r.out.includes('0 处错，1 处提醒'), r.out)
 // 界面上还写着指旧流程文件的栏：只提醒改接，不算错
 clean(); edit(A + '界面/N-1.json', (d) => { delete d.topic; d.flow = '01-开户'; d.views[0].screens[0].step = 1; d.views[0].screens[1].step = 2 })
 r = run()
 check('界面还写着 flow：只提醒改成 topic，它的 step 不查', r.code === 0 && r.out.includes('flow 是旧写法') && r.out.includes('界面/N-1.json') && r.out.includes('0 处错，1 处提醒'), r.out)
 
-// —— 模块业务：新写法一个主题一个文件夹（七个文件），由 tools/check-theme.js 查；这里看 tools/check.js 把它查出来的照样报出来，报在对的文件上 ——
-// 干净的小项目里 g1 的那个文件夹，是抄 sample 里样板主题的七个文件。下面一次改坏一处：d 是七个文件（键是文件名），改完写回去；删掉一个键就是删掉那个文件
+// —— 模块业务：新写法一个主题一个文件夹（六个文件），由 tools/check-theme.js 查；这里看 tools/check.js 把它查出来的照样报出来，报在对的文件上 ——
+// 干净的小项目里 g1 的那个文件夹，是抄 sample 里样板主题的六个文件。下面一次改坏一处：d 是六个文件（键是文件名），改完写回去；删掉一个键就是删掉那个文件
 const loadT = () => Object.fromEntries(THEME_FILES.map((x) => [x, read(T1 + x)]))
 const saveT = (d) => { for (const x of THEME_FILES) { if (x in d) write(T1 + x, d[x]); else fs.rmSync(path.join(P, T1 + x), { force: true }) } for (const x of Object.keys(d)) if (!THEME_FILES.includes(x)) write(T1 + x, d[x]) }
 // 按号找：目的、命令和查询、成员、行为、领域服务、mapping 里的条目、待定。样板里的号变了，这里找不到会直接报出来
-const goal = (d, id) => { let hit = null; (function w(l) { for (const n of l) { if (n.id === id) hit = n; w(n['sub-goals'] || []) } })(d['目的.json'].goals); if (!hit) throw new Error('样板里没有目的 ' + id); return hit }
+const goal = (d, id) => { let hit = null; (function w(l) { for (const n of l) { if (n.id === id) hit = n; w(n['sub-goals'] || []) } })(d['问题空间解构.json'].goals); if (!hit) throw new Error('样板里没有目的 ' + id); return hit }
 const feat = (d, id) => { const a = d['应用层.json'], o = [...a.commands, ...a.queries, ...a.handlers, ...a['scheduled-sys-jobs']].find((x) => x.id === id); if (!o) throw new Error('样板里没有 ' + id); return o }
 const member = (d, name) => { const m = d['成员.json'].members.find((x) => x.name === name); if (!m) throw new Error('样板里没有成员 ' + name); return m }
 const beh = (d, id) => { for (const m of d['成员.json'].members) for (const b of m.behaviors) if (b.id === id) return b; throw new Error('样板里没有行为 ' + id) }
@@ -126,7 +134,7 @@ const THEME_CASES = [
   ['领域服务里调用的行为，在那一句下面没有子目的：删掉 g-1.2.2.4 和它在 mapping 里的条目', '服4', d => { const p = goal(d, 'g-1.2.2'); p['sub-goals'] = p['sub-goals'].filter(k => k.id !== 'g-1.2.2.4'); const g = d['mapping.json'].mapping.goals; g.splice(g.findIndex(x => x.goal === 'g-1.2.2.4'), 1); }],
   ['公式的目的挂在跨成员的目的下面，可那项领域服务没有用它：把 ds-1 用 b-5 的那一步改成一句话', '答4', d => { svc(d, 'ds-1').steps[1] = '算出这一次分到多少钱。'; }],
   ['领域服务的号写法不对：ds-1 写成 s-1（命令里、mapping 里跟着改）', '号1', d => { svc(d, 'ds-1').id = 's-1'; feat(d, 'c-3').steps[2].ref = 's-1'; mgoal(d, 'g-1.2.2').service = 's-1'; }],
-  ['领域服务对着的那一句写成了最下面的目的：g-1.2.2 去掉子目的，写上 stop「一项领域服务办得成」', '树2', d => { const g = goal(d, 'g-1.2.2'); delete g['sub-goals']; delete g.addressed; delete g.expl; g.stop = '一项领域服务办得成：照档案落到基金上。'; }],
+  ['领域服务对着的那一句写成了最下面的目的：g-1.2.2 去掉子目的，写上 stop「一项领域服务办得成」', '树2', d => { const g = goal(d, 'g-1.2.2'); delete g['sub-goals']; delete g.addressed; delete g.plan; g.stop = '一项领域服务办得成：照档案落到基金上。'; }],
   ['领域服务的 steps 不是数组：ds-1 的 steps 写成一句话', '服1', d => { svc(d, 'ds-1').steps = '照档案开账户'; }],
   ['领域服务没有谁调用（只提醒）：c-3 第 3 步改成一步查询', '服6', d => { feat(d, 'c-3').steps[2] = { kind: '用查询', ref: 'q-3' }; }, '提醒'],
   ['跨成员的目的下面挂了停在查询上的一句（只提醒）：g-1.2.2.1 的 stop 改成「一条查询办得成」', '服7', d => { goal(d, 'g-1.2.2.1').stop = '一条查询办得成：查一下就知道。'; }, '提醒'],
@@ -136,8 +144,8 @@ const THEME_CASES = [
   ['行为产生的事件，发出它的命令没有调用这个行为：b-1 的副作用里也写上 e-1', '行3', d => { const e = beh(d, 'b-1').effects; e.events = [...(e.events || []), 'e-1']; }],
   ['外部成员索引的 many 写成 false：参与者档案的「批了的服务类型」', '成9', d => { member(d, '参与者档案').attrs.find(a => a.name === '批了的服务类型').many = false; }],
   ['不是外部成员索引的一栏写了 many（只提醒）：参与者档案的「共付比例」写上 many', '文5', d => { member(d, '参与者档案').attrs.find(a => a.name === '共付比例').many = true; }, '提醒'],
-  // 待定（2026-11-30 加的第七个文件）
-  ['少了第七个文件：把 待定.json 删掉', '文1', d => { delete d['待定.json']; }],
+  // 待定（待定.json）
+  ['少了一个文件：把 待定.json 删掉', '文1', d => { delete d['待定.json']; }],
   ['待定的号写成了查询那种：ask-1 写成 q-9', '待1', d => { ask(d, 'ask-1').id = 'q-9'; }],
   ['待定的号重复：ask-2 的号也写成 ask-1', '号2', d => { ask(d, 'ask-2').id = 'ask-1'; }],
   ['待定没有问的话：去掉 ask-3 的 q', '待1', d => { delete ask(d, 'ask-3').q; }],
@@ -162,18 +170,16 @@ for (const [what, code, mutate, level] of THEME_CASES) {
 // —— 新写法的主题，第二批：直接叫 tools/check-theme.js 查一个文件夹。拿 sample 里两个样板主题 g2、g5 的拷贝，一次改坏一处，看该报的那一条报不报 ——
 // 两个样板里都没有的东西（定时任务、操作日志、指到别的根里面一个实体的栏），先往拷贝上加一小块（加完应该还是没有错），再改坏
 const { check: checkTheme, CHECKS: THEME_CHECKS } = require('./check-theme.js')
-const SAMPLE_THEME = (t) => path.join(__dirname, '..', 'sample', '上下文', '样例系统', '业务', '模块业务', t)
-const loadS = (t) => Object.fromEntries(THEME_FILES.map((x) => [x, JSON.parse(fs.readFileSync(path.join(SAMPLE_THEME(t), x), 'utf8'))]))
+const loadS = (t) => sampleTheme(t)
 const TDIR = path.join(P, '_主题')
 const checkT = (d) => { fs.rmSync(TDIR, { recursive: true, force: true }); fs.mkdirSync(TDIR, { recursive: true }); for (const x of Object.keys(d)) fs.writeFileSync(path.join(TDIR, x), JSON.stringify(d[x], null, 2)); const r = checkTheme(TDIR); fs.rmSync(TDIR, { recursive: true, force: true }); return r }
-const flow = (d, id) => { const f = d['流程.json'].flows.find((x) => x.id === id); if (!f) throw new Error('样板里没有流程 ' + id); return f }
 const attr = (d, m, name) => { const a = member(d, m).attrs.find((x) => x.name === name); if (!a) throw new Error('样板里成员 ' + m + ' 没有属性 ' + name); return a }
 const kid = (d, m, name) => { const c = (member(d, m).children || []).find((x) => x.name === name); if (!c) throw new Error('样板里成员 ' + m + ' 没有装着 ' + name); return c }
 const ev = (d, id) => { const e = d['应用层.json'].events.find((x) => x.id === id); if (!e) throw new Error('样板里没有事件 ' + id); return e }
 const dropMG = (d, id) => { const g = d['mapping.json'].mapping.goals; g.splice(g.findIndex((x) => x.goal === id), 1) }
 // 加的三小块
 const addJob = (d) => {   // 一项定时任务：它自己只有一步外部命令，对着一句停在「别的主题的一条命令办得成」的目的
-  goal(d, 'g-2')['sub-goals'].push({ id: 'g-2.4', desc: '余额快用完的基金账户，每天有人被提醒到。', stop: '别的主题的一条命令办得成：提醒由聊天 app 发，这边只能请它发。', made: true })
+  goal(d, 'g-2')['sub-goals'].push({ id: 'g-2.4', desc: '余额快用完的基金账户，每天有人被提醒到。', stop: '别的主题的一条命令办得成：提醒由聊天 app 发，这边只能请它发。', made: '推出来的' })
   d['应用层.json']['scheduled-sys-jobs'].push({ id: 'sj-1', name: '每天提醒余额快用完的基金账户', at: '每天早上', steps: [{ kind: '外部命令', ref: { topic: '聊天 app', title: '发一条提醒' }, note: '带着是哪一位老人的哪一个基金账户、还剩多少。' }] })
   d['mapping.json'].mapping.goals.push({ goal: 'g-2.4', feature: 'sj-1' })
 }
@@ -181,12 +187,16 @@ const addLog = (d) => {   // 基金账户带一份操作日志：根上一栏审
   const m = member(d, '基金账户'); m.attrs.push({ name: '操作日志', class: '审计', note: '每扣一笔、每补一次额度留一条。' })
   ;(m.children ??= []).push({ name: '操作日志', kind: '值对象', many: true, rel: '一个基金账户上每扣一笔、每补一次额度留一条', attrs: [{ name: '做了什么', class: '业务属性' }, { name: '哪一天', class: '业务属性' }] })
 }
+const addOptional = (d) => {   // 一步可选的查询：分到资金以后，照护伙伴随时可以看她名下的钱还剩多少，插在路线最后一步以后
+  goal(d, 'g-1')['sub-goals'].push({ id: 'g-1.3', desc: '分到资金以后，照护伙伴看得到她名下每个基金账户还剩多少。', stop: '一条查询办得成：读出她名下的基金账户就够了。', made: '推出来的', optional: true, between: ['g-1.2', null], scene: '如果老人来问她的钱开好了没有，照护伙伴答不上来，就得等月底的对账单。', who: '照护伙伴' })
+  d['mapping.json'].mapping.goals.push({ goal: 'g-1.3', feature: 'q-5' })
+}
 const addInner = (d) => {   // 参与者档案装着一组实体「联系人」；基金账户上一栏记着其中一位联系人在档案里的序号
   const m = member(d, '参与者档案'); m.attrs.push({ name: '联系人', class: '业务概念', note: '替老人拿主意、收信的人。' })
   ;(m.children ??= []).push({ name: '联系人', kind: '实体', many: true, rel: '一份参与者档案上有一位或者几位联系人', attrs: [{ name: '序号', class: '标识', note: '只在这一份档案里不重复。' }, { name: '姓名', class: '业务属性' }] })
   member(d, '基金账户').attrs.push({ name: '对账单寄给哪位联系人', class: '外部成员索引', to: { member: '参与者档案', inner: '联系人' }, note: '记的是那位联系人在她档案里的序号。' })
 }
-for (const [what, t, add] of [['g2 原样', 'g2'], ['g5 原样', 'g5'], ['g2 加一项定时任务', 'g2', addJob], ['g2 的基金账户加一份操作日志', 'g2', addLog], ['g2 加一栏指到参与者档案里面的一位联系人', 'g2', addInner]]) {
+for (const [what, t, add] of [['g2 原样', 'g2'], ['g5 原样', 'g5'], ['g2 加一项定时任务', 'g2', addJob], ['g2 的基金账户加一份操作日志', 'g2', addLog], ['g2 加一栏指到参与者档案里面的一位联系人', 'g2', addInner], ['g2 加一步可选的查询', 'g2', addOptional], ['g2 路线上的两步各写成一段，第二段下面再套一段', 'g2', (d) => { goal(d, 'g-1.1').stage = true; goal(d, 'g-1.2').stage = true; goal(d, 'g-1.2.2').stage = true }]]) {
   const d = loadS(t); if (add) add(d); const res = checkT(d)
   check('样板主题没有错：' + what, res.errs.length === 0, res.errs.map((e) => e.text).join('\n'))
 }
@@ -195,16 +205,26 @@ const THEME_CASES2 = [
   // 文件、号
   ['文件夹里多了一个文件（只提醒）：多放一个 概念.json', '文2', 'g2', (d) => { d['概念.json'] = { concepts: [] } }, '提醒'],
   ['顶层少了一个键：去掉 应用层.json 的 events', '文3', 'g2', (d) => { delete d['应用层.json'].events }],
-  ['顶层的键放错了文件：把 tours 挪到 主题.json 里', '文4', 'g2', (d) => { d['主题.json'].tours = d['流程.json'].tours; delete d['流程.json'].tours }],
+  ['顶层的键放错了文件：把 events 挪到 成员.json 里', '文4', 'g2', (d) => { d['成员.json'].events = d['应用层.json'].events; delete d['应用层.json'].events }],
+  ['文件夹里还留着旧形状的 目的.json（只提醒）', '文2', 'g2', (d) => { d['目的.json'] = d['问题空间解构.json'] }, '提醒'],
   ['主题.json 没有写 summary（只提醒）', '文6', 'g2', (d) => { delete d['主题.json'].summary }, '提醒'],
+  ['intro 的 roles 写了树上没有的角色（只提醒）', '文6', 'g2', (d) => { d['主题.json'].intro.line = '一段话。'; d['主题.json'].intro.roles = [{ who: '没有这个角色', says: '你来这里看看。' }] }, '提醒'],
   ['号的写法不对：g-1.1 的号写成 g-7', '号1', 'g2', (d) => { goal(d, 'g-1.1').id = 'g-7' }],
   ['号重复：第二条命令的号也写成 c-1', '号2', 'g2', (d) => { d['应用层.json'].commands[1].id = 'c-1' }],
   ['约束的号没有接在它挂着的目的后面：g-1.1/c1 写成 g-9/c1', '号3', 'g2', (d) => { goal(d, 'g-1.1').constraints[0].id = 'g-9/c1' }],
   // 目的的树
-  ['有子目的的目的没有写 expl：去掉 g-1.1 的 expl', '树1', 'g2', (d) => { delete goal(d, 'g-1.1').expl }],
+  ['功能那一层没有写 scene：去掉 g-1.1 的 scene', '树1', 'g2', (d) => { delete goal(d, 'g-1.1').scene }],
+  ['功能那一层写了 plan：给 g-1.1 写上 plan', '树1', 'g2', (d) => { goal(d, 'g-1.1').plan = { end: '建好了档案。', route: '照通知书记。' } }],
+  ['写 none 的目的方案里没有终态：去掉 g-2 的 plan.end', '树1', 'g2', (d) => { delete goal(d, 'g-2').plan.end }],
+  ['写 flow 的目的没有写 scene：去掉 g-1 的 scene', '树1', 'g2', (d) => { delete goal(d, 'g-1').scene }],
+  ['跨成员的目的写了 scene：给 g-1.2.2 写上 scene', '树1', 'g2', (d) => { goal(d, 'g-1.2.2').scene = '分到的钱要落到账户上。' }],
+  ['跨成员的目的没有写 plan.route：去掉 g-1.2.2 的 plan', '树1', 'g2', (d) => { delete goal(d, 'g-1.2.2').plan }],
   ['addressed 不是那四个值：g-2 写成 split', '树1', 'g2', (d) => { goal(d, 'g-2').addressed = 'split' }],
   ['stop 的开头不是定好的几种：g-2.2 的 stop 改成「记下来就行」', '树2', 'g2', (d) => { goal(d, 'g-2.2').stop = '记下来就行：不用再拆。' }],
-  ['没有子目的的目的写了 expl（只提醒）：g-2.2', '树3', 'g2', (d) => { goal(d, 'g-2.2').expl = '不用拆。' }, '提醒'],
+  ['没有子目的的目的写了 plan（只提醒）：g-2.2', '树3', 'g2', (d) => { goal(d, 'g-2.2').plan = { route: '不用拆。' } }, '提醒'],
+  ['目的上的 made 还写成 true：g-1.2', '树9', 'g2', (d) => { goal(d, 'g-1.2').made = true }],
+  ['方案上的 made 不是那两个值：g-2 的 plan.made 写「猜的」', '树9', 'g2', (d) => { goal(d, 'g-2').plan.made = '猜的' }],
+  ['约束上的 made 不是那两个值：g-1.1/c1 的 made 写 true', '树9', 'g2', (d) => { goal(d, 'g-1.1').constraints[0].made = true }],
   ['stop 只有开头、没有接为什么（只提醒）：g-2.2', '树3', 'g2', (d) => { goal(d, 'g-2.2').stop = '一个成员的属性记得下' }, '提醒'],
   ['并列的两句一样：g-2.3 的句子抄成和 g-2.2 一样', '树4', 'g2', (d) => { goal(d, 'g-2.3').desc = goal(d, 'g-2.2').desc }],
   ['一句没有 desc：去掉 g-2.3 的 desc', '树4', 'g2', (d) => { delete goal(d, 'g-2.3').desc }],
@@ -212,9 +232,9 @@ const THEME_CASES2 = [
   // 树上每一句由什么回答
   ['目的在 mapping 里没有条目：删掉 g-3.1 的那一条', '答1', 'g2', (d) => { dropMG(d, 'g-3.1') }],
   ['目的在 mapping 里没有条目、有一条待定指着它（只提醒）：删掉 g-2.2 的那一条，加一条待定问它', '答13', 'g2', (d) => { dropMG(d, 'g-2.2'); d['待定.json'].asks.push({ id: 'ask-99', q: '这一句由谁来办？', about: { goal: 'g-2.2' } }) }, '提醒'],
-  ['拆成几面的目的在 mapping 里有了条目：给 g-2 加一条', '答1', 'g2', (d) => { d['mapping.json'].mapping.goals.push({ goal: 'g-2', feature: 'c-1' }) }],
+  ['写 none 的目的在 mapping 里有了条目：给 g-2 加一条', '答1', 'g2', (d) => { d['mapping.json'].mapping.goals.push({ goal: 'g-2', feature: 'c-1' }) }],
+  ['写 flow 的目的在 mapping 里有了条目：给 g-1 加一条', '答1', 'g2', (d) => { d['mapping.json'].mapping.goals.push({ goal: 'g-1', feature: 'c-1' }) }],
   ['步骤指着一个不存在的命令：g-3.2 的 feature 改成 c-99', '答2', 'g2', (d) => { mgoal(d, 'g-3.2').feature = 'c-99' }],
-  ['被流程回答的目的指着不存在的流程：g-1 的 flow 改成 fl-9', '答2', 'g2', (d) => { mgoal(d, 'g-1').flow = 'fl-9' }],
   ['最下面的目的指着不存在的行为：g-1.1.1 的 action 指到 b-99', '答3', 'g2', (d) => { mgoal(d, 'g-1.1.1').action.ref = 'b-99' }],
   ['公式算得出的那一句指着一个修改的行为：g-1.2.2.1 的 action 指到 b-6', '答3', 'g2', (d) => { mgoal(d, 'g-1.2.2.1').action = { kind: '公式的计算', ref: 'b-6' } }],
   ['对着行为的那一句挂错了地方：g-3.2.1 指到 b-3，可上面那一步的命令没有调用 b-3', '答4', 'g2', (d) => { mgoal(d, 'g-3.2.1').action.ref = 'b-3' }],
@@ -224,10 +244,10 @@ const THEME_CASES2 = [
   ['fact 里写了成员上没有的属性：g-2.2 的 fact 加一个「基金账户-不存在的一栏」', '答8', 'g2', (d) => { mgoal(d, 'g-2.2').fact.push('基金账户-不存在的一栏') }],
   ['fact 里写了事件表里没有的事件：g-3.2.1 的 fact 加 e-9', '答8', 'g2', (d) => { mgoal(d, 'g-3.2.1').fact.push('e-9') }],
   ['挂在一步下面的响应，听的不是那一步发出的事件：h-1 的 listen 改成 e-3', '答9', 'g5', (d) => { feat(d, 'h-1').listen = 'e-3' }],
-  ['行为对着的几处句子不一样：改掉 g-1.1.1.2.2.3 的句子（它和 g-1.1.1.1.1 对着同一个行为）', '答10', 'g5', (d) => { goal(d, 'g-1.1.1.2.2.3').desc = '核对无误的这一行另外记了一笔。' }],
+  ['行为对着的几处句子不一样：改掉 g-1.1.2.1.2.3 的句子（它和 g-1.1.1.1 对着同一个行为）', '答10', 'g5', (d) => { goal(d, 'g-1.1.2.1.2.3').desc = '核对无误的这一行另外记了一笔。' }],
   ['多了一个不对着树上哪一句的行为：给基金账户加一个 b-9', '答10', 'g2', (d) => { member(d, '基金账户').behaviors.push({ id: 'b-9', name: '停用', kind: '修改的行为', in: [], steps: ['把这个账户记成停用。'], effects: { attrs: ['余额'], events: [] } }) }],
   ['对着行为的条目，fact 和行为的副作用不一样（只提醒）：把 g-3.2.1 的 fact 清空', '答11', 'g2', (d) => { mgoal(d, 'g-3.2.1').fact = [] }, '提醒'],
-  ['mapping 的一条写了两种回答：g-3.2 又写 feature 又写 flow', '答12', 'g2', (d) => { mgoal(d, 'g-3.2').flow = 'fl-1' }],
+  ['mapping 的一条写了两种回答：g-3.2 又写 feature 又写 action', '答12', 'g2', (d) => { mgoal(d, 'g-3.2').action = { kind: '修改的行为', ref: 'b-2' } }],
   // 约束
   ['约束在 mapping 里没有条目：删掉 g-2.1/c1 的那一条', '约1', 'g2', (d) => { const c = d['mapping.json'].mapping.constraints; c.splice(c.findIndex((x) => x.constraint === 'g-2.1/c1'), 1) }],
   ['约束没有出处：去掉 g-1.1/c1 的 source', '约1', 'g2', (d) => { delete goal(d, 'g-1.1').constraints[0].source }],
@@ -282,38 +302,37 @@ const THEME_CASES2 = [
   ['事件没有命令发出：去掉 c-2 里发出 e-1 的那一步', '事1', 'g2', (d) => { const c = feat(d, 'c-2'); c.steps = c.steps.filter((s) => !(s.kind === '发出事件' && s.ref === 'e-1')) }],
   ['事件的 by 写成了行为（by 写发出它的命令）：e-1 的 by 改成 b-2', '事1', 'g2', (d) => { ev(d, 'e-1').by = 'b-2' }],
   ['几条命令都发出的事件，by 的一列里有一条不发出它：e-1 的 by 加上 c-2', '事1', 'g5', (d) => { ev(d, 'e-1').by.push('c-2') }],
-  // 流程、速览
-  ['流程没有名字：去掉 fl-1 的 name', '流1', 'g2', (d) => { delete flow(d, 'fl-1').name }],
-  ['流程少一步：去掉 fl-1 的最后一步', '流2', 'g2', (d) => { flow(d, 'fl-1').steps.pop() }],
-  ['流程的步骤先后和树上不一样：fl-2 的两步对调', '流2', 'g5', (d) => { flow(d, 'fl-2').steps.reverse() }],
-  ['流程上的人不在命令许的人里：fl-1 第 1 步的谁做改成「财务」', '流3', 'g2', (d) => { flow(d, 'fl-1').steps[0].who = '财务' }],
-  ['流程这一步用的和 mapping 里的不一样：fl-1 第 1 步改成用 c-2', '流3', 'g2', (d) => { flow(d, 'fl-1').steps[0].use = 'c-2' }],
-  ['对着并列的目的的一步没有写 routes：fl-1 第 1 步去掉 routes', '流3', 'g5', (d) => { delete flow(d, 'fl-1').steps[0].routes }],
-  ['流程的一步用了命令、没有写谁做：去掉 fl-1 第 1 步的 who', '流4', 'g2', (d) => { delete flow(d, 'fl-1').steps[0].who }],
-  ['routes 里的一条路不是那个并列的目的的子目的：第二条路的 goal 改成 g-1.2', '流4', 'g5', (d) => { flow(d, 'fl-1').steps[0].routes[1].goal = 'g-1.2' }],
-  ['只给别的主题调用的命令排进了流程：fl-1 第 2 步改成用 c-8', '流5', 'g5', (d) => { flow(d, 'fl-1').steps[1].use = 'c-8' }],
+  // 路线、速览：都写在树上
+  ['路线上的一步没有写谁来办：去掉 g-1.1 的 who', '路1', 'g2', (d) => { delete goal(d, 'g-1.1').who }],
+  ['路线上的人不在命令许的人里：g-1.1 的 who 改成「财务」', '路1', 'g2', (d) => { goal(d, 'g-1.1').who = '财务' }],
+  ['who 的一列里有一个不在命令许的角色里：g-2.1 的 who 写成 [照护伙伴, 财务]，c-5 只许照护伙伴', '路1', 'g5', (d) => { goal(d, 'g-2.1').who = ['照护伙伴', '财务'] }],
+  ['who 写成了空的一列：g-2.1 的 who 写成 []', '路1', 'g5', (d) => { goal(d, 'g-2.1').who = [] }],
+  ['who 的一列里有不是角色名字的：g-2.1 的 who 写成 [照护伙伴, 3]', '路1', 'g5', (d) => { goal(d, 'g-2.1').who = ['照护伙伴', 3] }],
+  ['who 的一列里同一个角色写了两次：g-2.1 的 who 写成 [照护伙伴, 照护伙伴]', '路1', 'g5', (d) => { goal(d, 'g-2.1').who = ['照护伙伴', '照护伙伴'] }],
+  ['who 既不是一个角色也不是一列：g-2.1 的 who 写成 { 角色: 照护伙伴 }', '路1', 'g5', (d) => { goal(d, 'g-2.1').who = { 角色: '照护伙伴' } }],
+  ['可选的一步用了查询，没有写谁来办：加一步可选的查询，再去掉它的 who', '路1', 'g2', (d) => { addOptional(d); delete goal(d, 'g-1.3').who }],
+  ['用只给别的主题调用的命令的一步写了 who：g-1.2 改成用 c-8，who 留着', '路2', 'g5', (d) => { mgoal(d, 'g-1.2').feature = 'c-8' }],
+  ['stage 不是 true：g-1.1 的 stage 写成「是」', '路7', 'g2', (d) => { goal(d, 'g-1.1').stage = '是' }],
+  ['写 stage 的一句不在事项下面、也不在另一段下面：g-1.2.2 写上 stage', '路7', 'g2', (d) => { goal(d, 'g-1.2.2').stage = true }],
+  ['路线上排了听自己事件的响应：g-2.1 改成用 h-1', '路3', 'g5', (d) => { mgoal(d, 'g-2.1').feature = 'h-1' }],
+  ['分路下面的一条路没有写 when：去掉 g-1.1.1 的 when', '路4', 'g5', (d) => { delete goal(d, 'g-1.1.1').when }],
+  ['between 两项都是 null：加一步可选的查询，between 写成 [null, null]', '路5', 'g2', (d) => { addOptional(d); goal(d, 'g-1.3').between = [null, null] }],
+  ['between 指着的不是同一层路线上的一步：加一步可选的查询，between 写成 [g-1.2.1, null]', '路5', 'g2', (d) => { addOptional(d); goal(d, 'g-1.3').between = ['g-1.2.1', null] }],
+  ['between 只有一项：加一步可选的查询，between 写成 [g-1.2]', '路5', 'g2', (d) => { addOptional(d); goal(d, 'g-1.3').between = ['g-1.2'] }],
+  ['不是可选的一步写了 between：g-1.2 写上 between', '路5', 'g2', (d) => { goal(d, 'g-1.2').between = ['g-1.1', null] }],
+  ['optional 不是 true：g-2.3 的 optional 写成「是」', '路6', 'g2', (d) => { goal(d, 'g-2.3').optional = '是' }],
+  ['速览在一个分路的地方没有选：第一条速览的 picks 清空', '览1', 'g5', (d) => { goal(d, 'g-1').tours[0].picks = [] }],
+  ['速览在一个分路的地方选了两条：第一条速览两条路都选', '览1', 'g5', (d) => { goal(d, 'g-1').tours[0].picks = ['g-1.1.1', 'g-1.1.2'] }],
+  ['速览的 picks 写了不是一条路的目的：第一条速览的 picks 加 g-1.2', '览1', 'g5', (d) => { goal(d, 'g-1').tours[0].picks.push('g-1.2') }],
+  ['速览的 holds 写了不带条件的东西：第一条速览的 holds 加 g-1.2', '览2', 'g5', (d) => { goal(d, 'g-1').tours[0].holds.push('g-1.2') }],
+  ['速览的 picks 不是数组：第一条写成一个号', '览3', 'g5', (d) => { goal(d, 'g-1').tours[0].picks = 'g-1.1.1' }],
+  ['速览没有标题：去掉第一条速览的 title', '览3', 'g2', (d) => { delete goal(d, 'g-1').tours[0].title }],
+  ['速览写在了第二层：把 g-1 的 tours 挪到 g-1.1 上', '览3', 'g5', (d) => { goal(d, 'g-1.1').tours = goal(d, 'g-1').tours; delete goal(d, 'g-1').tours }],
+  ['tours 不是数组：g-1 的 tours 写成一个对象', '览3', 'g2', (d) => { goal(d, 'g-1').tours = goal(d, 'g-1').tours[0] }],
+  ['速览写了 holds 没有写 case（只提醒）：去掉第一条速览的 case', '览4', 'g5', (d) => { delete goal(d, 'g-1').tours[0].case }, '提醒'],
   ['留言没有写那句话：加一份 留言.json，里面一条没有 text', '留1', 'g2', (d) => { d['留言.json'] = { comments: [{ id: 'cm-1', about: { goal: 'g-1' }, at: '2026-12-02 10:00' }] } }],
   ['留言指着的那一处找不到了（只提醒）：加一条指着 g-99 的留言', '留2', 'g2', (d) => { d['留言.json'] = { comments: [{ id: 'cm-1', about: { goal: 'g-99' }, text: '这一句要改。', at: '2026-12-02 10:00' }] } }, '提醒'],
-  ['树最上面一层的目的没有写来由（只提醒）：g-1 去掉 why', '树6', 'g2', (d) => { delete goal(d, 'g-1').why }, '提醒'],
-  ['并列的目的下面有子目的没有排成一条路（只提醒）：fl-1 第 1 步去掉最后一条路', '流6', 'g5', (d) => { flow(d, 'fl-1').steps[0].routes.pop() }, '提醒'],
-  ['速览在一个分路的地方没有选：第一条速览的 picks 清空', '览1', 'g5', (d) => { d['流程.json'].tours[0].picks = [] }],
-  ['速览的 holds 写了不带条件的东西：第一条速览的 holds 加 g-1.2', '览2', 'g5', (d) => { d['流程.json'].tours[0].holds.push('g-1.2') }],
-  ['速览的 picks 不是数组：第一条写成一个号', '览3', 'g5', (d) => { d['流程.json'].tours[0].picks = 'g-1.1.2' }],
-  ['速览的 flows 写了这个主题里没有的流程：第一条写 fl-9', '览3', 'g5', (d) => { d['流程.json'].tours[0].flows = ['fl-9'] }],
-  ['速览写了 flows，picks 选的路不在它走到的流程里：第一条只走 fl-3', '览1', 'g5', (d) => { d['流程.json'].tours[0].flows = ['fl-3'] }],
-  ['分段：stages 写在没有主线的事项上（g2 的 g-2 下面没有一句由流程回答）', '树7', 'g2', (d) => { goal(d, 'g-2').stages = [{ id: 'st-1', name: '一段', desc: '一句。' }] }],
-  ['分段：stages 写在树的第二层', '树7', 'g5', (d) => { goal(d, 'g-1.1').stages = [{ id: 'st-1', name: '一段', desc: '一句。' }] }],
-  ['分段：两段的号重了', '树7', 'g5', (d) => { goal(d, 'g-1').stages[1].id = 'st-1' }],
-  ['分段：一段没有写 desc', '树7', 'g5', (d) => { delete goal(d, 'g-1').stages[0].desc }],
-  ['分段：stage 写在主线以外的一句上', '树7', 'g5', (d) => { goal(d, 'g-1.3').stage = 'st-3' }],
-  ['分段：enters 写在主线下面的一句上', '树7', 'g5', (d) => { goal(d, 'g-1.1.2').enters = 'st-2' }],
-  ['分段：enters 指着事项没有列的段', '树7', 'g5', (d) => { goal(d, 'g-1.3').enters = 'st-9' }],
-  ['分段：route 没有先写 enters', '树7', 'g5', (d) => { delete goal(d, 'g-1.2').enters }],
-  ['分段：route 写的不是主线上分路的一条路', '树7', 'g5', (d) => { goal(d, 'g-1.2').route = 'g-1.1.2' }],
-  ['分段：主线上用命令的一步没有落在哪一段（只提醒）', '树8', 'g5', (d) => { delete goal(d, 'g-1.1.2').stage }, '提醒'],
-  ['分段：一段里什么都没有（只提醒）', '树8', 'g5', (d) => { goal(d, 'g-1').stages.push({ id: 'st-4', name: '空的', desc: '这一段什么都没有。' }) }, '提醒'],
-  ['速览没有标题：去掉第一条速览的 title', '览3', 'g2', (d) => { delete d['流程.json'].tours[0].title }],
-  ['速览写了 holds 没有写 case（只提醒）：去掉第一条速览的 case', '览4', 'g5', (d) => { delete d['流程.json'].tours[0].case }, '提醒'],
+  ['树最上面一层的目的没有写名字（只提醒）：g-1 去掉 name', '树6', 'g2', (d) => { delete goal(d, 'g-1').name }, '提醒'],
   // 成员
   ['属性的分类不是定好的：参与者档案的「建档日期」写成「普通属性」', '成1', 'g2', (d) => { attr(d, '参与者档案', '建档日期').class = '普通属性' }],
   ['装着的东西的 kind 写成「子成员」：参与者档案的批到的分级和路径', '成2', 'g2', (d) => { kid(d, '参与者档案', '批到的分级和路径').kind = '子成员' }],
@@ -338,6 +357,31 @@ for (const [what, code, t, mutate, level] of THEME_CASES2) {
   const list = level === '提醒' ? res.warns.filter((w) => !base.has(w.text)) : res.errs
   check('新写法的主题（' + t + '）：' + what, list.some((e) => e.code === code) && !res.errs.some((e) => e.code === '脚本'), '该由 ' + code + ' 查出来。报的是：\n' + [...res.errs, ...res.warns.filter((w) => !base.has(w.text))].map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
 }
+// who 写成一列：每一个角色都在那条命令许的角色里，不报错；只在一列里出现的角色也算树上有的，主题.json 的 intro.roles 写它不提醒
+{
+  const base = checkT(loadS('g5'))
+  const d = loadS('g5'); feat(d, 'c-5').who = ['照护伙伴', '护士']; goal(d, 'g-2.1').who = ['照护伙伴', '护士']; d['主题.json'].intro.roles.push({ who: '护士', says: '来这里留下照护管理的记录。' })
+  const res = checkT(d)
+  check('新写法的主题（g5）：who 写成一列、每一个都在命令许的角色里，不报错', res.errs.length === base.errs.length && !res.errs.some((e) => e.code === '路1'), res.errs.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
+  check('新写法的主题（g5）：只在 who 的一列里出现的角色也算树上有的，intro.roles 写它不提醒', !res.warns.some((w) => w.text.includes('护士')) && res.warns.length === base.warns.length, res.warns.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
+  const d1 = loadS('g5'); goal(d1, 'g-2.1').who = ['照护伙伴']
+  check('新写法的主题（g5）：who 写成只有一个角色的一列，和写一个角色一样不报错', checkT(d1).errs.length === base.errs.length, checkT(d1).errs.map((e) => e.text).join('\n'))
+}
+// 只给别的主题调用的命令排在路线上、不写 who，不报路1、路2
+{
+  const d = loadS('g5'); mgoal(d, 'g-1.2').feature = 'c-8'; delete goal(d, 'g-1.2').who
+  const res = checkT(d)
+  check('新写法的主题（g5）：只给别的主题调用的命令排在路线上、不写 who，不报路1、路2', !res.errs.some((e) => ['路1', '路2'].includes(e.code)), res.errs.map((e) => e.text).join('\n'))
+}
+// 路线上一句 none 下面只剩一条路（另一句停在值上）：不是分路，不要 when，速览也不在那里选
+{
+  const d = loadS('g5'), fork = goal(d, 'g-1.1'), way2 = goal(d, 'g-1.1.2')
+  fork['sub-goals'] = fork['sub-goals'].filter((k) => k !== way2)
+  fork['sub-goals'].push({ id: 'g-1.1.3', desc: '每一次服务记下的数量查得到。', stop: '一个成员的属性记得下：记在服务记录上。', made: '推出来的' })
+  delete goal(d, 'g-1.1.1').when
+  const res = checkT(d)
+  check('新写法的主题（g5）：路线上一句 none 下面只剩一条路，不报路4，速览不要在那里选', !res.errs.some((e) => e.code === '路4' || (e.code === '览1' && e.msg.includes('g-1.1（'))), res.errs.map((e) => e.text).join('\n'))
+}
 // tools/check-theme.js 查的每一条，至少有一种改坏了能查出来的测试。「脚本」那一条是核对脚本自己出错时才报的，靠改坏数据测不到，不算在里面
 {
   const tested = new Set([...THEME_CASES.map((c) => c[1]), ...THEME_CASES2.map((c) => c[1])])
@@ -353,7 +397,7 @@ clean(); write(A + '业务/概念/g1.json', { topic: 'g1', title: '开户', conc
 r = run()
 check('新写法的主题还留着概念文件：只提醒拿掉', r.code === 0 && r.out.includes('概念图由页面照成员文件（成员.json）算，这一份概念文件拿掉') && r.out.includes('业务/概念/g1.json') && r.out.includes('0 处错，1 处提醒'), r.out)
 clean(); fs.cpSync(path.join(P, T1), path.join(P, A, '业务/模块业务/g2'), { recursive: true })
-for (const t of ['g1', 'g2']) edit(A + '业务/模块业务/' + t + '/目的.json', (d) => { d.goals[0].source = '代码 src/account/open.ts' })
+for (const t of ['g1', 'g2']) edit(A + '业务/模块业务/' + t + '/问题空间解构.json', (d) => { d.goals[0].source = '代码 src/account/open.ts' })
 r = run()
 check('目的的出处里写着的代码文件也在别的主题的出处里：只提醒，写着文件和主题', r.code === 0 && r.out.includes('出处里写着的 src/account/open.ts 也在别的主题（g2）的出处里') && r.out.includes('出处里写着的 src/account/open.ts 也在别的主题（g1）的出处里') && r.out.includes('0 处错，2 处提醒'), r.out)
 clean()

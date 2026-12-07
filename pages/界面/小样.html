@@ -123,9 +123,9 @@ const post = (action, body) => fetch('api/' + action, { method: 'POST', headers:
 //   屏 id 在一条需求里不重复（跨视角也不重复）；does 的 to 是这条需求里任何一屏的 id 或「完」；to 指到别的视角的屏就是交棒
 //   note 是按了之后的提醒（比如「下一条需求」「交棒」）；decidedAt 是这一屏定下的那天，没有就是没定——定下按屏来，一屏一个
 // 上下文/<名>/界面/<需求编号>/<屏 id>.html：单开能看的一屏，写死数据；跳下一屏的链接写成 <a href="#go:<屏 id>">，这页嵌进去时拦下来切屏
-// 屏可以带 step：它对着 topic 那个主题里的哪一步。主题流程里的一步写那一步的目的号（g-1.2），不在流程里的写命令或者查询的号（c-3、q-2）；topic 是数组时 step 写「<主题号>/<号>」
-//   工作台读那个主题的七个文件，推出几栏给页头念：stepKind（步、命令、查询、目的）、stepTitle（那一句目的，或者命令、查询的名字）、是流程里的一步的另有 stepFlow（流程的名字）和 stepNo（第几步）；
-//   需求上另给 topicTitle（主题的名字）。页头写「对着流程「名」第几步：那一句目的」或者「对着命令「名」，不在流程里」；单开时没有这几栏，只写「对着 号」
+// 屏可以带 step：它对着 topic 那个主题里的哪一步。树上写了谁来办的一步写那一步的目的号（g-1.2），树上没有哪一步对着的写命令或者查询的号（c-3、q-2）；topic 是数组时 step 写「<主题号>/<号>」
+//   工作台读那个主题的六个文件，推出几栏给页头念：stepKind（步、命令、查询、目的）、stepTitle（那一句目的，或者命令、查询的名字）、是树上一步的另有 stepItem（它所在的业务事项的名字）；
+//   需求上另给 topicTitle（主题的名字）。页头写「对着事项「名」里的这一步：那一句目的」或者「对着命令「名」，树上没有对着它的一步」；单开时没有这几栏，只写「对着 号」
 // asks 是画的时候没说清的，挂在出问题的这一屏上，在这页答：id 在一条需求里不重复；options 第一个是偏向；答了写 answer 和 answeredAt。
 //   页面只摆没答的：答过的不列、不钉（角色照着改了屏就把它删掉，再有问题再问），碰到带 answer 的也当没有
 // 工作台给的：REQS { 上下文: [需求] }，MOCKS { '<需求编号>/<屏 id>': 屏的 html }，OPEN { '<上下文>/<需求编号>/<屏 id>': 没答的条数 }（没有就不列）
@@ -428,8 +428,8 @@ function render() {
   const src = MOCKS[req.req + '/' + sc.id]
   const flow = req.topic?.length ? `<span class="kind">· 对着主题 ${esc([].concat(req.topicTitle ?? req.topic).join('、'))}</span>` : ''
   // 屏对着主题里的哪一步：工作台推出来的几栏在就照它念，不在（单开、指不到）就只写号
-  const stepText = (x) => x.stepKind === '步' ? `对着流程「${x.stepFlow}」第 ${x.stepNo} 步${x.stepTitle ? '：' + x.stepTitle : ''}`
-    : x.stepKind === '命令' || x.stepKind === '查询' ? `对着${x.stepKind}「${x.stepTitle}」，不在流程里`
+  const stepText = (x) => x.stepKind === '步' ? `对着事项「${x.stepItem}」里的这一步${x.stepTitle ? '：' + x.stepTitle : ''}`
+    : x.stepKind === '命令' || x.stepKind === '查询' ? `对着${x.stepKind}「${x.stepTitle}」，树上没有对着它的一步`
     : x.stepKind === '目的' ? `对着目的：${x.stepTitle}` : `对着 ${x.step}`
   const endAct = sc.does.find((d) => d.to === '完')
   const flash = pendingFlash && pendingFlash.screen === sc.id ? pendingFlash.ask : null; pendingFlash = null

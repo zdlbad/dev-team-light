@@ -5,15 +5,15 @@
 // 查什么：
 //   全部    每份 .json 读不读得出（原料/、_wip/ 不看）
 //   业务    分了子主题的主题：子主题号重不重复、撞不撞主题号，每个子主题有没有概念文件，子主题之间的线两头在不在，子文件夹里有没有图上没有的文件
-//           业务/流程/ 下的流程文件是旧写法，不再查里面：只提醒一句「旧写法的流程文件，主题改写时把内容并进主题的七个文件」
+//           业务/流程/ 下的流程文件是旧写法，不再查里面：只提醒一句「旧写法的流程文件，主题改写时把内容并进主题的六个文件」
 //           全局图：写没写整个上下文的背景（提醒）
-//           模块业务：新写法是一个主题一个文件夹 模块业务/<主题>/，里面固定七个文件（主题、目的、流程、应用层、成员、mapping、待定）。每个文件夹交给 tools/check-theme.js 查，
+//           模块业务：新写法是一个主题一个文件夹 模块业务/<主题>/，里面固定六个文件（主题、问题空间解构、应用层、成员、mapping、待定）。每个文件夹交给 tools/check-theme.js 查，
 //           它查哪几条用 node tools/check-theme.js --list 看；报出来的每一句最后的〔〕里是那一条的号。这里另查四样：文件夹的名字是不是全局图上的主题（不是是错）；
 //           同一个主题是不是又有文件夹又有旧写法的单个文件（是错）；新写法的主题是不是还留着概念文件（提醒，概念图由页面照成员文件算）；
 //           目的、约束的出处（source）里写着的代码文件是不是也出现在别的主题的出处里（提醒，可能有一句放错了主题）。
 //           旧写法是一个主题一个文件 模块业务/<主题>.json：只提醒一句「这个主题还是旧写法，要照新结构改写」，里面不再查；它的概念文件也不再查
 //   界面    屏号、问题号有没有重复；每一屏的小样文件在不在；does 的 to 指不指得到屏；topic 写的是不是新写法的主题；
-//           屏的 step 指着的那一步在不在：目的号要是主题流程里的一步，别的要是那个主题的命令或者查询的号；还写着 flow 的是旧写法，只提醒；
+//           屏的 step 指着的那一步在不在：目的号要是主题的树上写了谁来办（who）的一步，别的要是那个主题的命令或者查询的号；还写着 flow 的是旧写法，只提醒；
 //           小样里 data-ask 标的问题在不在这一屏的 asks 里；文件夹里有没有哪一屏都不用的小样文件（提醒）
 //   架构    名字文件（模型/<主题>/名字.json）：指着的东西业务模型里有没有、名字的写法对不对、重没重名；还有没起名的只提醒
 //           对照（代码/对照.json）：指着的主题、英文名在不在；认不出的写没写它是什么；一个文件列没列两次
@@ -56,15 +56,14 @@ if (onlyCx && !names.includes(onlyCx)) { console.error(`项目.json 里没有上
 const cxDir = (cx) => path.join(P, '上下文', cx)
 
 // 读成索引：每个上下文新写法主题里的号
-// themes：键是主题号，一个新写法的主题一项 { goals 目的的树上所有的号, steps 主题流程里的步对着的目的号（分路的每条路也算）, acts 命令和查询的号 }；界面的屏指着它们
+// themes：键是主题号，一个新写法的主题一项 { goals 树上所有的号, steps 树上写了谁来办（who，一个角色或者几个角色的一列）的那几句的号（功能那一层，和有人去查的查询那一句）, acts 命令和查询的号 }；界面的屏指着它们
 const IDX = {}
 for (const cx of names) {
   const c = cxDir(cx), ix = (IDX[cx] = { themes: {} })
   for (const t of dirsIn(path.join(c, '业务', '模块业务'))) {
     const part = (f) => { const fp = path.join(c, '业务', '模块业务', t, f + '.json'); return (exists(fp) ? load(fp, cx, '业务') : null) ?? {} }
     const goals = new Set(), steps = new Set(), acts = new Set(), list = (x) => (Array.isArray(x) ? x : [])
-    ;(function walk(l) { for (const g of list(l)) if (g && typeof g === 'object') { if (g.id) goals.add(g.id); walk(g['sub-goals']) } })(part('目的').goals)
-    for (const f of list(part('流程').flows)) for (const st of list(f?.steps)) for (const g of [st?.goal, ...list(st?.routes).map((r) => r?.goal)]) if (g) steps.add(g)
+    ;(function walk(l) { for (const g of list(l)) if (g && typeof g === 'object') { if (g.id) { goals.add(g.id); if ((Array.isArray(g.who) ? g.who : [g.who]).some((w) => typeof w === 'string' && w.trim())) steps.add(g.id) } walk(g['sub-goals']) } })(part('问题空间解构').goals)
     const app = part('应用层')
     for (const k of ['commands', 'queries']) for (const x of list(app[k])) if (x?.id) acts.add(x.id)
     ix.themes[t] = { goals, steps, acts }
@@ -79,7 +78,7 @@ for (const cx of names) {
 
   // —— 业务 ——
   // 业务/流程/ 下的流程文件是旧写法：里面不再查，只提醒一句
-  for (const { file } of jsonIn(path.join(c, '业务', '流程'))) say('提醒', cx, '业务', file, '旧写法的流程文件，主题改写时把内容并进主题的七个文件')
+  for (const { file } of jsonIn(path.join(c, '业务', '流程'))) say('提醒', cx, '业务', file, '旧写法的流程文件，主题改写时把内容并进主题的六个文件')
 
   // 子主题：主题那份概念文件里有 subs 的，每个子主题一份 概念/<主题>/<子主题>.json
   const cdir = path.join(c, '业务', '概念'), gp = path.join(c, '业务', '全局图.json')
@@ -110,12 +109,12 @@ for (const cx of names) {
   }
   for (const x of dups(allSubs.map((a) => a.id))) say('错', cx, '业务', allSubs.find((a) => a.id === x).file, `子主题号 ${x} 在几个主题里都用了`)
 
-  // —— 模块业务：新写法一个主题一个文件夹，里面固定七个文件，交给 tools/check-theme.js 查；旧写法（一个主题一个文件）只提醒一句 ——
+  // —— 模块业务：新写法一个主题一个文件夹，里面固定六个文件，交给 tools/check-theme.js 查；旧写法（一个主题一个文件）只提醒一句 ——
   const mdir = path.join(c, '业务', '模块业务'), themeDirs = dirsIn(mdir)
   // 目的、约束的出处里写着的代码文件：同一个文件出现在两个主题的出处里，可能有一句放错了主题
   const codeIn = (t) => [...new Set(String(t ?? '').match(/[\w\-./\\]+\.(?:tsx?|jsx?|vue|py|java|cs|go|rb|php|kt|swift|sql)\b/g) ?? [])]
   const walkGoals = (list, out = []) => { for (const g of Array.isArray(list) ? list : []) if (g && typeof g === 'object') { out.push(g); walkGoals(g['sub-goals'], out) } return out }
-  const sourced = (topic) => { const gf = path.join(mdir, topic, '目的.json'), d = exists(gf) ? load(gf, cx, '业务') : null; return walkGoals(d?.goals).flatMap((g) => [g, ...(Array.isArray(g.constraints) ? g.constraints : [])]).filter((x) => x && typeof x === 'object') }
+  const sourced = (topic) => { const gf = path.join(mdir, topic, '问题空间解构.json'), d = exists(gf) ? load(gf, cx, '业务') : null; return walkGoals(d?.goals).flatMap((g) => [g, ...(Array.isArray(g.constraints) ? g.constraints : [])]).filter((x) => x && typeof x === 'object') }
   const srcTopics = new Map()
   for (const t of themeDirs) for (const x of sourced(t)) for (const p of codeIn(x.source)) srcTopics.set(p, (srcTopics.get(p) ?? new Set()).add(t))
   for (const t of themeDirs) {
@@ -133,7 +132,7 @@ for (const cx of names) {
       if (names && th) { const n = checkNames(th.data, names); for (const e of n.errs) say('错', cx, '架构', nf, e); for (const w of n.warns) say('提醒', cx, '架构', nf, w) }
     }
     const shared = [...new Set(sourced(t).flatMap((x) => codeIn(x.source)))].filter((p) => [...(srcTopics.get(p) ?? [])].some((o) => o !== t))
-    if (shared.length) say('提醒', cx, '业务', path.join(dir, '目的.json'), `出处里写着的 ${shared.join('、')} 也在别的主题（${[...new Set(shared.flatMap((p) => [...srcTopics.get(p)]).filter((o) => o !== t))].join('、')}）的出处里：看一看是不是有一句目的或者约束放错了主题`)
+    if (shared.length) say('提醒', cx, '业务', path.join(dir, '问题空间解构.json'), `出处里写着的 ${shared.join('、')} 也在别的主题（${[...new Set(shared.flatMap((p) => [...srcTopics.get(p)]).filter((o) => o !== t))].join('、')}）的出处里：看一看是不是有一句目的或者约束放错了主题`)
   }
   // 架构角色读代码以后写的对照（代码/对照.json）：有这份文件才查
   const mapFile = path.join(c, '代码', '对照.json')
@@ -145,7 +144,7 @@ for (const cx of names) {
     if (map && Array.isArray(map.files)) map = { ...map, files: map.files.filter((e) => !(Array.isArray(e?.is) && e.is.some((x) => broken.has(x?.topic)))) }
     if (map) { const r = checkMap(map, index); for (const e of r.errs) say('错', cx, '架构', mapFile, e); for (const w of r.warns) say('提醒', cx, '架构', mapFile, w) }
   }
-  for (const { name, file } of jsonIn(mdir)) if (!themeDirs.includes(name)) say('提醒', cx, '业务', file, '这个主题还是旧写法，要照新结构改写：一个主题一个文件夹 模块业务/<主题>/，里面固定七个文件')
+  for (const { name, file } of jsonIn(mdir)) if (!themeDirs.includes(name)) say('提醒', cx, '业务', file, '这个主题还是旧写法，要照新结构改写：一个主题一个文件夹 模块业务/<主题>/，里面固定六个文件')
 
   // —— 界面 ——
   for (const { name, file } of jsonIn(path.join(c, '界面'))) {
@@ -156,7 +155,7 @@ for (const cx of names) {
     for (const x of dups(screens.flatMap((s) => (s.asks ?? []).map((a) => a.id)))) say('错', cx, '界面', file, `问题号重复：${x}`)
     // 这条需求对着哪个主题写在 topic 上（一个，或者几个写成数组）；屏的 step 指着那个主题里的一步。还写着 flow 的是旧写法，只提醒，它的 step 不查
     const old = d.flow != null
-    if (old) say('提醒', cx, '界面', file, 'flow 是旧写法（指着 业务/流程/ 下的流程文件）：改成 topic 写这条需求对着的主题号，屏的 step 写主题流程里那一步的目的号，不在流程里的写命令或者查询的号')
+    if (old) say('提醒', cx, '界面', file, 'flow 是旧写法（指着 业务/流程/ 下的流程文件）：改成 topic 写这条需求对着的主题号，屏的 step 写主题的树上那一步的目的号（写了谁来办的那一句），没有这样一句的写命令或者查询的号')
     const topics = d.topic == null ? [] : [].concat(d.topic), multi = Array.isArray(d.topic)
     for (const t of topics) if (!IDX[cx].themes[t]) say('错', cx, '界面', file, `topic 写的主题「${t}」在 业务/模块业务/ 下没有照新结构写的文件夹`)
     const stepCheck = (sc) => {
@@ -167,7 +166,7 @@ for (const cx of names) {
       if (!topics.includes(t)) return say('错', cx, '界面', file, `屏 ${sc.id} 的 step 指的主题「${t}」不在这一份的 topic 里`)
       const th = IDX[cx].themes[t]
       if (!th) return
-      if (/^g-/.test(no)) { if (!th.steps.has(no)) say('错', cx, '界面', file, `屏 ${sc.id} 对着的 ${no}：主题 ${t} 的流程里没有对着这一句目的的一步（不在流程里的，写命令或者查询的号）`) }
+      if (/^g-/.test(no)) { if (!th.steps.has(no)) say('错', cx, '界面', file, `屏 ${sc.id} 对着的 ${no}：主题 ${t} 的树上${th.goals.has(no) ? '这一句没有写谁来办（who），不是有人办的一步' : '没有这一句目的'}（屏对着的是功能那一层、或者有人去查的查询那一句；没有这样一句的，写命令或者查询的号）`) }
       else if (!th.acts.has(no)) say('错', cx, '界面', file, `屏 ${sc.id} 对着的「${no}」：主题 ${t} 里没有这个号的命令或者查询`)
     }
     const used = new Set()

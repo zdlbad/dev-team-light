@@ -39,7 +39,7 @@ h2 .zoom{margin-left:auto;display:flex;gap:4px}
 .role{display:inline-block;font-size:12px;padding:0 8px;border-radius:9px;border:1px solid;white-space:nowrap}
 .role.指挥{background:var(--area);border-color:var(--area-line)}
 .role.项目管理{background:var(--c4);border-color:var(--c4l)}
-.role.业务{background:var(--c1);border-color:var(--c1l)}
+.role.业务建模{background:var(--c1);border-color:var(--c1l)}
 .role.架构{background:var(--data);border-color:var(--data-line)}
 .role.UI设计{background:var(--c5);border-color:var(--c5l)}
 .role.软件工程师{background:var(--c3);border-color:var(--c3l)}
@@ -153,29 +153,35 @@ const RECENT = DATA.RECENT ?? []   // 今天的流水 { date, rows }，形状是
 const SCENE = DATA.SCENE ?? {
   now: [   // 同时在干的每个角色一项；页面按 since 先后排
     { role: '架构', context: '样例系统', task: 'N-02.2', stage: '架构', step: '给主题「服务发生与申报」的目标代码结构起英文名', since: '2026-11-09 15:40', reads: ['业务/模块业务/g5/', '代码/对照.json'], writes: ['模型/g5/名字.json'], stop: '清单里新加的每条都有 call 和 out，流程页能画出来；碰到清单里没有的行为停下来问' },
-    { role: '业务', context: '聊天 app', task: 'N-07.2', stage: '业务', step: '照 N-07 拆出的功能，写聊天 app 的概念「聊天」和它听的事件「协议已签」', since: '2026-11-09 15:55', reads: ['项目管理/需求.json', '上下文/样例系统/业务/模块业务/g3/'], writes: ['业务/概念/聊天.json', '业务/概念/协议已签.json'], stop: '两个概念各有一句定义和出处；原料没说的别编，停下来问' } ],
+    { role: '业务建模', context: '聊天 app', task: 'N-07.2', stage: '业务', step: '照 N-07 拆出的功能，写聊天 app 的概念「聊天」和它听的事件「协议已签」', since: '2026-11-09 15:55', reads: ['项目管理/需求.json', '上下文/样例系统/业务/模块业务/g3/'], writes: ['业务/概念/聊天.json', '业务/概念/协议已签.json'], stop: '两个概念各有一句定义和出处；原料没说的别编，停下来问' } ],
   waiting: [
     { id: 'q-1', role: '架构', context: '样例系统', q: '「扣」是基金账户的行为，还是基金的？', why: '扣一笔要先看所有账户加起来没超这一季的钱，这条规则在基金那一层；但钱是从一个账户里扣的。', lean: { pick: '基金.扣(账户类型, 金额)', why: '让根守总额，根再调账户减；账户不单独对外' }, options: ['基金.扣(账户类型, 金额)', '基金账户.扣(金额)', '两层都有'], goto: { page: '架构与代码', hash: '样例系统/g2' } },
-    { id: 'q-2', role: '业务', context: '聊天 app', q: '聊天 app 的业务主题从原料的哪一份读？', why: '原料里只有样例系统的政策文件，没有 app 的；要么你口述，要么先不画它的全局图。', lean: { pick: '先不画', why: '没有原料的东西写出来是编的' }, options: ['先不画', '我口述你记', '从样例系统的主题里抽'], goto: null },
+    { id: 'q-2', role: '业务建模', context: '聊天 app', q: '聊天 app 的业务主题从原料的哪一份读？', why: '原料里只有样例系统的政策文件，没有 app 的；要么你口述，要么先不画它的全局图。', lean: { pick: '先不画', why: '没有原料的东西写出来是编的' }, options: ['先不画', '我口述你记', '从样例系统的主题里抽'], goto: null },
     { id: 'q-3', role: '项目管理', context: null, q: 'N-07 开聊天要不要分到第二期？', why: '它依赖 N-01 建档，建档第一期就完；但聊天 app 一个字都还没开。', lean: { pick: '第二期', why: '第一期只做样例系统，别把 app 拖进来' }, options: ['第二期', '第三期', '不做'], goto: { page: '项目管理', hash: '' } } ],
-  today: [
+  today: [   // 头一趟（09:12 派出、10:05 交回）的角色故意留着旧名字「业务」：老日志里是这样记的，页面照「业务建模」办
     { ts: '09:12', kind: '派出', role: '业务', context: '样例系统', task: 'N-02.2', stage: '业务', text: '写主题「服务发生与申报」的业务', files: ['业务/模块业务/g5/'] },
-    { ts: '10:05', kind: '交回', role: '业务', context: '样例系统', text: '七个文件写好；两处原料没说的记成了待定' },
-    { ts: '10:05', kind: '问', role: '业务', context: '样例系统', q: 'q-0', text: '上门服务的签到由谁记？原料只说「服务后记录」' },
+    { ts: '10:05', kind: '交回', role: '业务', context: '样例系统', text: '六个文件写好；两处原料没说的记成了待定' },
+    { ts: '10:05', kind: '问', role: '业务建模', context: '样例系统', q: 'q-0', text: '上门服务的签到由谁记？原料只说「服务后记录」' },
     { ts: '10:30', kind: '答', role: '指挥', context: '样例系统', q: 'q-0', text: '你答：照护伙伴回来录，不做现场签到' },
-    { ts: '10:31', kind: '派出', role: '业务', context: '样例系统', task: 'N-02.2', stage: '业务', text: '照答案改录服务记录那一步' },
-    { ts: '10:40', kind: '交回', role: '业务', context: '样例系统', text: '改了那一步' },
+    { ts: '10:31', kind: '派出', role: '业务建模', context: '样例系统', task: 'N-02.2', stage: '业务', text: '照答案改录服务记录那一步' },
+    { ts: '10:40', kind: '交回', role: '业务建模', context: '样例系统', text: '改了那一步' },
     { ts: '10:45', kind: '定下', role: '你', context: '样例系统', task: 'N-02.2', stage: '业务', text: '你在业务页按了定下，日程里 N-02.2 的业务填 11-09', files: ['项目管理/日程.json'] },
     { ts: '11:20', kind: '派出', role: '项目管理', context: null, text: '把 N-07 拆成功能、标上下文', files: ['需求.json', '日程.json'] },
     { ts: '11:50', kind: '交回', role: '项目管理', context: null, text: '拆成两个功能：样例系统发事件、聊天 app 听事件开聊天' },
     { ts: '11:50', kind: '问', role: '项目管理', context: null, q: 'q-3', text: 'N-07 分到第二期？' },
-    { ts: '14:00', kind: '派出', role: '业务', context: '聊天 app', text: '读原料画聊天 app 的全局图' },
-    { ts: '14:20', kind: '交回', role: '业务', context: '聊天 app', text: '原料里没有 app 的内容，停下' },
-    { ts: '14:20', kind: '问', role: '业务', context: '聊天 app', q: 'q-2', text: '聊天 app 的业务主题从哪读？' },
+    { ts: '14:00', kind: '派出', role: '业务建模', context: '聊天 app', text: '读原料画聊天 app 的全局图' },
+    { ts: '14:20', kind: '交回', role: '业务建模', context: '聊天 app', text: '原料里没有 app 的内容，停下' },
+    { ts: '14:20', kind: '问', role: '业务建模', context: '聊天 app', q: 'q-2', text: '聊天 app 的业务主题从哪读？' },
     { ts: '15:40', kind: '派出', role: '架构', context: '样例系统', task: 'N-02.2', stage: '架构', text: '给主题「服务发生与申报」起英文名', files: ['模型/g5/名字.json'] },
-    { ts: '15:55', kind: '派出', role: '业务', context: '聊天 app', task: 'N-07.2', stage: '业务', text: '照 N-07 拆出的功能写聊天 app 的概念「聊天」和事件「协议已签」', files: ['业务/概念/聊天.json', '业务/概念/协议已签.json'] },
+    { ts: '15:55', kind: '派出', role: '业务建模', context: '聊天 app', task: 'N-07.2', stage: '业务', text: '照 N-07 拆出的功能写聊天 app 的概念「聊天」和事件「协议已签」', files: ['业务/概念/聊天.json', '业务/概念/协议已签.json'] },
     { ts: '16:05', kind: '问', role: '架构', context: '样例系统', q: 'q-1', text: '「扣」是基金账户的行为还是基金的？' } ] }
 if (!Array.isArray(SCENE.now)) SCENE.now = []   // 新建项目的 现场.json 里 now 还是 null 时，当没人在干
+// 业务建模这个角色以前叫「业务」：老的现场、日志里记的还是旧名字，读进来就换成新名字，泳道、颜色、流水都照「业务建模」办
+const ROLE_NOW = { '业务': '业务建模' }
+for (const x of [...SCENE.now, ...(SCENE.waiting ?? []), ...(SCENE.today ?? []), ...RECENT.flatMap((d) => d.rows ?? [])]) {
+  if (ROLE_NOW[x.role]) x.role = ROLE_NOW[x.role]
+  if (ROLE_NOW[x.to]) x.to = ROLE_NOW[x.to]
+}
 
 // 项目管理那两份的节选：需求.json 的功能（编号、标题、上下文、状态）＋ 日程.json 的里程碑与任务
 const ITEMS = DATA.ITEMS ?? {
@@ -221,7 +227,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // 角色名可能带空格（UI 设计）：类名去掉空格
 const role = (r) => `<span class="role ${esc(String(r).replace(/s+/g, ''))}">${esc(r)}</span>`
 const cxt = (c) => c ? `<span class="cxt">${esc(c)}</span>` : `<span class="cxt">项目级</span>`
-const COLOR = { '项目管理': 'var(--c4l)', '业务': 'var(--c1l)', 'UI 设计': 'var(--c5l)', '架构': 'var(--data-line)', '软件工程师': 'var(--c3l)', '你': 'var(--red)' }
+const COLOR = { '项目管理': 'var(--c4l)', '业务建模': 'var(--c1l)', 'UI 设计': 'var(--c5l)', '架构': 'var(--data-line)', '软件工程师': 'var(--c3l)', '你': 'var(--red)' }
 const colorOf = (r) => COLOR[r] ?? 'var(--ink-3)'   // 名单外的角色灰色
 let answered = {}   // 小样里按了哪个，真做时写回 现场.json 并记一条「答」
 let lzoom = 0       // 泳道看多宽：0 全天，60 一小时，180 三小时
@@ -303,7 +309,7 @@ function trips() {
 function asksOnLane() {
   const open = {}, out = []
   SCENE.today.forEach((e, i) => {
-    // 问上游角色的（to 是架构、业务）不在「你」那道上等
+    // 问上游角色的（to 是架构、业务建模）不在「你」那道上等
     if (e.kind === '问' && e.to && e.to !== '你') return
     if (e.kind === '问') { open[e.q] = { start: T(e.ts), text: e.text, who: e.role, i }; out.push(open[e.q]) }
     else if ((e.kind === '答' || e.kind === '撤问') && open[e.q]) { open[e.q].end = T(e.ts); delete open[e.q] }
@@ -312,7 +318,7 @@ function asksOnLane() {
 }
 function lanesView() {
   // 固定的先后；名单外的角色今天出现过也补一行，免得新角色不上泳道
-  const ROLES = ['项目管理', '业务', 'UI 设计', '架构', '软件工程师']
+  const ROLES = ['项目管理', '业务建模', 'UI 设计', '架构', '软件工程师']
   const seen = [...SCENE.today.map((e) => e.role), ...(SCENE.now ?? []).map((n) => n.role)].filter((r) => r && r !== '你' && r !== '指挥' && !ROLES.includes(r))
   const rows = [...ROLES, ...new Set(seen), '你']
   const W = mainW(), L = 76, R = 12, ROW = 18, TOP = 16
@@ -355,7 +361,7 @@ function lanesView() {
 // 去另一页：工作台里是 /<项目>/<页>（前缀在 WB.base），单开只是个占位
 const pageHref = (page) => (DATA.WB ? `${DATA.WB.base ?? ''}/${encodeURIComponent(page)}` : '#')
 // 问题的 lean 可以是一句话（角色交回时常这么写）或 { pick, why }；options 没有时只剩「照偏向」和「另说」；goto 可以只是页名
-// 问题留在各自页上的角色（业务：问题记在主题的待定文件里；UI 设计：问题挂在小样那一屏上），这里一页一行几条、链过去
+// 问题留在各自页上的角色（业务建模：问题记在主题的待定文件里；UI 设计：问题挂在小样那一屏上），这里一页一行几条、链过去
 const PAGE_ASKS = DATA.PAGE_ASKS ?? { '业务': 3, '界面': 2 }
 function asksView() {
   const qs = SCENE.waiting.filter((q) => !answered[q.id])

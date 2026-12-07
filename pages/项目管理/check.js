@@ -74,12 +74,12 @@ const cases = [
     && cxSec('sample-care', '样例系统').children.find((c) => c.tag === 'table').innerHTML.includes('<th>期</th><th>这一期做什么</th><th>截止</th><th>需求</th><th>进度</th>')],
   ['项目那行小字', () => { const a = deepText(secs()[0]), c = deepText(secs()[1]);
     return a.includes('2 个上下文（样例系统、沟通 app）') && a.includes('没人在干') && a.includes('等你答 0 条') && a.includes('需求做 20 条 / 共 24 条') && a.includes('任务完成 1 条')
-      && c.includes('2 个上下文（消息、通讯录）') && c.includes('架构 在做 C-02 ：给主题「消息」的目标代码结构起英文名； 业务 在做 C-04 ：照第二期的目标写群聊这个主题的业务') && c.includes('等你答 1 条') && c.includes('需求做 4 条 / 共 6 条') && c.includes('任务完成 1 条') }],
+      && c.includes('2 个上下文（消息、通讯录）') && c.includes('架构 在做 C-02 ：给主题「消息」的目标代码结构起英文名； 业务建模 在做 C-04 ：照第二期的目标写群聊这个主题的业务') && c.includes('等你答 1 条') && c.includes('需求做 4 条 / 共 6 条') && c.includes('任务完成 1 条') }],
   // 小节标题后那串小字：只数这个上下文的；在干谁看 scene.now 里的 task 落在哪个上下文的需求上（C-02、C-04 都是 消息 的）
   ['小节那串小字', () => { const a = cxSec('sample-care', '样例系统').innerHTML, k = cxSec('sample-care', '沟通 app').innerHTML, m = cxSec('sample-chat', '消息').innerHTML, t = cxSec('sample-chat', '通讯录').innerHTML;
     return a.includes('做 <b>16</b> 条 / 共 16 条') && a.includes('任务完成 <b>1</b> 条') && a.includes('没人在干')
       && k.includes('做 <b>4</b> 条 / 共 4 条') && k.includes('任务完成 <b>0</b> 条') && k.includes('没人在干')
-      && m.includes('做 <b>2</b> 条 / 共 4 条') && m.includes('任务完成 <b>0</b> 条') && m.includes('在干：<b>架构</b>（C-02）、<b>业务</b>（C-04）')
+      && m.includes('做 <b>2</b> 条 / 共 4 条') && m.includes('任务完成 <b>0</b> 条') && m.includes('在干：<b>架构</b>（C-02）、<b>业务建模</b>（C-04）')
       && t.includes('做 <b>2</b> 条 / 共 2 条') && t.includes('任务完成 <b>1</b> 条') && t.includes('没人在干') }],
   // 截止标红按上下文算：聊天 M1 截止 10-30 过了，消息 的 C-02 没完 → 红；通讯录 的 C-01 四段全做完 → 同一期不红；养老 M1 截止还没到
   ['截止过期标红按上下文算', () => msRow('sample-chat', '消息', 'M1').innerHTML.includes('class="due late"') && msRow('sample-chat', '消息', 'M1').innerHTML.includes('过了') && !msRow('sample-chat', '通讯录', 'M1').innerHTML.includes('late') && msRow('sample-chat', '通讯录', 'M1').innerHTML.includes('class="due">2026-10-30')

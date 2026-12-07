@@ -102,7 +102,7 @@ reset()
   r = act('答', { flow: '01-开户', step: 1, rule: 'r-2', text: '不收' })
   check('流程上的规则和问题页面上不答：说是旧写法，文件不动', !r.ok && r.error.includes('旧写法') && !read(FLOW).steps[0].rules[1].answer && read(FLOW).steps[0].rules[1].status === '待定', r) }
 
-// —— 模块业务上的待定：新写法的主题是一个文件夹七个文件，待定单放 待定.json；旧写法的主题（一个文件）页面上不答 ——
+// —— 模块业务上的待定：新写法的主题是一个文件夹六个文件，待定单放 待定.json；旧写法的主题（一个文件）页面上不答 ——
 const TH = '上下文/后台/业务/模块业务/g1/', ASKS = TH + '待定.json'
 function withTheme() {
   reset()
@@ -113,7 +113,7 @@ function withTheme() {
 }
 const theme = (t = 'g1') => pageData(P, '业务').BIZ['后台'].MODULES[t]
 withTheme()
-check('新写法的主题：七个文件合成一份，带 folder；没写的文件当成空的；旧写法的原样、不带 folder', theme().folder === true && theme().title === '开户' && theme().members.length === 1 && Array.isArray(theme().goals) && theme().mapping.goals.length === 0 && theme().asks.length === 2 && theme('g9').folder === undefined && theme('g9').topic === 'g9')
+check('新写法的主题：六个文件合成一份，带 folder；没写的文件当成空的；旧写法的原样、不带 folder', theme().folder === true && theme().title === '开户' && theme().members.length === 1 && Array.isArray(theme().goals) && theme().mapping.goals.length === 0 && theme().asks.length === 2 && theme('g9').folder === undefined && theme('g9').topic === 'g9')
 check('没答的待定带记号；红点只数新写法的主题里没答的', theme().asks[0].sig && pageData(P, '业务').OPEN['后台/module/g1'] === 2 && !('后台/module/g9' in pageData(P, '业务').OPEN))
 r = act('答', { module: 'g1', ask: 'ask-1', text: '一个', sig: theme().asks[0].sig })
 check('答新写法主题的待定：写回 待定.json 的那一条，别的条、别的文件不动', r.ok && read(ASKS).asks[0].answer === '一个' && !!read(ASKS).asks[0].answeredAt && !read(ASKS).asks[1].answer && read(TH + '主题.json').title === '开户' && pageData(P, '业务').OPEN['后台/module/g1'] === 1, r)
@@ -122,13 +122,13 @@ check('答过的不再答', !r.ok && r.error.includes('已经答过了') && read
 withTheme(); { const sig = theme().asks[1].sig, d = read(ASKS); d.asks[1].options = ['留', '不留', '留一年']; write(ASKS, d)
   r = act('答', { module: 'g1', ask: 'ask-2', text: '留', sig }) }
 check('待定在页面开着时改过：不记', !r.ok && r.error.includes('刷新') && !read(ASKS).asks[1].answer, r)
-withTheme(); write('现场.json', { now: [{ role: '业务', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }], waiting: [] })
+withTheme(); write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }], waiting: [] })
 r = act('答', { module: 'g1', ask: 'ask-1', text: '一个' })
-check('业务正在改这个主题的文件夹：先答不了，页面数据上带着是谁在改', !r.ok && r.error.includes('业务') && theme().locked?.role === '业务' && !read(ASKS).asks[0].answer, r)
+check('业务建模正在改这个主题的文件夹：先答不了，页面数据上带着是谁在改', !r.ok && r.error.includes('业务建模') && theme().locked?.role === '业务建模' && !read(ASKS).asks[0].answer, r)
 withTheme()
 { const CMF = TH + '留言.json', opc = () => pageData(P, '业务').OPENC
   r = act('主题留言', { module: 'g1', op: 'add', about: { topic: true }, text: '加一句为什么' })
-  check('在主题上留言：写进 留言.json，起号 cm-1；页面数据带着它，左边栏数没处理的', r.ok && r.id === 'cm-1' && read(CMF).comments[0].text === '加一句为什么' && theme().comments.length === 1 && opc()['后台/module/g1'] === 1, r)
+  check('在主题上留言：写进 留言.json，起号 cm-1；页面数据带着它，业务页「业务」一栏主题那一行后面数没处理的', r.ok && r.id === 'cm-1' && read(CMF).comments[0].text === '加一句为什么' && theme().comments.length === 1 && opc()['后台/module/g1'] === 1, r)
   { const d = read(CMF); d.comments[0].done = { at: '2026-01-02 10:00', say: '加了' }; write(CMF, d) }
   check('角色写了 done 的留言不再数成没处理的', !('后台/module/g1' in opc()))
   r = act('主题留言', { module: 'g1', op: 'edit', id: 'cm-1', text: '再加一句' })
@@ -140,9 +140,9 @@ withTheme()
   write(CMF, { comments: Array.from({ length: 103 }, (_, i) => ({ id: 'cm-' + (i + 1), about: { topic: true }, text: '话', at: '2026-01-01 09:00', done: { at: '2026-01-01 ' + String(1000 + i), say: '好' } })) })
   r = act('主题留言', { module: 'g1', op: 'add', about: { goal: 'g-1' }, text: '新的一条' })
   { const c = read(CMF).comments; check('处理过的只留最近 100 条，没处理的全留', r.ok && r.id === 'cm-104' && c.length === 101 && !c.some((x) => ['cm-1', 'cm-2', 'cm-3'].includes(x.id)) && c.some((x) => x.id === 'cm-4') && c.some((x) => x.id === 'cm-104'), c.length) }
-  write('现场.json', { now: [{ role: '业务', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }], waiting: [] })
+  write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }], waiting: [] })
   r = act('主题留言', { module: 'g1', op: 'add', about: { topic: true }, text: '这时候留' })
-  check('业务正在改这个主题：先留不了言', !r.ok && r.error.includes('业务'), r)
+  check('业务建模正在改这个主题：先留不了言', !r.ok && r.error.includes('业务建模'), r)
 }
 withTheme()
 r = act('答', { module: 'g9', ask: 'q-1', text: '好' })
@@ -150,16 +150,15 @@ check('旧写法的主题：页面上不答它的待定', !r.ok && r.error.inclu
 { const pj = read('项目.json'); pj.kernel = { concepts: ['卡', '账户', '没用到的'] }; write('项目.json', pj)
   const uses = pageData(P, '业务').USES.c1
   check('新写法的主题没有概念文件：它的概念照成员算（根成员和它装着的），上下文地图数得出用了共享内核的哪几个', uses.includes('卡') && uses.includes('账户') && !uses.includes('没用到的'), uses) }
-// 屏的 step 指着新写法主题里的号：工作台照主题的七个文件推出念给人听的几栏
+// 屏的 step 指着新写法主题里的号：工作台照主题的六个文件推出念给人听的几栏
 withTheme()
-write(TH + '目的.json', { goals: [{ id: 'g-1', desc: '替客户把账户开好。', addressed: 'flow', expl: '先填表，再存。', 'sub-goals': [
-  { id: 'g-1.1', desc: '客户的资料要记进账户。', addressed: 'feature', expl: '一件事。', 'sub-goals': [] }, { id: 'g-1.2', desc: '开好的账户能存钱。', addressed: 'feature', expl: '一件事。', 'sub-goals': [] }] }] })
-write(TH + '流程.json', { flows: [{ id: 'fl-1', name: '从填表到开好户', steps: [{ goal: 'g-1.1', who: '管理员', use: 'c-1' }, { goal: 'g-1.2', who: '管理员', use: 'c-3' }] }], tours: [] })
+write(TH + '问题空间解构.json', { goals: [{ id: 'g-1', name: '开户', desc: '替客户把账户开好。', addressed: 'flow', 'sub-goals': [
+  { id: 'g-1.1', desc: '客户的资料要记进账户。', addressed: 'feature', who: '管理员', 'sub-goals': [] }, { id: 'g-1.2', desc: '开好的账户能存钱。', addressed: 'feature', who: '管理员', 'sub-goals': [] }] }] })
 write(TH + '应用层.json', { commands: [{ id: 'c-1', name: '照资料开账户' }, { id: 'c-2', name: '改手机号' }, { id: 'c-3', name: '存第一笔钱' }], queries: [{ id: 'q-1', name: '查看一个账户' }] })
 { const a = screen('N-1', 'a'), b = screen('N-1', 'b'), sigA = a.sig
-  check('屏的 step 写目的号：推出它是主题流程的第几步、那一句目的；需求上带主题的名字', a.stepKind === '步' && a.stepFlow === '从填表到开好户' && a.stepNo === 1 && a.stepTitle === '客户的资料要记进账户。' && reqOf('N-1').topicTitle?.[0] === '开户', a)
-  check('屏的 step 写命令的号：推出命令的名字，不带流程和步号', b.stepKind === '命令' && b.stepTitle === '改手机号' && b.stepFlow === undefined && b.stepNo === undefined, b)
-  { const d = read(TH + '目的.json'); d.goals[0]['sub-goals'][0].desc = '客户的资料要一样不少记进账户。'; write(TH + '目的.json', d) }
+  check('屏的 step 写目的号：推出它是哪个事项里的一步、那一句目的；需求上带主题的名字', a.stepKind === '步' && a.stepItem === '开户' && a.stepTitle === '客户的资料要记进账户。' && reqOf('N-1').topicTitle?.[0] === '开户', a)
+  check('屏的 step 写命令的号：推出命令的名字，不带事项', b.stepKind === '命令' && b.stepTitle === '改手机号' && b.stepItem === undefined, b)
+  { const d = read(TH + '问题空间解构.json'); d.goals[0]['sub-goals'][0].desc = '客户的资料要一样不少记进账户。'; write(TH + '问题空间解构.json', d) }
   check('主题里那一句目的改了：屏的记号不变（推出来的几栏不算进记号）', screen('N-1', 'a').sig === sigA && screen('N-1', 'a').stepTitle === '客户的资料要一样不少记进账户。')
   { const d = read(UI + 'N-1.json'); d.views[0].screens[0].step = 'g-9'; write(UI + 'N-1.json', d) }
   check('step 指不到的：不给这几栏', screen('N-1', 'a').stepKind === undefined && screen('N-1', 'a').stepTitle === undefined)
@@ -201,19 +200,21 @@ const decideAll = (date) => { const d = read(UI + 'N-1.json'); for (const s of d
 
 fresh(); noScreens()
 check('什么都没派过：四段全灰', show(prog()) === '灰灰灰灰' && show(prog('N-9')) === '灰灰灰灰', prog())
-out('业务', '2026-11-02')
-check('业务派出过：业务黄', show(prog()) === '黄灰灰灰', prog())
+out('业务建模', '2026-11-02')
+check('业务建模派出过：业务黄', show(prog()) === '黄灰灰灰', prog())
 out('架构', '2026-11-03'); out('UI 设计', '2026-11-03')
 check('架构、界面派出过：业务绿，架构和界面同时黄', show(prog()) === '绿黄黄灰' && prog().业务 === '2026-11-03', prog())
 out('软件工程师', '2026-11-05')
 check('编码派出过：架构绿，编码黄；界面不因为编码开始了就绿', show(prog()) === '绿绿黄黄', prog())
-check('别的任务的派出不算到这一条上', (out('业务', '2026-11-05', 'N-2'), show(prog()) === '绿绿黄黄' && show(prog('N-2')) === '黄灰灰灰'))
+check('别的任务的派出不算到这一条上', (out('业务建模', '2026-11-05', 'N-2'), show(prog()) === '绿绿黄黄' && show(prog('N-2')) === '黄灰灰灰'))
 logRow('2026-11-06', { kind: '派出', role: '项目管理', task: 'N-1', text: 'x' })
 check('项目管理、指挥的派出不算哪一段', show(prog()) === '绿绿黄黄')
-fresh(); noScreens(); out('业务', '2026-11-02'); out('建模', '2026-11-03')
+fresh(); noScreens(); out('业务', '2026-11-02')
+check('老日志里角色还叫「业务」的：照旧算在业务那一段', show(prog()) === '黄灰灰灰', prog())
+out('建模', '2026-11-03')
 check('老日志里角色还叫「建模」的：算在架构那一段', show(prog()) === '绿黄灰灰', prog())
 
-fresh(); out('业务', '2026-11-02'); out('UI 设计', '2026-11-03')
+fresh(); out('业务建模', '2026-11-02'); out('UI 设计', '2026-11-03')
 check('有小样、屏没定全：界面黄', show(prog()) === '绿灰黄灰', prog())
 decideAll('2026-11-04')
 check('屏全定下了：界面绿，日期是最后定下的那天', show(prog()) === '绿灰绿灰' && prog().界面 === '2026-11-04', prog())
