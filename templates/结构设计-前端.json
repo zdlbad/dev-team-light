@@ -1,6 +1,5 @@
 {
-  "_": "前端结构设计的默认：照 React 常用的按功能分（bulletproof-react 那一路）。kind 写「前端」；软件工程师拿它来、照上下文改，定下的存 上下文/<名>/代码/规范/结构设计.json",
-  "kind": "前端",
+  "_": "前端结构设计的默认：照 React 常用的按功能分（bulletproof-react 那一路）。这个上下文有前端时，软件工程师拿它来、照上下文改，定下的存 上下文/<名>/代码/规范/结构设计-前端.json",
   "app": [
     { "dir": "main.tsx", "holds": "入口，挂上 provider 和 router" },
     { "dir": "provider.tsx", "holds": "全局的 provider：取数缓存、登录状态、主题" },

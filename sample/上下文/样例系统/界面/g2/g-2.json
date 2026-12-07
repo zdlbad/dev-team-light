@@ -1,0 +1,27 @@
+{
+  "topic": "g2",
+  "goal": "g-2",
+  "views": [
+    {
+      "who": "照护伙伴",
+      "screens": [
+        {
+          "id": "balance",
+          "title": "她名下基金还剩多少",
+          "file": "balance.html",
+          "step": "g-2.3",
+          "shows": [
+            "这一季还剩多少",
+            "这个月扣了什么"
+          ],
+          "does": [
+            {
+              "act": "看明细",
+              "to": "完"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

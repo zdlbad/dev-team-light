@@ -3,6 +3,22 @@
   "members": {
     "参与者档案": {
       "name": "ParticipantFile",
+      "attrs": {
+        "My Aged Care 编号": "myAgedCareId",
+        "她在哪一段": "state",
+        "决定通知书": "noticeOfDecisionId",
+        "批到的分级和路径": "level",
+        "批了的服务类型": "allowedServiceTypes",
+        "签了的服务协议": "signedAgreement",
+        "共付比例": "copay",
+        "分到资金的日期": "fundsAllocatedOn",
+        "分到的是全额还是一部分": "allocationKind",
+        "建档日期": "registeredOn",
+        "批到的分级和路径-分级": "level",
+        "批到的分级和路径-路径": "pathway",
+        "签了的服务协议-签的协议": "agreementId",
+        "签了的服务协议-签约日期": "signedOn"
+      },
       "behaviors": {
         "b-1": "register",
         "b-2": "recordAgreement",
@@ -22,6 +38,12 @@
     },
     "基金账户": {
       "name": "FundAccount",
+      "attrs": {
+        "哪位老人名下的": "participantId",
+        "她名下的基金": "fund",
+        "服务类型": "serviceType",
+        "余额": "balance"
+      },
       "behaviors": {
         "b-6": "open",
         "b-7": "deduct",
@@ -35,7 +57,8 @@
   },
   "services": {
     "ds-1": {
-      "name": "FundAllocation"
+      "name": "FundAllocation",
+      "method": "allocate"
     }
   },
   "events": {

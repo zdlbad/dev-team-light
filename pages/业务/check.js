@@ -10,7 +10,7 @@ global.document = { getElementById: el, querySelector: el, querySelectorAll: () 
 global.window = { addEventListener() {} };
 global.location = { hash: '', search: '' };
 global.innerWidth = 1200; global.innerHeight = 800;
-// tail：跑完页面脚本再接着跑的一句，用来模拟点了一个概念、答了一条问题；pre：页面画第一遍之前先跑的一句，用来换掉写死的样例。交回的一串分五截：画布、左边栏里「业务」那一棵树、开着的窗口（一个都没开就是空的）、「系统功能」「成员」两栏、整页的骨架。
+// tail：跑完页面脚本再接着跑的一句，用来模拟点了一个概念、答了一条问题；pre：页面画第一遍之前先跑的一句，用来换掉写死的样例。交回的一串分五截：画布、左边栏里「业务」那一棵树、开着的窗口（一个都没开就是空的）、「系统功能」「成员」两块、整页的骨架。
 // 一条断言六栏：地址、看画出来的东西对不对的函数、tail、注入的数据（不给就用页面里写死的样例）、地址「?」后面的参数（主题页认 open=all、pop=… 这些）、pre（只在看新写法的那一段里用，比如放进一个旧写法的主题）
 const FIRST_DRAW = ";({ cx: context, v: view } = parseHash('map'))"
 if (script.split(FIRST_DRAW).length !== 2) throw new Error('页面脚本里找不到画第一遍的那一句')
@@ -236,6 +236,23 @@ const runOld = (hash, data, tail = '') => { const w = global.window, h = global.
   global.window = { addEventListener() {}, DATA: data }; global.location.hash = hash
   for (const k of Object.keys(els)) delete els[k]; for (const k of Object.keys(docOn)) delete docOn[k]
   try { eval(OLDSCRIPT + '\n' + tail + '\n'); return { main: els.main.innerHTML, nav: els.nav.innerHTML } } finally { global.window = w; global.location.hash = h } }
+// ---- 做不做和先后用的 ----
+// 单开时页面上这一份（DEC.items）、表里一行一行的键和样子（do 做、un 还没定、re 再看、no 不做）、事项画布最上面那一行
+const DECOUT = "els.canvas.innerHTML += '<!--dec:' + JSON.stringify(DEC ? DEC.items : null) + '-->'"
+const decItems = (s) => JSON.parse((mainHtml(s).match(/<!--dec:(.*?)-->/) ?? [])[1] ?? 'null')
+const decTbl = (s) => [...mainHtml(s).matchAll(/<tr class="(\w+)" data-dec-row="([^"]+)">/g)].map((m) => m[2] + ':' + m[1]).join()
+const decBarOf = (s) => (mainHtml(s).match(/<div class="decbar"[\s\S]*?<\/div>/) ?? [''])[0]
+// 按做不做的三个按钮、上移下移；改先后的数、为什么那一格
+const DECBTN = (key, ds) => "fire(els.main.on.click, { target: at({ 'button[data-dec-key]': { dataset: " + JSON.stringify({ decKey: key, ...ds }) + " } }) });"
+const DECIN = (key, ds, value) => "fire(els.main.on.change, { target: at({ 'input[data-dec-key]': { dataset: " + JSON.stringify({ decKey: key, ...ds }) + ", value: " + JSON.stringify(value) + " } }) });"
+// 工作台上：按了以后发 做不做 出去，后端回 resp；记下发出去的几次。假的 fetch 当场就回（不等下一轮），断言里看得到回来以后画的
+const DECFETCH = (resp) => "global.__decPosts = []; { const sync = (v) => ({ then: (f) => sync(f(v)) }); global.fetch = (u, o) => { global.__decPosts.push({ u, body: JSON.parse(o.body) }); return sync({ json: () => (" + JSON.stringify(resp) + ") }) } };"
+const FETCH0 = global.fetch
+// 样板 sample/ 那一份做不做和先后
+const DECFILE = JSON.parse(fs.readFileSync(`${__dirname}/../../sample/做不做和先后.json`, 'utf8'))
+// 往写死的 g5 里放一个只列了的业务事项：只写了 name、desc、scene、source
+const LISTED = { id: 'g-4', name: '服务投诉的受理', desc: '老人和家属对服务的每一次投诉，都有人接住、有回音', scene: '李桂芳女士的女儿打电话来说，周二的上门洗澡没人来，也没人通知。因此要求：每一次投诉都记下来；三天之内有人回电话', source: '原料《服务协议》第九条' }
+const LISTEDPRE = 'SAMPLE_MODULES.g5.goals.push(' + JSON.stringify(LISTED) + '); '
 const cases = [
   ['#map', (s) => s.includes('<svg') && s.includes('参与者档案与她名下的钱')],
   ['#concepts/g2', (s) => s.includes('<svg') && s.includes('class="stub"') && s.includes('class="nd"')],
@@ -246,7 +263,7 @@ const cases = [
   ['#共享内核/kernel', (s) => s.includes('只在这里写一遍') && s.includes('<h3 class="msh">共用的概念<small>4 个</small></h3>') && s.includes('照护伙伴') && s.includes('哪个上下文用了哪几个') && mlBiz(s).includes('<div class="tr on" style="--d:0"><span class="tri"></span><a class="nm" data-go="x:kernel"><b>共享内核</b></a>')],
   // 「业务」一栏的树根：一个上下文一行系统，一打开都展开着；共享内核排在各系统后面，「旧写法」那一组在最下面
   ['#map', (s) => { const b = mlBiz(s); return b.includes('data-tg="sys:样例系统" title="收起">▾</span>') && b.includes('data-tg="sys:排版系统" title="收起">▾</span>') && b.lastIndexOf('data-go="sys:') < b.indexOf('data-go="x:kernel"') && b.indexOf('data-go="x:kernel"') < b.indexOf('data-tg="x:oldg"') && !b.includes('上下文地图') && !b.includes('全局图') }],
-  // 什么都没选：画布画上下文地图，标题下面一行灰字说这一页怎么用（只有这一屏上写），「业务」一栏没有一行亮着，「系统功能」「成员」两栏说一句选中了才列
+  // 什么都没选：画布画上下文地图，标题下面一行灰字说这一页怎么用（只有这一屏上写），「业务」一栏没有一行亮着，「系统功能」「成员」两块说一句选中了才列
   ['#cxmap', (s) => s.includes('<h2 class="ttl">上下文地图</h2>') && s.includes('<p class="howto">怎么用：左边栏的一棵树是业务本身') && s.includes('class="diagram cxmap"') && s.includes('class="kn"') && s.includes('协议已签') && s.includes('<td class="n">共享内核</td>') && !mlBiz(s).includes('class="tr on"') && !/class="tr off[^"]* on"/.test(mlBiz(s)) && mlFn(s).includes('选中一个系统、一个主题或者它下面的一级') && mlMem(s).includes('选中一个系统、一个主题或者它下面的一级')],
   ['#cxmap', (s) => s.includes('class="sp sel"') && s.includes('<tr class="sel" data-cx="care">'), "selected = 'care'; render()"],
   // 排版：画出来的矩形不出画布
@@ -288,11 +305,16 @@ const cases = [
   ['', (s) => mlCanvas(s).includes('<h2 class="ttl">样例系统</h2>') && !mlCanvas(s).includes('上下文地图</h2>'), '', LIVE2((d) => { d.CONTEXTS.push('共享内核') })],
   // 全局图上点一个旧写法的主题的框：在浏览器新开一页打开旧写法的只读页面，这一页选中的不动
   ['#样例系统/map', (s) => mainHtml(s).includes('<!--open:旧写法.html#样例系统/module/g2|_blank|sys:样例系统-->'), "{ let o = ''; window.open = (u, t) => { o = u + '|' + t }; fire(els.main.on.click, { target: at({ '.tp': { dataset: { g: 'g2' } } }) }); els.canvas.innerHTML += '<!--open:' + o + '|' + ML().state().SEL + '-->' }"],
-  // 右侧两窄栏的宽度：「系统功能」235，「成员」172；收起以后都是 26
-  ['#样例系统/map', () => html.includes('.ml #col-fn{width:235px}') && html.includes('.ml #col-mem{width:172px}') && html.includes('.ml .cols .col.folded{width:26px!important;')],
-  // 右侧两窄栏里的名字不截断，放不下就换行；左边栏的树照旧一行
+  // 「系统功能」「成员」上下叠在画布左边的同一条里：这一条宽 235，竖着排，两块各占一半高（flex:1 1 0）、各自滚动，下面一块顶上一条分隔线；两块各自不再有自己的宽度
+  ['#样例系统/map', () => /\.ml \.side2\{flex:none;width:235px;display:flex;flex-direction:column;min-height:0;/.test(html) && html.includes('.ml .side2 .col{flex:1 1 0;min-height:0;width:auto;border-right:0}') && html.includes('.ml .side2 .col+.col{border-top:')
+    && !html.includes('#col-fn{width') && !html.includes('#col-mem{width') && !html.includes('.ml .cols .col.folded{width')],
+  // 收起一块：这一块不再占一半（flex:none），里面的内容不显示，只剩标题行，标题行前面的箭头从朝下转成朝右；另一块照旧 flex:1，占满剩下的高度
+  ['#样例系统/map', () => html.includes('.ml .side2 .col.folded{flex:none;overflow:hidden}') && html.includes('.ml .side2 .col.folded .cb{display:none}') && /\.ml \.side2 \.col \.ch i\.cf::before\{[^}]*transform:rotate\(45deg\)\}/.test(html) && /\.ml \.side2 \.col\.folded \.ch i\.cf::before\{[^}]*transform:rotate\(-45deg\)\}/.test(html)],
+  // 两块都收起：整条收成 26 宽的窄条，两块的标题行竖着写名字（个数那些小字不显示），名字前面一个「›」，点名字展开那一块
+  ['#样例系统/map', () => html.includes('.ml .side2.folded{width:26px}') && /\.ml \.side2\.folded \.col \.ch\{[^}]*font-size:0;writing-mode:vertical-rl;/.test(html) && html.includes('.ml .side2.folded .col .ch b{font-size:12px;') && html.includes('.ml .side2.folded .col .ch i.cf::before{content:"›";')],
+  // 「系统功能」「成员」两块里的名字不截断，放不下就换行；左边栏的树照旧一行
   ['#样例系统/map', () => /\.ml \.cols \.col \.fi,\.ml \.cols \.col \.bi,\.ml \.cols \.col \.mi\{white-space:normal;align-items:flex-start\}/.test(html) && /\.ml \.cols \.col \.fi \.nm,[^{]*\{overflow:visible;text-overflow:clip;overflow-wrap:anywhere;/.test(html) && /\.ml \.tr[^{]*\{[^}]*white-space:nowrap\}/.test(html)],
-  // 连线在排版定下来以后量：画完记下每张图的大小和格子的位置，看着画布和每张图（ResizeObserver），对不上就重画；两栏收起、展开，画布出滚动条，字体后来才装好都走这一条
+  // 连线在排版定下来以后量：画完记下每张图的大小和格子的位置，看着画布和每张图（ResizeObserver），对不上就重画；「系统功能」「成员」收起、展开，画布出滚动条，字体后来才装好都走这一条
   ['#样例系统/map', () => html.includes('WIRE_RO ??= new ResizeObserver(wiresLater)') && html.includes("document.querySelectorAll('.mcg, .fl').forEach((g) => { g.dataset.wsig = wireSig(g); });\n  watchWires();") && html.includes("if (g.dataset.wsig !== wireSig(g)) stale = true") && html.includes('document.fonts.ready.then(')],
   // 从左到右的图：画布窄到中间的大框一行只排得下一格时（装图的那一层不到 900 宽），右边一列挪到图的下面、两个框并排，连线从大框的底边连下去；再窄（不到 560 宽）两个框上下排
   ['#样例系统/module/g5/c-3', () => /\.ml \.cgw[^{]*\{container-type:inline-size;/.test(html) && /@container \(max-width:900px\)\{\s*\.ml \.mcg[^{]*\{flex-wrap:wrap;[^}]*\}\s*\.ml \.cg-out[^{]*\{flex:1 1 100%;width:auto;flex-direction:row;[^}]*margin-left:198px\}\s*\.ml \.cg-out \.ob2[^{]*\{flex:1;min-width:0\}\s*\}/.test(html) && html.includes('if (outs.length && outs[0].t >= box.b - 2) outs.forEach((a, i) => {') && /@container \(max-width:560px\)\{\s*\.ml \.cg-out[^{]*\{flex-direction:column;[^}]*margin-left:0\}/.test(html)],
@@ -377,17 +399,17 @@ const cases = [
   // ---- 新写法的主题（一个文件夹六个文件，工作台合成一份、带 folder: true）：样例里的 g2、g5 ----
   // 页面里写死的 g2、g5 就是 sample/ 里各自那个文件夹的六个文件合成的一份
   ['#map', (s) => mainHtml(s).includes('<!--same:true-->'), "els.canvas.innerHTML += '<!--same:' + (JSON.stringify(SAMPLE_MODULES.g2) === JSON.stringify(G2NEW) && JSON.stringify(SAMPLE_MODULES.g5) === JSON.stringify(G5NEW)) + '-->'"],
-  // 整页分两块：左边栏（页面里写死的 #biznav）只放「业务」这一棵树，不是框架画的那个 #nav；右侧展示区域是系统功能、成员两窄栏和画布，顶上没有深蓝的那一条，没有「全局图 › 主题 · 业务」那一行标题；「后退」「全局上下文地图」在顶栏右上角，样子是顶栏已有的按钮样子（刚进来时后退是灰的）
+  // 整页分两块：左边栏（页面里写死的 #biznav）只放「业务」这一棵树，不是框架画的那个 #nav；右侧展示区域左边一条竖条上下叠着系统功能、成员两块，右边是画布，顶上没有深蓝的那一条，没有「全局图 › 主题 · 业务」那一行标题；「后退」「全局上下文地图」在顶栏右上角，样子是顶栏已有的按钮样子（刚进来时后退是灰的）
   // 主题那一级的画布：「每个人来这里做什么」「模块职责」后面接着三块（业务目的及模型、待定、留言），默认都收着；事项视角、角色视角、主要流程速览、业务概述那几块没有了
   ['#样例系统/module/g2', (s) => { const m = shell(s), c = mlCanvas(s)
-    return m.startsWith('<div class="ml" id="ml"><div class="cols">') && m.includes('<div class="cols"><section class="col" id="col-fn"></section><section class="col" id="col-mem"></section><div id="canvas"></div></div>') && !m.includes('col-biz')
+    return m.startsWith('<div class="ml" id="ml"><div class="cols">') && m.includes('<div class="cols"><div class="side2" id="col-side"><section class="col" id="col-fn"></section><section class="col" id="col-mem"></section></div><div id="canvas"></div></div>') && !m.includes('col-biz')
       && html.includes('<div class="wrap">\n  <nav id="biznav" class="ml biznav"><section class="col" id="col-biz"></section></nav>\n  <main id="main"></main>') && /nav\.biznav\{[^}]*background:var\(--side\)/.test(html) && /nav\.biznav \.col \.tr\.on[^{]*\{background:var\(--side-on-bg\)/.test(html) && !/nav\.biznav\{[^}]*;width:/.test(html) && /nav\.biznav\{[^}]*overflow-x:hidden/.test(html)
       && !m.includes('<button') && !m.includes('class="top"') && !html.includes('.ml .top') && !html.includes('mact') && !m.includes('<h1') && !c.includes('<h1') && !c.includes('怎么用：')
       && s.includes('<!--top:<b>') && /<span class="acts"><button class="tact" type="button" id="back" data-act="back"[^>]* disabled>← 后退<\/button><button class="tact" type="button" data-act="home"[^>]*>全局上下文地图<\/button><\/span><button class="theme"/.test(s)
       && count(html, '<nav') === 1 && !html.includes('id="nav"') && !html.includes('Shell.nav(') && !html.includes('function navGroup')
       && ['model', 'asks', 'cms'].every((k) => c.includes('data-sec="' + k + '"')) && ['intro', 'tours', 'plan'].every((k) => !c.includes('data-sec="' + k + '"')) && count(c, 'class="sec open') === 0
       && c.indexOf('<h3 class="msh">每个人来这里做什么') < c.indexOf('<h3 class="msh">模块职责') && c.indexOf('<h3 class="msh">模块职责') < c.indexOf('<div class="pg"><div class="sec" data-sec="model"')
-      && c.includes('<span class="hint">目的的树 20 句；约束 6 句；成员、命令、查询、响应在左边的两栏和画布上看</span>') && c.includes('<span class="hint">' + G2ASKS + ' 条没答；核对的提醒 0 处</span>') && popup(s) === '' }, TOPBAR],
+      && c.includes('<span class="hint">目的的树 20 句；约束 6 句；成员、命令、查询、响应在「系统功能」「成员」两块和画布上看</span>') && c.includes('<span class="hint">' + G2ASKS + ' 条没答；核对的提醒 0 处</span>') && popup(s) === '' }, TOPBAR],
   // 一进主题页，多级页面选中的就是这个主题：业务一栏这个主题那一行亮着、下面列出三个业务事项，画布画主题那一级（问题从哪来、业务自己的主线、每个人来这里做什么、模块职责），标题下面有「＋留言」
   ['#样例系统/module/g2', (s) => mlBiz(s).includes('<div class="tr on" style="--d:1"><span class="tri" data-tg="theme:样例系统/g2" title="收起">▾</span><a class="nm" data-go="theme:样例系统/g2">参与者档案与她名下的钱</a>') && count(mlBiz(s), 'data-go="item:样例系统/g2/') === 3
     && mlCanvas(s).includes('<h2 class="ttl">参与者档案与她名下的钱在做什么</h2><div class="mkl"><span class="cma" data-cm="topic"') && ['问题从哪来', '业务自己的主线', '每个人来这里做什么', '模块职责'].every((t) => mlCanvas(s).includes('<h3 class="msh">' + t)) && mlCanvas(s).includes(G2NEW.intro.scene) && !/undefined|NaN|\[object Object\]/.test(mlCanvas(s) + mlBiz(s) + mlFn(s) + mlMem(s))],
@@ -398,7 +420,7 @@ const cases = [
     && mlBiz(s).includes('<small title="6 个主题 · 写了 2 个">6 个主题 · 写了 2 个</small><i class="bdg" title="这个系统里还没答的待定 ' + (G2ASKS + G5NEW.asks.length) + ' 条">' + (G2ASKS + G5NEW.asks.length) + '</i>'), '', undefined, undefined, OLDPRE],
   // 三块都展开、树全展开：树上 20 句，几种小标签都有；待定一条一行，没答的各有按钮
   ['#样例系统/module/g2', (s) => { const m = mainHtml(s)
-    return count(m, 'class="sec open') === 3 && count(m, 'data-goal-node=') === 20 && count(m, '<i class="gk root">业务事项</i>') === 3 && m.includes('<i class="gk">跨成员的</i>') && m.includes('<i class="gk">最下面的</i>') && m.includes('<i class="gk">步骤</i>')
+    return count(m, 'class="sec open') === 3 && count(m, 'data-goal-node=') === 20 && count(m, '<i class="gk root">业务事项</i>') === 3 && m.includes('<i class="gk">领域服务</i>') && m.includes('<i class="gk">最下面的</i>') && m.includes('<i class="gk">步骤</i>')
       && count(secOf(s, 'asks'), 'data-ask-row=') === G2NEW.asks.length && count(secOf(s, 'asks'), 'class="akr akb"') === G2ASKS && !m.includes('数据里没有这一个') && !/undefined|\[object Object\]/.test(m) }, '', undefined, '?open=all&goals=all'],
   // 树上一句自己写的几样各占一行：业务事项有故事、办法、办完的样子；速览只列情形的名字，说在多级页面上看
   ['#样例系统/module/g5', (s) => { const m = secOf(s, 'model'), g = G5NEW.goals[0]
@@ -406,7 +428,7 @@ const cases = [
       && m.includes('<div class="gl2"><i class="gq">速览</i><span>' + g.tours.map((t) => t.title).join('；') + '（在这个业务事项的画布上看每一步）') }, '', undefined, '?open=model&goals=all'],
   // 树：g5 的 29 句都画出来，没有指空的小块；段、可选的一步、只在哪种情形下、谁来办写成一句后面的小标签，不再照段分组；made 照原样写（推出来的、设计的）
   ['#样例系统/module/g5', (s) => { const m = secOf(s, 'model')
-    return count(m, 'data-goal-node=') === 29 && !m.includes('数据里没有这一个') && !m.includes('undefined') && !m.includes('class="sgrp"') && ['段一', '段二', '段三'].every((t) => count(m, '<span class="sgt">' + t + '</span>') === 1)
+    return count(m, 'data-goal-node=') === 29 && !m.includes('数据里没有这一个') && !m.includes('undefined') && !m.includes('class="sgrp"') && ['记录服务', '申报', '审核与扣款'].every((t) => count(m, '<span class="sgt">' + t + '</span>') === 1)
       && m.includes('<span class="sgt">只在：服务由外部服务方提供</span>') && m.includes('<span class="sgt">可选的一步 · 在「') && m.includes('<span class="sgt">照护伙伴来办</span>') && m.includes('<span class="sgt">财务来办</span>') && m.includes('<span class="guess">推出来的</span>') && m.includes('<i class="gk">系统接着办</i>') }, '', undefined, '?open=model&goals=all'],
   // 「业务目的及模型」只有两个页签：业务目的拆解、约束一览；业务模型成员那个页签并进了多级页面
   ['#样例系统/module/g2', (s) => { const m = secOf(s, 'model'); return count(m, 'data-model-tab=') === 2 && !m.includes('业务模型成员</button>') && m.includes('<button data-model-tab="cons" class="on">约束一览</button>') && m.includes('class="jtb cst"') && count(m, '<tr') >= 7 }, '', undefined, '?open=model&mt=cons'],
@@ -489,9 +511,10 @@ const cases = [
     "const b0 = els.back.disabled; fire(els.main.on.click, { target: at({ '.ml': {}, '[data-go]': { dataset: { go: 'step:样例系统/g5/g-1.2' } } }) }); fire(els.main.on.click, { target: at({ '.ml': {}, '[data-go]': { dataset: { go: 'fn:样例系统/g5/c-6' } } }) }); const b1 = els.back.disabled; fire(els.topbar.on.click, { target: at({ '[data-act]': { dataset: { act: 'back' } } }) }); els.canvas.innerHTML += '<!--b:' + b0 + '|' + b1 + '|' + ML().state().SEL + '-->'"],
   // 左边栏上点树上的一行：选中它（左边栏在主区外面，点击是它自己接的）
   ['#cxmap', (s) => mainHtml(s).includes('<!--sel:theme:样例系统/g5|样例系统/module/g5-->') && mlBiz(s).includes('<div class="tr on" style="--d:1"><span class="tri" data-tg="theme:样例系统/g5"'), "fire(els.biznav.on.click, { target: at({ '.ml': {}, '[data-go]': { dataset: { go: 'theme:样例系统/g5' } } }) }); els.canvas.innerHTML += '<!--sel:' + ML().state().SEL + '|' + location.hash + '-->'"],
-  // 「系统功能」「成员」两栏各自能收起：点栏顶上那一条，这一栏只剩一条带标题的窄边，另一栏不动；再点展开。默认都展开
-  ['#样例系统/module/g5', (s) => mainHtml(s).includes('<!--fold:col|col,col folded|col,col folded|col folded,col|col folded-->') && mlFn(s).includes('<div class="ch" data-colfold="fn"') && mlMem(s).includes('<div class="ch" data-colfold="mem"') && /\.ml \.cols \.col\.folded\{width:26px/.test(html),
-    "{ const st = () => els['col-fn'].className + '|' + els['col-mem'].className, hit = (k) => fire(els.main.on.click, { target: at({ '[data-colfold]': { dataset: { colfold: k } } }) }), a = [st()]; hit('fn'); a.push(st()); hit('mem'); a.push(st()); hit('fn'); a.push(st()); els.canvas.innerHTML += '<!--fold:' + a.join() + '-->'; hit('mem') }"],
+  // 「系统功能」「成员」两块各自能收起：点一块的标题行，这一块收起（只剩标题行），另一块不动；两块都收起时整条也收起（side2 folded）；
+  // 都收起时点竖条上「系统功能」的名字，只展开系统功能，成员还收着，整条展开；再点成员，回到都展开。默认都展开
+  ['#样例系统/module/g5', (s) => mainHtml(s).includes('<!--fold:col|col|side2,col folded|col|side2,col folded|col folded|side2 folded,col|col folded|side2,col|col|side2-->') && mlFn(s).includes('<div class="ch" data-colfold="fn"') && mlMem(s).includes('<div class="ch" data-colfold="mem"'),
+    "{ const st = () => els['col-fn'].className + '|' + els['col-mem'].className + '|' + els['col-side'].className, hit = (k) => fire(els.main.on.click, { target: at({ '[data-colfold]': { dataset: { colfold: k } } }) }), a = [st()]; hit('fn'); a.push(st()); hit('mem'); a.push(st()); hit('fn'); a.push(st()); hit('mem'); a.push(st()); els.canvas.innerHTML += '<!--fold:' + a.join() + '-->' }"],
   // 明暗：只有框架右上角那一个开关；多级页面那一条上没有切明暗的按钮，页面里不另存一份、不另写一套 :root[data-theme="dark"]
   ['#样例系统/module/g2', (s) => !shell(s).includes('data-act="theme"') && !html.includes('data-act="theme"') && !html.includes('flipTheme') && !html.includes(':root[data-theme="dark"]') && !html.includes('多级页面-明暗')],
   // 泳道的颜色：每一道带着它是第几种颜色（角色照出现的先后，这个系统是 s，别的主题是 x），线带着它是哪一种（命令、查询、外面的、交给下一步）；颜色都是 .ml 上的变量，亮、暗各一套
@@ -584,6 +607,86 @@ const cases = [
   ['#map', () => { const d = LIVE2(), o = runOld('#样例系统/map', d); return !o.nav.includes('#样例系统/module/g2') && o.nav.includes('#样例系统/module/g8') }],
   // 旧页面上按答的按钮：只说一句，不改数据
   ['#map', () => { let said = ''; global.alert = (t) => { said = t }; const o = runOld('#样例系统/module/g5', undefined, "{ const n = () => (MODULES.g5.asks ?? []).filter((a) => a.answer).length, n0 = n(), q = (MODULES.g5.asks ?? []).find((a) => !a.answer); answerModule({ module: 'g5', ask: q?.id, opt: '好' }); els.main.innerHTML += '<!--a:' + (q ? 1 : 0) + ':' + (n() === n0) + '-->' }"); delete global.alert; return said.includes('只读') && o.main.includes('<!--a:1:true-->') }],
+  // ---- 做不做和先后（页面里写死的样例照 sample/ 的那一份；单开时按了只改页面上这一份） ----
+  // 写死的那一份和 sample/做不做和先后.json 一样
+  ['#cxmap', (s) => JSON.stringify(decItems(s)) === JSON.stringify(DECFILE.items), DECOUT],
+  // 上下文地图下面一张「做不做和先后」的表：所有上下文、所有主题的业务事项一行一个；「做」的照先后在最上面，后面是再看的；栏是上下文、主题、业务事项（名字，底下小字是那一句目的）、做不做、先后、为什么
+  ['#cxmap', (s) => { const m = mainHtml(s)
+    return decTbl(s) === '样例系统/g2/g-1:do,样例系统/g2/g-2:do,样例系统/g5/g-1:do,样例系统/g2/g-3:do,样例系统/g5/g-3:do,样例系统/g5/g-2:re'
+      && m.includes('<div class="cap">做不做和先后 · 一个业务事项一行，你在这里填，角色只读</div>') && m.includes('<tr class="hd"><td>上下文</td><td>主题</td><td>业务事项</td><td>做不做</td><td>先后</td><td>为什么</td></tr>')
+      && m.includes('定了做的 5 个，一共 6 个业务事项') && m.indexOf('class="diagram cxmap"') < m.indexOf('<div class="cap">做不做和先后')
+      && m.includes('<a class="dnm" data-go="item:样例系统/g5/g-1" title="样例系统/g5/g-1">服务的记录、申报与扣款</a><div class="dds">' + G5NEW.goals[0].desc + '</div>')
+      && m.includes('<button type="button" class="dbtn on" data-dec-key="样例系统/g5/g-1" data-dec="做" aria-pressed="true">做</button><button type="button" class="dbtn" data-dec-key="样例系统/g5/g-1" data-dec="不做">不做</button>')
+      && m.includes('<input class="dnum" type="number" min="1" max="5" step="1" value="3" data-dec-key="样例系统/g5/g-1" data-dec-order="1"')
+      && /data-dec-key="样例系统\/g2\/g-1" data-dec-move="-1" title="往前挪一个" disabled>/.test(m) && /data-dec-key="样例系统\/g5\/g-3" data-dec-move="1" title="往后挪一个" disabled>/.test(m) && !/data-dec-key="样例系统\/g5\/g-1" data-dec-move="-1"[^>]*disabled/.test(m)
+      && m.includes('value="月结单上要不要列照护管理还没想好，先把服务的记录、申报和扣款做顺" data-dec-key="样例系统/g5/g-2" data-dec-why="1" placeholder="可以写一句为什么"')
+      && !m.includes('data-dec-key="样例系统/g5/g-2" data-dec-order') && !/undefined|NaN|\[object Object\]/.test(m) }],
+  // 上下文地图下面那张「各上下文到哪一步」的表：「功能」改叫「事项」，写做完的 / 定了做的业务事项；一个定了做的都没有的写「—」
+  ['#cxmap', (s) => { const m = mainHtml(s); return m.includes('<td title="做完的业务事项 / 定了做的业务事项">事项</td>') && !m.includes('<td>功能</td>') && m.includes('<td class="n">样例系统</td><td class="x role">老人从注册到服务到申报的全流程；档案、基金、服务记录都在它这</td><td><span class="st ">0 / 5</span></td>') && m.includes('<td class="n">聊天 app</td><td class="x role">照护伙伴和老人、家属在手机上说话；知道她签了协议、开始服务，不管钱</td><td><span class="st none">—</span></td>') }],
+  ['#cxmap', (s) => { const m = mainHtml(s); return m.includes('<td><span class="st s1">1 / 2</span></td>') && m.includes('<td><span class="st s3">3 / 3</span></td>') }, '', (() => { const d = fresh(CX8); d.PROGRESS = { c1: { 事项: { total: 2, done: 1 } }, c2: { 事项: { total: 3, done: 3 } } }; return d })()],
+  // 左边栏「业务」树：业务事项那一行后面标做不做和先后（「做」的写第几，「再看」的标再看）；还没定的标「还没定」；不做的整行灰掉、标「不做」
+  ['#样例系统/module/g5', (s) => { const b = mlBiz(s)
+    return b.includes('<b>服务的记录、申报与扣款</b></a><small title="3 段">3 段</small><i class="dcs do" title="做不做和先后：做，排第 3">第 3</i></div>')
+      && b.includes('<i class="dcs re" title="做不做和先后：再看：月结单上要不要列照护管理还没想好，先把服务的记录、申报和扣款做顺">再看</i>') && b.includes('<i class="dcs do" title="做不做和先后：做，排第 5">第 5</i>') && !b.includes('class="tr no') }],
+  ['#样例系统/module/g5', (s) => { const b = mlBiz(s)
+    return b.includes('<div class="tr no" style="--d:2">') && b.includes('<i class="dcs no" title="做不做和先后：不做：第一期用不上">不做</i>') && b.includes('<i class="dcs un" title="做不做和先后：还没定做不做">还没定</i>') }, '', undefined, undefined,
+    "DEC.items = DEC.items.filter((x) => !(x.topic === 'g5' && x.goal === 'g-2')).map((x) => x.topic === 'g5' && x.goal === 'g-3' ? { ...x, decision: '不做', why: '第一期用不上', order: undefined } : x); "],
+  // 表里按「不做」：这一行排到最后、灰掉，拿掉它的先后，后面的往前补；为什么那一格标出来要写一句；左边栏跟着变
+  ['#cxmap', (s) => { const it = decItems(s), g = (t, x) => it.find((r) => r.topic === t && r.goal === x)
+    return g('g2', 'g-1').decision === '不做' && g('g2', 'g-1').order === undefined && /^\d{4}-\d\d-\d\d$/.test(g('g2', 'g-1').at) && g('g2', 'g-2').order === 1 && g('g5', 'g-1').order === 2 && g('g2', 'g-3').order === 3 && g('g5', 'g-3').order === 4
+      && decTbl(s).endsWith('样例系统/g5/g-2:re,样例系统/g2/g-1:no') && mainHtml(s).includes('<input class="dwhy need" type="text" value="" data-dec-key="样例系统/g2/g-1" data-dec-why="1" placeholder="写一句为什么不做：以后有人再提同一件事，看得到当时为什么不做">')
+      && mainHtml(s).includes('定了做的 4 个，一共 6 个业务事项') }, DECBTN('样例系统/g2/g-1', { dec: '不做' }) + DECOUT],
+  // 按「做」：还没定的、再看的排到「做」的最后一个；已经是「做」的再按一次不动
+  ['#cxmap', (s) => { const it = decItems(s), g = (t, x) => it.find((r) => r.topic === t && r.goal === x)
+    return g('g5', 'g-2').decision === '做' && g('g5', 'g-2').order === 6 && g('g5', 'g-2').why === DECFILE.items[5].why && decTbl(s).endsWith('样例系统/g5/g-3:do,样例系统/g5/g-2:do') && JSON.stringify(it.filter((r) => r.goal !== 'g-2' || r.topic !== 'g5')) === JSON.stringify(DECFILE.items.slice(0, 5)) }, DECBTN('样例系统/g5/g-2', { dec: '做' }) + DECBTN('样例系统/g2/g-1', { dec: '做' }) + DECOUT],
+  // 上移、下移：和前一个、后一个换位，整列照旧是 1、2、3…
+  ['#cxmap', (s) => decTbl(s).startsWith('样例系统/g2/g-1:do,样例系统/g5/g-1:do,样例系统/g2/g-2:do,样例系统/g5/g-3:do,样例系统/g2/g-3:do') && decItems(s).filter((r) => r.decision === '做').map((r) => r.order).sort().join() === '1,2,3,4,5',
+    DECBTN('样例系统/g5/g-1', { decMove: '-1' }) + DECBTN('样例系统/g5/g-3', { decMove: '-1' }) + DECOUT],
+  // 改数：排到第几就是第几，比「做」的个数还大的排到最后；不是正整数的不改、说一句
+  ['#cxmap', (s) => decTbl(s).startsWith('样例系统/g2/g-2:do,样例系统/g5/g-1:do,样例系统/g2/g-3:do,样例系统/g5/g-3:do,样例系统/g2/g-1:do') && mainHtml(s).includes('<!--said:先后要写一个正整数，1 最先做-->'),
+    "global.alert = (t) => { global.__said = t }; " + DECIN('样例系统/g2/g-1', { decOrder: '1' }, '9') + DECIN('样例系统/g5/g-1', { decOrder: '1' }, '0') + "els.canvas.innerHTML += '<!--said:' + global.__said + '-->'; delete global.alert; delete global.__said;"],
+  // 为什么那一格：写了就记下，写空的拿掉；还没定的那一格不能写
+  ['#cxmap', (s) => { const it = decItems(s); return it.find((r) => r.topic === 'g2' && r.goal === 'g-3').why === '签协议以后才有服务' && !('why' in it.find((r) => r.topic === 'g5' && r.goal === 'g-2')) && mainHtml(s).includes('data-dec-key="样例系统/g5/g-1" data-dec-why="1" disabled placeholder="先选做、不做还是再看">') },
+    DECIN('样例系统/g2/g-3', { decWhy: '1' }, ' 签协议以后才有服务 ') + DECIN('样例系统/g5/g-2', { decWhy: '1' }, '') + DECOUT, undefined, undefined, "DEC.items = DEC.items.filter((x) => !(x.topic === 'g5' && x.goal === 'g-1')); "],
+  // 选中一个业务事项：画布最上面一行（面包屑下面、标题上面）写着它的做不做和先后，能在这里改
+  ['#样例系统/module/g5/g-1', (s) => { const c = mlCanvas(s), bar = decBarOf(s)
+    return c.indexOf('<div class="crumb">') < c.indexOf('<div class="decbar"') && c.indexOf('<div class="decbar"') < c.indexOf('<h2 class="ttl">业务事项：服务的记录、申报与扣款</h2>')
+      && bar.startsWith('<div class="decbar" data-dec-row="样例系统/g5/g-1"><span class="dl">做不做和先后</span><button type="button" class="dbtn on" data-dec-key="样例系统/g5/g-1" data-dec="做" aria-pressed="true">做</button>') && bar.includes('value="3" data-dec-key="样例系统/g5/g-1" data-dec-order="1"') && bar.includes('<span class="dat">2026-11-01 定的</span>') }],
+  ['#样例系统/module/g5/g-1', (s) => { const bar = decBarOf(s); return bar.includes('class="dbtn on" data-dec-key="样例系统/g5/g-1" data-dec="再看"') && !bar.includes('data-dec-order') && mlBiz(s).includes('<i class="dcs re" title="做不做和先后：再看">再看</i>') && mlCanvas(s).includes('<h2 class="ttl">业务事项：服务的记录、申报与扣款</h2>') }, DECBTN('样例系统/g5/g-1', { dec: '再看' })],
+  // 段那一级、步骤那一级没有这一行
+  ['#样例系统/module/g5/g-1.3', (s) => !mlCanvas(s).includes('class="decbar"') && mlCanvas(s).includes('<h2 class="ttl">审核与扣款：')],
+  ['#样例系统/module/g5/g-1.2', (s) => !mlCanvas(s).includes('class="decbar"') && mlCanvas(s).includes('申报</a>')],
+  // 工作台上：按了发「做不做」出去，带着上下文、主题、业务事项、这一版的记号；回来的整份换掉页面上这一份、重画，不刷新页面，下一次带新的记号
+  ['#cxmap', (s) => { const ps = global.__decPosts ?? []
+    return ps.length === 2 && ps[0].u === 'api/' + encodeURIComponent('做不做') && JSON.stringify(ps[0].body) === JSON.stringify({ context: '样例系统', topic: 'g2', goal: 'g-3', decision: '做', sig: 'v1' }) && ps[1].body.sig === 'v2' && ps[1].body.order === 2
+      && decTbl(s) === '样例系统/g2/g-3:do,样例系统/g2/g-1:un,样例系统/g2/g-2:un' && mainHtml(s).includes('<!--sig:v2-->') }, DECFETCH({ ok: true, sig: 'v2', items: [{ context: '样例系统', topic: 'g2', goal: 'g-3', decision: '做', order: 1, at: '2026-12-08' }] }) + DECBTN('样例系统/g2/g-3', { dec: '做' }) + DECBTN('样例系统/g2/g-3', { decMove: '-1' }) + DECIN('样例系统/g2/g-3', { decOrder: '1' }, '1') + DECIN('样例系统/g2/g-3', { decOrder: '1' }, '2') + "global.fetch = FETCH0; els.canvas.innerHTML += '<!--sig:' + DEC.sig + '-->'",
+    LIVE2((d) => { d.CONTEXTS.push('共享内核'); d.DECISIONS = { sig: 'v1', rows: [] }; d.PROJECT = { name: 'p', contexts: [{ id: 'c', name: '样例系统', role: 'r', c: 1 }], kernel: { concepts: [] } } })],
+  // 后端说不行（页面打开以后文件被改过）：照原样说给人看，页面上这一份不动
+  ['#cxmap', (s) => mainHtml(s).includes('<!--said:这一处在你打开页面以后改过了：刷新页面，看一遍现在的再按-->') && decTbl(s).startsWith('样例系统/g2/g-1:do'),
+    "global.alert = (t) => { global.__said = t }; " + DECFETCH({ ok: false, error: '这一处在你打开页面以后改过了：刷新页面，看一遍现在的再按' }) + DECBTN('样例系统/g2/g-1', { dec: '不做' }) + "global.fetch = FETCH0; els.canvas.innerHTML += '<!--said:' + global.__said + '-->'; delete global.alert; delete global.__said;",
+    LIVE2((d) => { d.CONTEXTS.push('共享内核'); d.DECISIONS = { sig: 'v1', rows: [{ key: '样例系统/g2/g-1', context: '样例系统', topic: 'g2', topicTitle: 't', goal: 'g-1', name: 'n', desc: 'd', listed: false, decision: '做', order: 1, at: '2026-12-08' }] }; d.PROJECT = { name: 'p', contexts: [{ id: 'c', name: '样例系统', role: 'r', c: 1 }], kernel: { concepts: [] } } })],
+  // 导出的一份没有做不做和先后：左边栏不标、事项画布上没有那一行
+  ['#样例系统/module/g2/g-1', (s) => !mlBiz(s).includes('class="dcs') && !mlCanvas(s).includes('decbar') && mlCanvas(s).includes('<h2 class="ttl">业务事项：'), '', EXP()],
+  // ---- 只列了的业务事项（开局业务建模只列了，还没有往下写） ----
+  // 左边栏那一行小字写「只列了」、没有小三角；做不做和先后的表里那一行也标「只列了」
+  ['#样例系统/module/g5', (s) => mlBiz(s).includes('<div class="tr" style="--d:2"><span class="tri"></span><a class="nm" data-go="item:样例系统/g5/g-4" title="' + LISTED.desc + '"><b>服务投诉的受理</b></a><small title="只列了">只列了</small><i class="dcs un"'), '', undefined, undefined, LISTEDPRE],
+  ['#cxmap', (s) => mainHtml(s).includes('>服务投诉的受理</a><small class="dli">只列了</small>') && decTbl(s).endsWith('样例系统/g5/g-4:un,样例系统/g5/g-2:re') && mainHtml(s).includes('还没定的 1 个'), '', undefined, undefined, LISTEDPRE],
+  // 选中它：画布只画场景（「因此要求：」后面的几条单列），写一句只列了、还没有往下写，没有泳道图、办法、办完的样子
+  ['#样例系统/module/g5/g-4', (s) => { const c = mlCanvas(s)
+    return c.includes('<h2 class="ttl">业务事项：服务投诉的受理</h2>') && c.includes('<p class="meta">事项四 · 只列了</p>') && c.includes('<p class="lead listed">这个业务事项只列了，还没有往下写。</p>') && c.includes('<li>每一次投诉都记下来</li><li>三天之内有人回电话</li>')
+      && c.includes('原料《服务协议》第九条') && c.includes('class="decbar"') && !c.includes('class="fl') && !c.includes('class="band"') && !c.includes('<h3 class="msh">办法') && !/undefined|NaN|\[object Object\]/.test(c + mlFn(s) + mlMem(s)) }, '', undefined, undefined, LISTEDPRE],
+  // 主题那一级：卡片和主线里照样列它；树全展开画得出、不报缺
+  ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return m.includes('<b>服务投诉的受理</b><span>只列了</span>') && count(m, 'data-goal-node=') === 30 && !m.includes('数据里没有这一个') && !/undefined|\[object Object\]/.test(m) }, '', undefined, '?open=model&goals=all', LISTEDPRE],
+  ['#样例系统/map', (s) => mainHtml(s).includes('<li><b>服务投诉的受理</b>　' + LISTED.desc + '</li>'), '', undefined, undefined, LISTEDPRE],
+  // ---- 段的名字：没写 name 的老树照旧写段一、段二 ----
+  ['#样例系统/module/g5/g-1', (s) => mlBiz(s).includes('>段一<span class="gap">') && mlBiz(s).includes('>段三<span class="gap">') && mlCanvas(s).includes('>段二</a>'), '', undefined, undefined, "SAMPLE_MODULES.g5.goals[0]['sub-goals'].forEach((k) => { delete k.name }); "],
+  // ---- 留言：指挥替人或者角色记的一条，时间旁边写是谁说的；人在页面上自己留的不写 ----
+  ['#样例系统/module/g2', (s) => { const c = secOf(s, 'cms'); return c.includes('<i>留于</i><span>2026-12-08 10:12　<span class="cmfrom">指挥记，你 说的</span>') && c.includes('<i>留于</i><span>2026-12-08 10:20　<span class="cmfrom">指挥记，UI 设计 说的</span>') && c.includes('<i>留于</i><span>2026-12-02 10:00　<b class="cms on">') }, '',
+    LIVE2((d) => { d.BIZ['样例系统'].MODULES.g2.comments = [{ id: 'cm-1', about: { goal: 'g-1' }, text: '这一句太口语', at: '2026-12-02 10:00' }, { id: 'cm-2', about: { goal: 'g-1' }, text: '经理出差的时候能不能转给别人', at: '2026-12-08 10:12', from: '你' }, { id: 'cm-3', about: { topic: true }, text: '这一屏放不下', at: '2026-12-08 10:20', from: 'UI 设计' }] }), '?open=cms'],
+  // ---- 顶栏：单开时写死的四页；旁边旧写法的只读页面也是这四页 ----
+  ['#cxmap', (s) => { const top = (s.match(/<!--top:([\s\S]*?)--><!--bar:/) ?? ['', ''])[1]
+    return ['总览', '业务', '界面', '架构与代码'].every((t) => top.includes('>' + t + '<')) && !top.includes('项目管理') && !top.includes('>建模<') && !top.includes('>编码<') && !html.includes('项目管理')
+      && html.includes("DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码']") && OLDHTML.includes("DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码']") && !OLDHTML.includes('项目管理') }, TOPBAR],
 ];
 let bad = 0, isNew = false;
 for (const c of cases) {
@@ -597,6 +700,19 @@ for (const c of cases) {
   console.log(process.env.SHOW ? '[' + cases.indexOf(c) + ']' : '', h, search ?? '', tail ? '(' + tail.slice(0, 24) + ')' : '', out.length, pass ? 'ok' : 'FAIL');
   if (!pass && process.env.SHOW) console.log('    ', String(ok).slice(0, +process.env.SHOW));
   if (!pass) bad++;
+}
+
+// 收没收起记在这个浏览器里（localStorage 的「业务页-收起的栏」）：记着两块都收起的，一打开整条就是收起的窄条；点开系统功能，记下的只剩成员
+{
+  const saved = { '业务页-收起的栏': '["fn","mem"]' }
+  global.localStorage = { getItem: (k) => saved[k] ?? null, setItem: (k, v) => { saved[k] = String(v) } }
+  global.window = { addEventListener() {}, DATA: undefined }; global.location.search = ''
+  let got = ''
+  try { run('#样例系统/module/g5', "{ const st = () => els['col-fn'].className + '|' + els['col-mem'].className + '|' + els['col-side'].className, a = [st()]; fire(els.main.on.click, { target: at({ '[data-colfold]': { dataset: { colfold: 'fn' } } }) }); a.push(st()); global.__fold = a.join() }"); got = global.__fold + '|' + saved['业务页-收起的栏'] } catch (e) { got = 'ERROR ' + e.message }
+  delete global.localStorage; delete global.__fold
+  const pass = got === 'col folded|col folded|side2 folded,col|col folded|side2|["mem"]'
+  console.log('', '收起的栏记在浏览器里，打开时照记下的收起', pass ? 'ok' : 'FAIL ' + got)
+  if (!pass) bad++
 }
 
 // ---- 多级页面一级一级点开，看每一级画得出来、不报错、不空 ----
@@ -626,7 +742,7 @@ const click = (sel, dataset) => fire(els.main.on.click, { preventDefault() {}, t
 ok('多级页面拿到样板的两个主题', Object.keys(APP.TH).join() === '样例系统/g2,样例系统/g5');
 ok('选中一个系统：画布上是它的背景、主题的卡片，后面是全局图', APP.state().SEL === 'sys:样例系统' && canvas().includes('政府出钱替老人买居家照护服务') && canvas().indexOf('<div class="cards">') < canvas().indexOf('<h3 class="msh">全局图') && canvas().includes('<g class="tp" data-g="g2">'));
 APP.select(APP.K.theme(APP.TH['样例系统/g2']));
-ok('进一个主题：业务那一栏主题后面写着几个业务事项、几步，段还没有展开', biz().includes('3 个业务事项 · ') && !biz().includes('段一'));
+ok('进一个主题：业务那一栏主题后面写着几个业务事项、几步，段还没有展开', biz().includes('3 个业务事项 · ') && !biz().includes('data-go="stage:'));
 ok('选中的换了主题，页面记着的那一页、地址跟着换', global.__ML.view() === 'module/g2' && location.hash === '样例系统/module/g2');
 
 const ctx = '样例系统';
@@ -676,7 +792,7 @@ console.log(`点开了：主题 ${nTheme}、事项 ${nItem}、段 ${nStage}、�
 const g5 = T('g5'), g2 = T('g2');
 ok('g5 第一个事项数出三段', g5.items[0].stages.length === 3 && g5.items[0].stages.map((S) => S.gid).join() === 'g-1.1,g-1.2,g-1.3');
 APP.select(APP.K.item(g5, 'g-1'));
-ok('g5 第一个事项：业务那一栏后面写「3 段」，三段都列出来，后面写着谁来办', biz().includes('<small title="3 段">3 段</small>') && biz().includes('段一<span class="gap">') && biz().includes('段二<span class="gap">') && biz().includes('段三<span class="gap">') && /段一<span class="gap"><\/span>[^<]*<\/a><small title="照护伙伴">照护伙伴<\/small>/.test(biz()));
+ok('g5 第一个事项：业务那一栏后面写「3 段」，三段都列出来，段那一行写段的名字，后面写着谁来办', biz().includes('<small title="3 段">3 段</small>') && biz().includes('>记录服务<span class="gap">') && biz().includes('>申报<span class="gap">') && biz().includes('>审核与扣款<span class="gap">') && !biz().includes('段一') && /记录服务<span class="gap"><\/span>[^<]*<\/a><small title="照护伙伴">照护伙伴<\/small>/.test(biz()));
 ok('g5 第一个事项：分 3 段的横带，速览两种情形', canvas().includes('分 3 段，从上到下') && canvas().includes('注册服务方自己的工作者提供的一次服务，从记录到扣款') && canvas().includes('外部服务方提供的一次服务，从发票到扣款'));
 const tour1 = APP.tourSteps(g5, g5.items[0], g5.items[0].node.tours[0]).map((x) => (x.e ? x.e.fid : x.h.id)).join();
 ok('g5 速览一顺着路线算出来：c-1、c-6、c-7、接着办 h-1、c-8', tour1 === 'c-1,c-6,c-7,h-1,c-8', tour1);
@@ -688,21 +804,21 @@ ok('不分段的事项后面写「不分段 · 1 步」', biz().includes('不分
 ok('g2 三个事项都不分段：g-1 两步、g-2 两步各办各的、g-3 一步加一个可选的查询', g2.items.map((it) => it.stages.length + ':' + it.all.map((e) => (e.optional ? '可选' : e.num) + e.fid).join('/')).join(' ') === '0:1c-1/2c-3 0:1c-4/2q-5 0:可选q-2/1c-2', g2.items.map((it) => it.all.map((e) => e.num + e.fid).join('/')).join(' '));
 ok('g2 的 g-2 下面各办各的，不交给下一步', APP.nextOf(g2, g2.entryOf['g-2.1']) === null);
 
-// 段一里的分路
+// 「记录服务」那一段（g-1.1）里的分路
 const s1 = g5.items[0].stages[0];
-ok('段一分两路：自己的工作者 ①，外部服务方 ① ②', s1.entries.map((e) => e.num + e.fid).join() === '1c-1,1c-2,2c-3' && s1.entries[0].bwhen === '服务由注册服务方自己的工作者提供');
+ok('「记录服务」那一段分两路：自己的工作者 ①，外部服务方 ① ②', s1.entries.map((e) => e.num + e.fid).join() === '1c-1,1c-2,2c-3' && s1.entries[0].bwhen === '服务由注册服务方自己的工作者提供');
 APP.select(APP.K.stage(g5, 'g-1.1'));
-ok('段一展开以后业务那一栏有分路的标签', biz().includes('分路：服务由外部服务方提供'));
-ok('段一画布上的系统功能分「第 1 步」「第 2 步」', fn().includes('第 1 步') && fn().includes('第 2 步'));
+ok('「记录服务」那一段展开以后业务那一栏有分路的标签', biz().includes('分路：服务由外部服务方提供'));
+ok('「记录服务」那一段的画布上，系统功能分「第 1 步」「第 2 步」', fn().includes('第 1 步') && fn().includes('第 2 步'));
 
 // 步骤：泳道图
 APP.select(APP.K.step(g5, 'g-1.1.2.1.2'));
 const c3 = canvas();
-ok('g5 c-3 那一步：标题「② 照护伙伴：核对发票行并依据它记录服务」，面包屑到段一', c3.includes('② 照护伙伴：核对发票行并依据它记录服务') && c3.includes('段一</a>'));
+ok('g5 c-3 那一步：标题「② 照护伙伴：核对发票行并依据它记录服务」，面包屑到「记录服务」那一段', c3.includes('② 照护伙伴：核对发票行并依据它记录服务') && c3.includes('>记录服务</a>'));
 ok('g5 c-3 那一步：泳道有照护伙伴、这个系统、别的主题「服务方与协议」', c3.includes('data-lane="role:照护伙伴"') && c3.includes('data-lane="sys"') && c3.includes('data-lane="topic:服务方与协议"'));
 ok('g5 c-3 那一步：命令从照护伙伴到系统是实线，外部查询到服务方与协议是细线', c3.includes('class="msg r" style="grid-column:2/4;--k:2" data-from="role:照护伙伴" data-to="sys" data-fn="c-3"') && c3.includes('thin" style="grid-column:3/5;--k:2" data-from="sys" data-to="topic:服务方与协议"'));
 ok('g5 c-3 那一步：灰横条前面是 ② 圈号，横条里是树上那一句加（谁）', c3.includes('<span class="cn">②</span>') && c3.includes('照护伙伴核对登记下来的这一行，核对无误的，依据它留下这一次服务的记录。</a><span class="who">（照护伙伴）</span>'));
-ok('g5 c-3 那一步：最后一条虚线交给段二 ①', c3.includes('交给 段二 ① 财务：将待申报的服务记录生成申报行并报送政府'));
+ok('g5 c-3 那一步：最后一条虚线交给「申报」那一段的 ①', c3.includes('交给 申报 ① 财务：将待申报的服务记录生成申报行并报送政府'));
 ok('g5 c-3 那一步：另一路是碰到的情况', c3.includes('分路 [服务由注册服务方自己的工作者提供]'));
 
 APP.select(APP.K.step(g5, 'g-1.3.1'));
@@ -723,7 +839,7 @@ ok('g5 c-8：业务那一栏后面写「「参与者档案与她名下的钱」�
 // 命令那一级
 APP.select(APP.K.fn(g5, 'c-3'));
 const f3 = canvas();
-ok('g5 c-3 命令：回答树上 g-1.1.2.1.2，用在段一 ②', f3.includes('g-1.1.2.1.2</a>') && f3.includes('段一 › ② 照护伙伴'));
+ok('g5 c-3 命令：回答树上 g-1.1.2.1.2，用在「记录服务」那一段的 ②', f3.includes('g-1.1.2.1.2</a>') && f3.includes('记录服务 › ② 照护伙伴'));
 ok('g5 c-3 命令：每一步细说里规则的检查写整句、拦下时发出的错误、为了什么（守着约束）', f3.includes('<span class="dl">整句</span><span class="dv">只有处于「待核对」的发票行才能核对') && f3.includes('<span class="dl">拦下时发出的错误</span><span class="dv"><span class="errt">发票行不是待核对') && f3.includes('守着约束 g-1.1.2.1.2.1/c1「发票行上的一行只记成一次服务。」'.replace('发票行上的一行', '发票上的一行')));
 ok('g5 c-3 命令：副作用挂在引起它的那一步下面（新建凭据、状态改变、事件），右边有汇总', f3.includes('<i>状态改变</i></span><span>发票行：待核对 → 已核对') && f3.includes('<i>新记录</i></span><span>新建一份凭据') && f3.includes('<span class="fl2 ev"><i>事件</i></span><span>服务已记录') && f3.includes('副作用汇总'));
 ok('g5 c-3 命令：说明照 note 写', f3.includes('核对、记成凭据、留下记录在这一步里一起办成'));
@@ -740,6 +856,18 @@ ok('g2 c-4 命令：被 g5 的 h-1 调用', canvas().includes('「服务发生�
 ok('g2 c-4 命令：业务那一栏跟着到 g2 的 g-2.1 那一步', APP.state().CTX === 'step:样例系统/g2/g-2.1');
 APP.select(APP.K.beh(g2, 'ds-1'));
 ok('g2 ds-1 领域服务：被 c-3 第 3 步调用，步骤里带着条件', canvas().includes('c-3 记下分到资金并开出她名下的基金 第 3 步') && canvas().includes('只在她名下还没有开过基金账户时'));
+// 领域服务里的「计算」：照公式那一格画（同一种框色），框里是算出的是什么，每一步细说里是怎么算；命令那一级「里面」也列出来。样例里没有，临时加一步，看完拿掉
+{
+  const ds1 = g2.behs['ds-1'].b;
+  ds1.steps.push({ kind: '计算', short: '这一次要补多少', rule: '这一级一季的全额，减去这个账户先前已经分到的数。', from: [2] });
+  APP.select(APP.K.beh(g2, 'ds-1'));
+  const cv = canvas();
+  ok('g2 ds-1 加一步计算：图上是一格「计算」，框色和公式那一格一样，框里是算出的是什么', cv.includes('<div class="sb beh" data-n="5"><div class="st"><span>计算</span></div><div class="sx"><b>这一次要补多少</b>'));
+  ok('g2 ds-1 加一步计算：每一步细说里写「怎么算」和用到第 2 步', cv.includes('<span class="dl">怎么算</span><span class="dv">这一级一季的全额，减去这个账户先前已经分到的数。</span>') && cv.includes('<span class="dk">计算</span>') && cv.includes('第 2 步取来的'));
+  APP.select(APP.K.fn(g2, 'c-3'));
+  ok('g2 c-3 命令：调用的领域服务「里面」列出计算那一步', canvas().includes('5. 计算 <b>这一次要补多少</b>：这一级一季的全额'));
+  ds1.steps.pop();
+}
 
 // 点的方式：箭头只开合，名字才选中；后退、全局上下文地图
 APP.select(APP.K.theme(g2));
@@ -752,16 +880,16 @@ click('[data-tg]', { tg: 'theme:样例系统/g5' });
 ok('再点一下箭头：收起来，选中的还是没有变', !APP.state().OPEN.includes('theme:样例系统/g5') && !biz().includes('服务的记录、申报与扣款') && APP.state().SEL === before);
 click('[data-go]', { go: 'step:样例系统/g5/g-1.2' });
 ok('点步骤的名字：选中它，它上面几级都展开', APP.state().SEL === 'step:样例系统/g5/g-1.2' && APP.state().OPEN.includes('stage:样例系统/g5/g-1.2') && canvas().includes('① 财务：将待申报的服务记录生成申报行并报送政府'));
-ok('只有一步的段：段二下面那一步也是 ①', biz().includes('段二<span class="gap">') && /stage:样例系统\/g5\/g-1\.2[\s\S]*step:样例系统\/g5\/g-1\.2/.test(biz()));
+ok('只有一步的段：「申报」那一段下面那一步也是 ①', biz().includes('>申报<span class="gap">') && /stage:样例系统\/g5\/g-1\.2[\s\S]*step:样例系统\/g5\/g-1\.2/.test(biz()));
 click('[data-go]', { go: 'fn:样例系统/g5/c-6' });
 ok('点系统功能里的命令：画布画命令，业务那一栏还在那一步', APP.state().SEL === 'fn:样例系统/g5/c-6' && APP.state().CTX === 'step:样例系统/g5/g-1.2' && els.back.disabled === false);
 act('back');
 ok('后退：回到那一步', APP.state().SEL === 'step:样例系统/g5/g-1.2');
 act('home');
-ok('全局上下文地图：什么都不选，画布画上下文地图，业务一栏没有一行亮着，另外两栏空着说一句', APP.state().SEL === 'x:home' && canvas().includes('<h2 class="ttl">上下文地图</h2>') && canvas().includes('class="diagram cxmap"') && global.__ML.view() === 'cxmap' && location.hash === 'cxmap' && !biz().includes('class="tr on"') && fn().includes('选中一个系统、一个主题或者它下面的一级') && mem().includes('选中一个系统、一个主题或者它下面的一级'));
+ok('全局上下文地图：什么都不选，画布画上下文地图，业务一栏没有一行亮着，系统功能、成员两块空着说一句', APP.state().SEL === 'x:home' && canvas().includes('<h2 class="ttl">上下文地图</h2>') && canvas().includes('class="diagram cxmap"') && global.__ML.view() === 'cxmap' && location.hash === 'cxmap' && !biz().includes('class="tr on"') && fn().includes('选中一个系统、一个主题或者它下面的一级') && mem().includes('选中一个系统、一个主题或者它下面的一级'));
 act('back');
 ok('从什么都没选后退：回到刚才那一步', APP.state().SEL === 'step:样例系统/g5/g-1.2');
-// 样子：页头、两栏的标题条、圆点、开合
+// 样子：页头、系统功能和成员两块的标题条、圆点、开合
 ok('深蓝的那一条没有了：后退、全局上下文地图在顶栏右上角，样子在框架的样式里（lib/shell.css），不是实心橙色', !html.includes('class="top"') && !html.includes('.ml .top') && !html.includes('mact') && els.topbar.innerHTML.includes('<button class="tact" type="button" id="back" data-act="back"') && /\.topbar \.acts \.tact \{[^}]*background: transparent/.test(fs.readFileSync(`${__dirname}/../../lib/shell.css`, 'utf8')));
 ok('页面自己没有切明暗的按钮，暗色只写在 @media 里那一份，由框架右上角的开关管', !html.includes('data-act="theme"') && !html.includes(':root[data-theme="dark"]') && html.includes(':root:not([data-theme="light"]) .ml{'));
 APP.select(APP.K.step(g5, 'g-1.3.1'));
@@ -788,11 +916,11 @@ APP.select(APP.K.fn(g5, 'c-6'));
 ok('g5 c-6 命令：五步五格放在一个框里，一行放几格由宽度定（每格最窄 170），大框的标题自己占一行、不盖在格子上', (canvas().match(/<div class="cg-cell">/g) || []).length === 5 && canvas().includes('<div class="cg-cap">') && canvas().includes('</div><div class="cg-rows"><div class="cg-cell">') && /\.ml \.cg-rows[^{]*\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(170px,1fr\)\)/.test(html) && !/\.ml \.cg-cap[^{]*\{[^}]*position:absolute/.test(html) && /\.ml \.cg-box[^{]*\{flex:1/.test(html) && !html.includes('const PER = 3'));
 APP.select(APP.K.item(g5, 'g-1'));
 const ci = canvas();
-ok('g5 第一个事项的路线：三条横带，每条带的头上是段名', (ci.match(/<div class="band"><div class="bh"><a data-go="stage:/g) || []).length === 3 && ci.includes('>段一</a>') && ci.includes('>段三</a>'));
+ok('g5 第一个事项的路线：三条横带，每条带的头上是段名', (ci.match(/<div class="band"><div class="bh"><a data-go="stage:/g) || []).length === 3 && ci.includes('>记录服务</a>') && ci.includes('>审核与扣款</a>'));
 ok('g5 第一个事项的路线：可选的 q-3 在 opt 框里，框上写 [在 ① … 和 ② … 之间，可选]', /<div class="optf"><span class="ot">opt<\/span><div class="ol">\[在 ① 登记政府对申报行的审核结果 和 ② 将一行申报行登记为已扣款 之间，可选\]<\/div>[\s\S]{0,200}data-gid="g-1.3.3"/.test(ci));
-ok('g5 第一个事项的路线：段一的两路在 alt 框里，各写 [条件]', ci.includes('<div class="altf"><span class="ot">alt</span><div class="as"><div class="ol">[服务由注册服务方自己的工作者提供]</div>') && ci.includes('<div class="ol">[服务由外部服务方提供]</div>'));
+ok('g5 第一个事项的路线：「记录服务」那一段的两路在 alt 框里，各写 [条件]', ci.includes('<div class="altf"><span class="ot">alt</span><div class="as"><div class="ol">[服务由注册服务方自己的工作者提供]</div>') && ci.includes('<div class="ol">[服务由外部服务方提供]</div>'));
 ok('g5 第一个事项的路线：步骤框落在谁那一道（c-1 照护伙伴第一道，c-6 财务第二道，c-8 在「参与者档案与她名下的钱」那一道）', ci.includes('grid-column:2" data-go="step:样例系统/g5/g-1.1.1"') && ci.includes('grid-column:3" data-go="step:样例系统/g5/g-1.2"') && ci.includes('data-lane="topic:参与者档案与她名下的钱"'));
-ok('g5 第一个事项的路线：交给下一个人照 nextOf 连（c-1 交给段二 ①，c-2 交给 c-3），可选的一步不连', ci.includes('data-gid="g-1.1.1" data-nx="g-1.2"') && ci.includes('data-gid="g-1.1.2.1.1" data-nx="g-1.1.2.1.2"') && !/data-gid="g-1.3.3" data-nx/.test(ci));
+ok('g5 第一个事项的路线：交给下一个人照 nextOf 连（c-1 交给「申报」那一段的 ①，c-2 交给 c-3），可选的一步不连', ci.includes('data-gid="g-1.1.1" data-nx="g-1.2"') && ci.includes('data-gid="g-1.1.2.1.1" data-nx="g-1.1.2.1.2"') && !/data-gid="g-1.3.3" data-nx/.test(ci));
 APP.select(APP.K.item(g2, 'g-2'));
 ok('g2 各办各的事项：不分段 · 2 步，两步之间不连箭头', canvas().includes('不分段 · 2 步') && !canvas().includes('data-nx='));
 APP.select(APP.K.theme(g5));
@@ -806,7 +934,7 @@ ok('选一样不存在的会报出来', thrown);
 })();
 
 // ---- 树上一步的 who 写成一列（同一步照规矩有几个角色各办各的）：画在第一个角色的泳道里，别处写全几个角色 ----
-// 画第一遍之前临时改页面里那份样板：g5 的 c-3 那一步写成 [照护伙伴, 财务]（命令也许这两个角色），它的下一步（段二 ① c-6）写成 [财务, 照护伙伴]。sample/ 不动
+// 画第一遍之前临时改页面里那份样板：g5 的 c-3 那一步写成 [照护伙伴, 财务]（命令也许这两个角色），它的下一步（「申报」那一段的 ① c-6）写成 [财务, 照护伙伴]。sample/ 不动
 (() => {
 const ok = (name, cond, more) => { if (cond) mlPass++; else { mlFail++; console.log('不过：' + name + (more ? '\n  ' + more : '')); } };
 const canvas = () => els.canvas.innerHTML, biz = () => els['col-biz'].innerHTML;
@@ -829,7 +957,7 @@ const c3 = canvas();
 ok('who 写成一列：步骤的标题里几个角色用顿号连', c3.includes('② 照护伙伴、财务：核对发票行并依据它记录服务'));
 ok('who 写成一列：步骤的泳道图里命令从第一个角色那一道发到系统，灰横条后面写全几个角色', c3.includes('data-from="role:照护伙伴" data-to="sys" data-fn="c-3"') && c3.includes('<span class="who">（照护伙伴、财务）</span>') && !/data-from="role:财务" data-to="sys" data-fn="c-3"/.test(c3));
 ok('who 写成一列：「能办的人」里两个角色都标着照规矩来办，后面说画在第一个角色那一道', c3.includes('<span class="pill main">照护伙伴</span><span class="pill main">财务</span> <span class="mut">照规矩由照护伙伴、财务各办各的，泳道里画在照护伙伴那一道</span>'));
-ok('who 写成一列：下一步有两个角色时，交给下一步的虚线指向它的第一个角色，线上写全几个角色', c3.includes('交给 段二 ① 财务、照护伙伴：将待申报的服务记录生成申报行并报送政府') && /class="msg [^"]*dash[^"]*"[^>]*data-from="role:照护伙伴" data-to="role:财务"/.test(c3));
+ok('who 写成一列：下一步有两个角色时，交给下一步的虚线指向它的第一个角色，线上写全几个角色', c3.includes('交给 申报 ① 财务、照护伙伴：将待申报的服务记录生成申报行并报送政府') && /class="msg [^"]*dash[^"]*"[^>]*data-from="role:照护伙伴" data-to="role:财务"/.test(c3));
 ok('who 写成一列：左边栏树上那一步后面的灰字写全几个角色', biz().split('<div class="tr').some((r) => r.includes('data-go="step:样例系统/g5/g-1.1.2.1.2"') && r.includes('<small title="照护伙伴、财务">照护伙伴、财务</small>')), biz().slice(0, 600));
 APP.select(APP.K.stage(g5, 'g-1.1'));
 ok('who 写成一列：段的「谁来办」里每个角色只列一次', canvas().includes('<p class="meta">谁来办：照护伙伴、财务</p>'), (canvas().match(/<p class="meta">谁来办：[^<]*<\/p>/) || [''])[0]);

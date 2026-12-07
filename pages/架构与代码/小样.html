@@ -120,6 +120,9 @@ svg.struct rect.lb{fill:var(--panel);stroke:var(--line)}
 .notes li{margin:3px 0}
 .notes b{color:var(--ink);font-weight:600}
 .notes code{font:12.5px ui-monospace,Menlo,Consolas,monospace}
+/* 功能管的屏：工作台里点过去就是界面页上的那一屏 */
+.notes a.scr{color:var(--accent);text-decoration:none}
+.notes a.scr:hover{text-decoration:underline}
 svg.glob{display:block;max-width:100%;height:auto}
 svg.glob text{fill:var(--ink)}
 svg.glob .n rect{stroke-width:1.2}
@@ -181,25 +184,30 @@ details.mv td code{font:11.5px ui-monospace,Menlo,Consolas,monospace}
 // 「架构与代码」：一个主题三栏并排。左是业务模型（目的的树，一路到成员的行为、属性），中是目标代码结构，右是现有的代码。
 // 左边和中间由工作台照六个文件算好（lib/target.js），右边是架构角色读代码以后写的对照（代码/对照.json）里列着的文件，照对照连到中间。
 // 点任何一行：它自己、它下面的各行，顺着线往左往右连出去的都亮起来；点空白处取消。三栏在一个区里，一起滚。点右边的一个文件，下面看它的全文。
-// 左边栏另有「规范」一组：软件工程师定的全局结构（整个项目一份）、每个上下文的结构设计、文件命名、技术选型；还没定的画模板，标出来。
-// 地址：#<上下文>/<主题号>、#<上下文>/规范/<结构设计 | 文件命名 | 技术选型>、#全局结构。单开这份小样时没有数据，只说一句去工作台里看。
+// 左边栏另有「规范」一组：软件工程师定的全局结构（整个项目一份）、每个上下文的结构设计、文件命名、技术选型，有前端的上下文另有前端的结构设计、文件命名；还没定的画模板，标出来。
+// 地址：#<上下文>/<主题号>、#<上下文>/规范/<结构设计 | 结构设计-前端 | 文件命名 | 文件命名-前端 | 技术选型>、#全局结构。单开这份小样时没有数据，只说一句去工作台里看。
 const DATA = (typeof window !== 'undefined' && window.DATA) || {}
 const CONTEXTS = DATA.CONTEXTS ?? ['样例系统']
 const TARGET = DATA.TARGET ?? {}
 const LIVE = !!DATA.WB
 // 规范：SPECS 一个上下文一份（定了哪几样有哪几样）；TEMPLATES 是还没定时画的模板；GLOBAL 是整个项目的全局结构（还没定的带 fromTemplate）
 const SPECS = DATA.SPECS ?? {}
-const TEMPLATES = DATA.TEMPLATES ?? { 结构设计: {}, 文件命名: { sample: [] }, 技术选型: [] }
+const TEMPLATES = DATA.TEMPLATES ?? { 结构设计: {}, '结构设计-前端': {}, 文件命名: { sample: [] }, '文件命名-前端': { sample: [] }, 技术选型: [] }
 const QUESTIONS = { 技术选型: TEMPLATES.技术选型 ?? [] }
 const GLOBAL = DATA.GLOBAL ?? { nodes: [], edges: [] }
-let STRUCTURE = TEMPLATES.结构设计, NAMING = TEMPLATES.文件命名, ANSWERS = { 技术选型: { answers: {} } }
-function useSpecs(c) { const sp = SPECS[c] ?? {}; STRUCTURE = sp.结构设计 ?? TEMPLATES.结构设计; NAMING = sp.文件命名 ?? TEMPLATES.文件命名; ANSWERS = { 技术选型: sp.技术选型 ?? { answers: {} } } }
+// 后端的两份是 结构设计.json、文件命名.json；前端的两份是 结构设计-前端.json、文件命名-前端.json，形状照前端的模板
+let STRUCTURE = TEMPLATES.结构设计, NAMING = TEMPLATES.文件命名, FRONT_STRUCTURE = TEMPLATES['结构设计-前端'] ?? {}, FRONT_NAMING = TEMPLATES['文件命名-前端'] ?? { sample: [] }, ANSWERS = { 技术选型: { answers: {} } }
+function useSpecs(c) { const sp = SPECS[c] ?? {}; STRUCTURE = sp.结构设计 ?? TEMPLATES.结构设计; NAMING = sp.文件命名 ?? TEMPLATES.文件命名; FRONT_STRUCTURE = sp['结构设计-前端'] ?? TEMPLATES['结构设计-前端'] ?? {}; FRONT_NAMING = sp['文件命名-前端'] ?? TEMPLATES['文件命名-前端'] ?? { sample: [] }; ANSWERS = { 技术选型: sp.技术选型 ?? { answers: {} } } }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const brief = (s, n) => (String(s ?? '').length > n ? String(s).slice(0, n - 1) + '…' : String(s ?? ''))
 
 // view：topic（一个主题的三栏）| spec（一个上下文的一样规范）| global（全局结构）
 let view = 'topic', cx = null, topic = null, specKind = null, on = new Set(), NAMED = false   // NAMED：这个主题有没有名字文件；没有的不一行行标「没起名」，只在顶上说一句
-const KINDS = ['结构设计', '文件命名', '技术选型']
+const KINDS = ['结构设计', '结构设计-前端', '文件命名', '文件命名-前端', '技术选型']
+const isFront = (k) => k.endsWith('-前端')
+const kindLabel = (k) => k.replace('-前端', '（前端）')
+// 这个上下文有没有前端：定了前端的规范，或者定下的全局结构里有它的前端。没有前端的上下文，左边栏不列前端的两份
+const hasFront = (c) => !!(SPECS[c]?.['结构设计-前端'] || SPECS[c]?.['文件命名-前端']) || (!GLOBAL.fromTemplate && (GLOBAL.nodes ?? []).some((n) => n.kind === '前端' && n.context === c))
 const codeCxs = () => CONTEXTS.filter((c) => c !== '共享内核')
 const firstCx = () => CONTEXTS.find((c) => TARGET[c]?.themes.length) ?? codeCxs()[0] ?? null
 const where = () => view + '|' + cx + '|' + (view === 'topic' ? topic : view === 'spec' ? specKind : '')
@@ -223,10 +231,10 @@ Shell.init({ contexts: CONTEXTS, page: {
   items: (c) => {
     if (c === '共享内核') return Shell.line('共享内核没有代码，只有概念', true)
     const ts = (TARGET[c]?.themes ?? []).map((t) => Shell.link(hashOf(c, t.id), t.title, view === 'topic' && c === cx && t.id === topic)).join('') || Shell.line('还没有照新写法写的主题', true)
-    return ts + Shell.group('规范') + KINDS.map((k) => Shell.link(hashOf(c, '规范', k), k + (SPECS[c]?.[k] ? '' : '（模板）'), view === 'spec' && c === cx && specKind === k)).join('')
+    return ts + Shell.group('规范') + KINDS.filter((k) => !isFront(k) || hasFront(c)).map((k) => Shell.link(hashOf(c, '规范', k), kindLabel(k) + (SPECS[c]?.[k] ? '' : '（模板）'), view === 'spec' && c === cx && specKind === k)).join('')
   },
   pick: (c) => { if (c !== cx && c !== '共享内核') location.hash = encodeURIComponent(c); else Shell.nav() } },
-  topbar: { project: DATA.WB?.project ?? 'AgedCareProvider', pages: DATA.WB?.pages ?? ['总览', '项目管理', '业务', '界面', '架构与代码'], current: '架构与代码', live: LIVE } })
+  topbar: { project: DATA.WB?.project ?? '样例项目', pages: DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码'], current: '架构与代码', live: LIVE } })
 
 // 状态：中间的一样在代码里有没有、在不在该放的地方；右边的一个文件认成了什么
 const ST = { none: ['bad', '代码里没有'], misplaced: ['warn', '对上了，位置不对'], split: ['warn', '散在几处'], infra: ['mute', '基础设施，不看'], other: ['mute', '别的主题的'], unknown: ['bad', '认不出'] }
@@ -259,8 +267,6 @@ function movesView(moves) {
 
 // ---------- 规范：从原来的编码页搬过来，画法照旧 ----------
 // ---------- 定规范：每类几个问题，答案是这个上下文的；改了的标出，拿不准的带着偏向等你定 ----------
-const SPEC_KINDS = ['结构设计', '文件命名', '技术选型']
-const specOf = (k) => k === '结构设计' ? STRUCTURE : k === '文件命名' ? NAMING : (ANSWERS[k] ??= { answers: {} })
 // 后端三层；前端功能里的几块照 React 常用的叫法：components 近外壳、hooks 近应用、api 近领域那一头的颜色
 const LAYER_COLOR = { '领域': 'var(--s3)', '应用': 'var(--accent-bg)', '外壳': 'var(--badge)', 'components': 'var(--badge)', 'hooks': 'var(--accent-bg)', 'api': 'var(--s3)' }
 // 关系图：层从上到下一格一格，箭头是谁引谁；左边另一个模块靠事件来往；右边是外面的东西，有几样竖着排几个框，各自一条线连到领域那层（端口在领域）
@@ -631,29 +637,37 @@ function frontSvg(W, st) {
   const H = Math.ceil(Math.max(pad + srcH, ...oBox.map((r) => r.y + r.h)) + pad)
   return '<svg class="struct front" viewBox="0 0 ' + Wt + ' ' + H + '" width="' + Wt + '" height="' + H + '"><defs><marker id="fah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink-2)"/></marker></defs>' + R.join('') + T.join('') + P.join('') + '</svg>'
 }
+// 一个功能管的一屏：写一屏的全称「<上下文>/<主题>/<号>/<屏 id>」。工作台里点过去就是界面页上的那一屏（地址就是这个全称）；单开时只摆出来。
+// 不是四截的认不出是哪一屏，也只摆出来
+function screenRef(s) {
+  const p = String(s ?? '').split('/'), code = '<code>' + esc(s) + '</code>'
+  return LIVE && p.length === 4 && p.every((x) => x) ? '<a class="scr" href="' + esc((DATA.WB.base ?? '') + '/' + encodeURIComponent('界面') + '#' + p.map(encodeURIComponent).join('/')) + '" title="到界面页看这一屏">' + code + '</a>' : code
+}
 // 前端的结构设计：一张图、路由表、要调的后端、文件结构小样
 function frontView(st) {
   const notes = [
     st.between ? '<li><b>功能之间</b>：' + esc(st.between) + '</li>' : '',
     (st.app ?? []).length ? '<li><b>app/</b>：' + st.app.map((a) => '<code>' + esc(a.dir) + '</code> ' + esc(a.holds ?? '')).join('；') + '</li>' : '',
     (st.layers ?? []).length ? '<li><b>每个功能里</b>：' + st.layers.map((l) => '<code>' + esc(l.name) + '/</code> ' + esc(l.holds ?? '')).join('；') + '</li>' : '',
-    ...(st.features ?? []).filter((f) => f.screens?.length).map((f) => '<li><b>' + esc(f.dir) + '/</b> 的屏：' + f.screens.map(esc).join('、') + '</li>'),
+    ...(st.features ?? []).filter((f) => f.screens?.length).map((f) => '<li><b>' + esc(f.dir) + '/</b> 的屏：' + f.screens.map(screenRef).join('、') + '</li>'),
     ...(st.api ?? []).map((a) => '<li><b>' + esc(a.name) + '</b>：' + esc(a.how ?? '') + '</li>') ].join('')
   const routes = st.routes ?? []
   const table = routes.length ? '<div class="card"><div class="cap">路由 · 路径、哪一屏、谁进得了</div><table class="t">' + routes.map((r) => '<tr><td><code>' + esc(r.path) + '</code></td><td>' + esc(r.page ?? '') + '</td><td>' + esc(r.who ?? '') + '</td></tr>').join('') + '</table></div>' : ''
-  return '<p class="sub">前端照 React 常用的按功能分：src/app/ 放入口、provider、router 和 routes/（一屏一个路由组件）；src/features/ 一个功能一个文件夹，按用的人做的事分，里面 components/、hooks/、api/；跨功能共用的放 src/components/、src/lib/（调口底座）、src/hooks/ 这些。箭头是谁依赖谁，虚线是调口连到后端。下面一份文件结构小样，看每样东西放哪。存 代码/规范/结构设计.json（kind 写「前端」）；一个上下文定一次。</p>' +
+  return '<p class="sub">前端照 React 常用的按功能分：src/app/ 放入口、provider、router 和 routes/（一屏一个路由组件）；src/features/ 一个功能一个文件夹，按用的人做的事分，里面 components/、hooks/、api/；跨功能共用的放 src/components/、src/lib/（调口底座）、src/hooks/ 这些。箭头是谁依赖谁，虚线是调口连到后端。下面一份文件结构小样，看每样东西放哪。存 代码/规范/结构设计-前端.json；有前端的上下文定一次。</p>' +
     '<div class="card"><div class="cap">结构图 · 箭头是谁依赖谁</div><div class="struct-host">' + frontSvg(structW, st) + '</div><ul class="notes">' + notes + '</ul></div>' + table +
     '<div class="card"><div class="cap">文件结构小样</div><pre class="code tree-sample">' + sampleTree(st.sample ?? []) + '</pre></div>'
 }
-// 结构设计照哪种画：kind 写「前端」的照前端，没写就是后端
-const drawStruct = (W, st) => st?.kind === '前端' ? frontSvg(W, st) : structSvg(W, st)
-function namingView(nm = NAMING) {
-  return `<p class="sub">一份文件结构小样，每种东西一行：文件夹、每种文件、测试怎么叫，里面导出什么。名字照模型起，看一眼就能对回模型。存 代码/规范/文件命名.json；一个上下文定一次。</p>
+// 结构设计照哪种画：结构设计-前端.json 照前端画。结构设计.json 讲后端；老项目里还在这一份写着 kind「前端」的，先照前端画，检查工具提醒把它挪进 结构设计-前端.json，都挪完以后这一半删掉
+const drawStruct = (W, st, front) => front || st?.kind === '前端' ? frontSvg(W, st) : structSvg(W, st)
+function namingView(nm = NAMING, file = '文件命名') {
+  return `<p class="sub">一份文件结构小样，每种东西一行：文件夹、每种文件、测试怎么叫，里面导出什么。名字照模型起，看一眼就能对回模型。存 代码/规范/${esc(file)}.json；${isFront(file) ? '有前端的上下文' : '一个上下文'}定一次。</p>
     <div class="card"><div class="cap">文件结构小样 · 名字怎么起</div><pre class="code tree-sample">${sampleTree(nm.sample ?? [])}</pre></div>`
 }
 function specView(k, own) {
   if (k === '结构设计') { const st = own ?? STRUCTURE; return st.kind === '前端' ? frontView(st) : structureView(st) }
+  if (k === '结构设计-前端') return frontView(own ?? FRONT_STRUCTURE)
   if (k === '文件命名') return namingView(own ?? NAMING)
+  if (k === '文件命名-前端') return namingView(own ?? FRONT_NAMING, k)
   const an = own ?? ANSWERS[k] ?? { answers: {} }
   // 模板的问题照排，文件里多出来的接在后面；拿不准的挂在它问的那题上，哪题都对不上的另起一行
   const asks = an.asks ?? []
@@ -844,9 +858,9 @@ function globalView() {
 function specPage(main) {
   useSpecs(cx)
   const own = SPECS[cx]?.[specKind]
-  main.innerHTML = `<div class="spec"><h1><span class="kind">规范</span><span class="sep">›</span>${esc(cx)}<span class="sep">›</span>${esc(specKind)}${own ? '' : ' <span class="badge">还没定，画的是模板</span>'}</h1>${specView(specKind)}</div>`
+  main.innerHTML = `<div class="spec"><h1><span class="kind">规范</span><span class="sep">›</span>${esc(cx)}<span class="sep">›</span>${esc(kindLabel(specKind))}${own ? '' : ' <span class="badge">还没定，画的是模板</span>'}</h1>${specView(specKind)}</div>`
   const host = document.querySelector('.struct-host'), w = host && host.clientWidth
-  if (specKind === '结构设计' && w && Math.abs(w - structW) > 4) { structW = w; host.innerHTML = drawStruct(structW, STRUCTURE) }
+  if (specKind.startsWith('结构设计') && w && Math.abs(w - structW) > 4) { structW = w; const front = isFront(specKind); host.innerHTML = drawStruct(structW, front ? FRONT_STRUCTURE : STRUCTURE, front) }
 }
 function globalPage(main) {
   main.innerHTML = `<div class="spec"><h1><span class="kind">规范</span><span class="sep">›</span>全局结构${GLOBAL.fromTemplate ? ' <span class="badge">还没定，画的是模板</span>' : ''}</h1>${globalView()}</div>`

@@ -103,7 +103,6 @@ svg text.sub{font-size:11px;fill:var(--ink-3)}
 .qa .tog{cursor:pointer}.qa .tog rect{fill:transparent;stroke:none}.qa .tog:hover text.h{text-decoration:underline}
 .qa line.sep{stroke:var(--line);stroke-width:1}
 .qa .it text.mk{font-size:11px;font-weight:600}.qa .it.pending text.mk{fill:var(--bad)}.qa .it.done text.mk{fill:var(--ink-3)}
-.qa a.scr text{fill:var(--accent);pointer-events:auto;cursor:pointer}.qa a.scr:hover text{text-decoration:underline}
 .qa .btn{cursor:pointer}.qa .btn rect{fill:var(--panel);stroke:var(--line);stroke-width:1;rx:4}.qa .btn text{fill:var(--ink);font-size:11.5px}
 .qa .btn.b rect{stroke:var(--accent)}.qa .btn.b text{font-weight:600;fill:var(--accent)}
 /* 业务（模块业务）的主题页：从上到下五块，每块能收起，统一最宽 1400。收着时是一行：三角、标题、一句提示；展开后右上角有「收起」 */
@@ -822,8 +821,6 @@ const BIZ = DATA.BIZ ?? (DATA.MAP ? { [(DATA.CONTEXTS ?? ['样例系统'])[0]]: 
   : { '样例系统': { MAP: SAMPLE_MAP, CONCEPTS: SAMPLE_CONCEPTS, FLOWS: SAMPLE_FLOWS, MODULES: SAMPLE_MODULES }, '排版系统': SAMPLE_LAYOUT })
 // 新写法的主题（工作台给的带 folder: true，一个文件夹六个文件）这一页不认，不列出来：它们在业务页上看
 for (const b of Object.values(BIZ)) for (const k of Object.keys(b?.MODULES ?? {})) if (b.MODULES[k]?.folder) delete b.MODULES[k]
-// 界面页的屏名，键「<需求编号>/<屏 id>」：流程里别的角色在界面上问的问题（asks 带 screen）标屏名、链过去用；工作台从 上下文/<名>/界面/ 读
-const SCREENS = DATA.SCREENS ?? { 'N-01/new': { title: '建档', context: '样例系统' } }
 // 主区画的是当前上下文的这三样；render 一开头按 context 换
 let MAP, CONCEPTS, FLOWS, MODULES, grpOf
 // 分了子主题的主题：它那份概念文件里有 subs
@@ -933,7 +930,7 @@ Shell.init({ contexts: CONTEXTS, page: {
   },
   // 换到别的上下文：主题号、流程名各上下文不通用，回到它的全局图（上下文地图那页不动）
   pick: (cx) => { if (cx !== context) { context = cx; if (typeof selected !== 'undefined') selected = null; if (view !== 'cxmap') view = cx === '共享内核' ? 'kernel' : 'map' } go(view); render() } },
-  topbar: { project: DATA.WB?.project ?? 'AgedCareProvider', pages: DATA.WB?.pages ?? ['总览', '项目管理', '业务', '界面', '架构与代码'], current: '业务', live: !!DATA.WB } })
+  topbar: { project: DATA.WB?.project ?? 'AgedCareProvider', pages: DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码'], current: '业务', live: !!DATA.WB } })
 /** 左边栏的流程：一份都没写主题的上下文是一个平的「流程」组；写了主题的，收进大组「流程 · 按主题」，里面一个主题一个小组，都默认折着，
  *  折着时右边是几条没答；打开某份流程时，它所在的大组和小组都自动展开 */
 function flowNav(cx, groups, flowLink) {
@@ -1845,19 +1842,17 @@ function sideBox({ p, asks, flow, x, top, w, lineEnd, y }) {
       if (n > 0 || p.note) body += `<line class="sep" x1="${x + 10}" y1="${cur + 3}" x2="${x + w - 10}" y2="${cur + 3}"/>`
       const it0 = cur + 6, rule = kind === 'rule'
       const rows = wrapW(rule ? item.text : item.q, colW - MK, 12).map((l) => ({ l, cls: '', lh: 17 }))
-      // 别的角色在界面上问的（by 谁问、screen 哪一屏）：小字标「UI 设计问 · N-01 屏名」，点它去界面页那一屏
+      // 别的角色在界面上问的（by 谁问、screen 哪一屏）：小字标「UI 设计问 · <screen 原文>」
       if (!rule && (item.by || item.screen)) {
-        const sc = item.screen ? screenOf(item.screen) : null
-        const text = [item.by ? item.by + '问' : '', sc ? sc.label : ''].filter(Boolean).join(' · ')
-        rows.push(...small(text, colW).map((l) => ({ l, cls: 's', lh: 15, href: sc?.href, by: true })))
+        const text = [item.by ? item.by + '问' : '', item.screen ?? ''].filter(Boolean).join(' · ')
+        rows.push(...small(text, colW).map((l) => ({ l, cls: 's', lh: 15, by: true })))
       }
       if (item.source) rows.push(...small('来源：' + item.source, colW).map((l) => ({ l, cls: 's', lh: 15 })))
       if (o && item.lean) rows.push(...wrapW('偏向：' + item.lean, colW, 12).map((l) => ({ l, cls: '', lh: 17 })))
       let h = 0, txt = ''
       for (const r of rows) {
         h += r.lh
-        const t = `<text class="${r.cls}${r.by ? ' by' : ''}" x="${tx}" y="${it0 + h - 4}">${esc(r.l)}</text>`
-        txt += r.href ? `<a class="scr" href="${esc(r.href)}">${t}</a>` : t
+        txt += `<text class="${r.cls}${r.by ? ' by' : ''}" x="${tx}" y="${it0 + h - 4}">${esc(r.l)}</text>`
       }
       const mk = rule ? (o ? '待定' : '定了') : '问'
       let btns = '', end = it0 + h
@@ -1884,15 +1879,6 @@ function sideBox({ p, asks, flow, x, top, w, lineEnd, y }) {
   const ly = list ? top + 13 : y
   const svg = `<g class="qa side ${list ? (open ? 'open' : 'shut') : 'only'} ${pend ? 'pending' : 'done'}" data-step="${esc(step)}"><path class="lead" d="M ${x} ${ly} L ${lineEnd} ${y}" marker-end="url(#la)"/>${list ? `<rect class="bg" x="${x}" y="${top}" width="${w}" height="${h}"/>` : ''}${head}${body}</g>`
   return { svg, h }
-}
-/** 问题挂在哪一屏：screen 是「<需求编号>/<屏 id>」。label 是「N-01 屏名」（屏名找不到就照 screen 原文）；
- *  href 指界面页那一屏：工作台里是 <项目>/界面#<上下文>/<需求编号>/<屏 id>，单开时指旁边界面那份小样 */
-function screenOf(screen) {
-  const hit = SCREENS[screen], i = screen.indexOf('/'), req = i > 0 ? screen.slice(0, i) : screen
-  const label = hit?.title ? req + ' ' + hit.title : screen
-  const hash = (hit?.context ?? context) + '/' + screen
-  const href = DATA.WB ? `${DATA.WB.base ?? ''}/${encodeURIComponent('界面')}#${hash}` : `../界面/小样.html#${hash}`
-  return { label, href }
 }
 /** 答一条待定的规则或问题：工作台上发给后端写进流程文件、重载；单开时只改内存里的那条、重画 */
 function answerQa(d) {

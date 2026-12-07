@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// 指挥的工作台：一个地址，可以开好几个项目；每个项目五页。项目管理页里的「总览」把开着的项目一页列全。
+// 指挥的工作台：一个地址，可以开好几个项目；每个项目四页（总览、业务、界面、架构与代码）。总览页左边栏最上面的「所有项目」把开着的项目一页列全。
 // 页面代码在 pages/<页名>/小样.html，数据从项目目录读出来注进去。
 // 用法：node workbench.js <项目目录> [<项目目录>…] [--port 4870] [--now "2026-11-09 16:20"]
 // 地址：/<项目目录名>/<页>；/ 跳到第一个项目的「总览」。小样里 const X = DATA.X ?? …：单开时 DATA 是空的、用写死的；工作台里 DATA 由 data/<页>.js 先定义。
-// 按「定下」「答」是 POST <项目目录名>/api/…（小样里写的是相对地址 api/…），写回那个项目的文件。
+// 按「定下」「答」、留言、填做不做和先后是 POST <项目目录名>/api/<动作>（小样里写的是相对地址 api/…），写回那个项目的文件；动作有 定下、答、主题留言、做不做，各自的参数写在 lib/project.js 的 applyAction 前面。
 // 业务页右上角的「导出」是 GET <项目目录名>/导出/业务?cx=<上下文>[&topic=<主题>]：回一个自带全部内容的 html（lib/export-page.js）。
 const http = require('node:http')
 const fs = require('node:fs')
@@ -20,13 +20,13 @@ const PROJECTS = {}
 for (const d of dirs) PROJECTS[path.basename(path.resolve(d))] = path.resolve(d)
 const FIRST = Object.keys(PROJECTS)[0]
 const PORT = flagAt('--port') >= 0 ? Number(args[flagAt('--port') + 1]) : 4870
-// --now '2026-11-09 16:20'：把「现在」钉在某个时刻，对着样板项目看页面用；平时不传。dirs 给项目管理页的总览列所有项目
+// --now '2026-11-09 16:20'：把「现在」钉在某个时刻，对着样板项目看页面用；平时不传。dirs 给总览页的「所有项目」列开着的每个项目
 const OPTS = { ...(flagAt('--now') >= 0 ? { now: args[flagAt('--now') + 1] } : {}), dirs: Object.values(PROJECTS) }
 
-// 五页；地址栏用页名，页面代码在 pages/<页名>/小样.html
-const PAGES = Object.fromEntries(['总览', '项目管理', '业务', '界面', '架构与代码'].map((p) => [p, p]))
+// 四页；地址栏用页名，页面代码在 pages/<页名>/小样.html
+const PAGES = Object.fromEntries(['总览', '业务', '界面', '架构与代码'].map((p) => [p, p]))
 const samplePath = (page) => path.join(__dirname, 'pages', PAGES[page], '小样.html')
-// 业务页旁边还有一份旧写法的只读页面（pages/业务/旧写法.html），地址是 /<项目目录名>/业务-旧写法；它不在顶栏的六页里，数据用业务页的那一份。
+// 业务页旁边还有一份旧写法的只读页面（pages/业务/旧写法.html），地址是 /<项目目录名>/业务-旧写法；它不在顶栏的四页里，数据用业务页的那一份。
 // 模块业务还是一个主题一个文件的主题，业务页上点进去转到这里看；等这些主题都照新结构改写完，这一份和这条路一起拿掉
 const OLD_BIZ = '业务-旧写法'
 
@@ -53,7 +53,7 @@ function probe(url) {
   return up
 }
 const protosFor = async (proj) => Promise.all(prototypes(PROJECTS[proj]).map(async (p) => ({ ...p, up: await probe(p.url) })))
-// 页面数据外加 WB：项目名、五页、这一页、地址前缀、各上下文的原型；shell 拿它画顶栏的真链接和「原型」入口
+// 页面数据外加 WB：项目名、四页、这一页、地址前缀、各上下文的原型；shell 拿它画顶栏的真链接和「原型」入口
 const dataFor = async (proj, page) => ({ ...pageData(PROJECTS[proj], page, OPTS), WB: { project: projectName(proj), pages: Object.keys(PAGES), current: page, base: '/' + encodeURIComponent(proj), protos: await protosFor(proj) } })
 function projectName(proj) {
   try { return JSON.parse(fs.readFileSync(path.join(PROJECTS[proj], '项目.json'), 'utf8')).name ?? proj } catch { return proj }

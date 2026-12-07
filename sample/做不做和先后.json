@@ -1,0 +1,52 @@
+{
+  "items": [
+    {
+      "context": "样例系统",
+      "topic": "g2",
+      "goal": "g-1",
+      "decision": "做",
+      "order": 1,
+      "at": "2026-11-01"
+    },
+    {
+      "context": "样例系统",
+      "topic": "g2",
+      "goal": "g-2",
+      "decision": "做",
+      "order": 2,
+      "at": "2026-11-01"
+    },
+    {
+      "context": "样例系统",
+      "topic": "g5",
+      "goal": "g-1",
+      "decision": "做",
+      "order": 3,
+      "at": "2026-11-01"
+    },
+    {
+      "context": "样例系统",
+      "topic": "g2",
+      "goal": "g-3",
+      "decision": "做",
+      "order": 4,
+      "at": "2026-11-01"
+    },
+    {
+      "context": "样例系统",
+      "topic": "g5",
+      "goal": "g-3",
+      "decision": "做",
+      "order": 5,
+      "at": "2026-11-09"
+    },
+    {
+      "context": "样例系统",
+      "topic": "g5",
+      "goal": "g-2",
+      "decision": "再看",
+      "why": "月结单上要不要列照护管理还没想好，先把服务的记录、申报和扣款做顺",
+      "at": "2026-11-09"
+    }
+  ]
+}

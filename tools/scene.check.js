@@ -25,16 +25,18 @@ let n = 0
 function check(name, ok, detail) { n++; if (!ok) fails.push(name + (detail ? '\n    ' + String(detail).trim().split('\n').join('\n    ') : '')) }
 
 // —— dispatch ——
-let r = run('dispatch', brief('biz', { role: '业务建模', context: '后台', task: 'N-1', stage: '业务', step: '写主题的业务', reads: ['a'], writes: ['上下文/后台/业务/模块业务/g1/问题空间解构.json'], stop: '停' }))
+let r = run('dispatch', brief('biz', { role: '业务建模', context: '后台', task: '后台/g1/g-1', stage: '业务', step: '写主题的业务', reads: ['a'], writes: ['上下文/后台/业务/模块业务/g1/问题空间解构.json'], stop: '停' }))
 check('dispatch：印派出和「现在就起」', r.code === 0 && r.out.includes('派出 业务建模') && r.out.includes(`派工/${today}-01.json`) && r.out.includes('现在就起业务建模'), r.out)
+check('dispatch：task 写派活的单位的键（带斜杠），不提醒', !r.out.includes('提醒'), r.out)
 check('dispatch：现场多一项、派工书存一份、日志记派出', read('现场.json').now.length === 1 && read('现场.json').now[0].step === '写主题的业务' && read(`派工/${today}-01.json`).role === '业务建模' && logs().at(-1).kind === '派出')
 r = run('dispatch', brief('biz2', { role: '业务建模', context: '后台', step: '再来一件' }))
 check('dispatch：同一个角色同一个上下文还在干就不让派', r.code === 1 && r.out.includes('还在干'), r.out)
 r = run('dispatch', brief('biz3', { role: '业务建模', context: '手机', step: '另一个上下文的' }))
 check('dispatch：同一个角色换一个上下文可以派', r.code === 0 && r.out.includes('同时在干'), r.out)
 fs.writeFileSync(path.join(P, '派工', '备注.txt'), 'x')
-r = run('dispatch', brief('ui', { role: 'UI 设计', context: '后台', step: '出小样', writes: ['上下文/后台/界面/N-1.json、N-1/'] }))
+r = run('dispatch', brief('ui', { role: 'UI 设计', context: '后台', task: 'N-1', step: '出小样', writes: ['上下文/后台/界面/g1/g-1.1.json、g-1.1/'] }))
 check('dispatch：序号接着当天最大的往下排，夹着别的文件也不撞', r.code === 0 && r.out.includes(`派工/${today}-03.json`), r.out)
+check('dispatch：task 写成需求编号那种（不带斜杠）的照派，印一行提醒', r.code === 0 && r.out.includes('task 现在写派活的单位：<上下文>/<主题>/<号>') && r.out.includes('「N-1」') && logs().at(-1).task === 'N-1', r.out)
 
 // —— dispatch 软件工程师：只列代码目录就行，不再要伪代码 ——
 let o = run('dispatch', brief('eng', { role: '软件工程师', context: '后台', step: '写代码', writes: ['../packages/backend/src/'] })).out; run('back', 'x', '--role', '软件工程师')
@@ -76,22 +78,67 @@ r = run('ask', brief('asks4', [{ q: 'x' }]))
 check('ask：要 --role', r.code === 1, r.out)
 r = run('drop', 'q-1', '记进主题的待定里了')
 check('drop：撤等你答里的，日志记撤问', r.code === 0 && !read('现场.json').waiting.some((q) => q.id === 'q-1') && logs().at(-1).kind === '撤问' && logs().at(-1).q === 'q-1', r.out)
-r = run('drop', 'q-5', '转给项目管理记成候选')
+r = run('drop', 'q-5', '改记进主题的留言了')
 check('drop：也能撤还开着的问上游的问题', r.code === 0 && logs().at(-1).kind === '撤问' && logs().at(-1).q === 'q-5' && run('upstream').out.includes('没有开着的'), r.out)
 r = run('drop', 'q-99', 'x')
 check('drop：两边都没有的编号报错', r.code === 1 && r.out.includes('q-99'), r.out)
 
-// —— done ——
-write('项目管理/需求.json', { items: [{ id: 'N-1', title: '开账户' }] })
-write('项目管理/日程.json', { milestones: [{ id: 'M1', items: [{ id: 'N-2', tasks: [{ id: 'N-2.1' }] }] }] })
-r = run('done', 'N-1', '代码交回，测试过了，原型打得开')
-check('done：日志记一条做完，带任务编号', r.code === 0 && logs().at(-1).kind === '做完' && logs().at(-1).task === 'N-1' && logs().at(-1).role === '指挥', r.out)
-r = run('done', 'N-1')
+// —— 一个照新结构写的主题：done、note、pending 都照它 ——
+// 后台的主题 g1「报销」：事项 g-1 分两段（g-1.1「填单提交」、g-1.2「审核」），另有一步 g-1.3 不在段里；事项 g-2 没有分段；事项 g-3 只列了。g9 是旧写法的主题
+const TH = '上下文/后台/业务/模块业务/g1/'
+write('项目.json', { name: '检查用', contexts: [{ id: 'c1', name: '后台' }], kernel: { concepts: [] } })
+write(TH + '主题.json', { title: '报销' })
+write(TH + '问题空间解构.json', { goals: [
+  { id: 'g-1', name: '费用报销的提交与支付', desc: '垫付的钱交得上来、审得清楚', addressed: 'flow', 'sub-goals': [
+    { id: 'g-1.1', name: '填单提交', stage: true, desc: '申请人交上报销单', addressed: 'feature', who: '申请人', constraints: [{ id: 'g-1.1/c1', desc: '一张单子至少一行费用' }], 'sub-goals': [] },
+    { id: 'g-1.2', name: '审核', stage: true, desc: '经理审过', addressed: 'feature', who: '部门经理', 'sub-goals': [] },
+    { id: 'g-1.3', desc: '还没付的单子收得回来', optional: true, addressed: 'feature', who: '申请人', 'sub-goals': [] }] },
+  { id: 'g-2', name: '部门预算的设立', desc: '每个部门一年有一笔预算', addressed: 'flow', 'sub-goals': [{ id: 'g-2.1', desc: '财务设好预算', stop: '一个成员的行为办得成：设预算' }] },
+  { id: 'g-3', name: '出差借款的冲销', desc: '借的备用金都冲销清楚', scene: '小王借了五千元……' }] })
+write(TH + '应用层.json', { commands: [{ id: 'c-1', name: '交报销单' }], queries: [{ id: 'q-1', name: '看一张报销单' }] })
+write(TH + '成员.json', { members: [{ name: '报销单', behaviors: [{ id: 'b-1', name: '交上来' }] }], services: [{ id: 'ds-1', name: '算能报多少' }] })
+write('上下文/后台/业务/模块业务/g9.json', { topic: 'g9', title: '旧写法的主题' })
+
+// —— done：照派活的单位记 ——
+r = run('done', '后台/g1/g-1.2', '代码交回，测试过了，原型打得开')
+check('done：一段做完，日志记一条做完，task 是这一段的键，context 是上下文，role 是指挥', r.code === 0 && logs().at(-1).kind === '做完' && logs().at(-1).task === '后台/g1/g-1.2' && logs().at(-1).context === '后台' && logs().at(-1).role === '指挥' && r.out.includes('「审核」'), r.out)
+r = run('done', '后台/g1/g-1.2')
 check('done：记过的再记就报错', r.code === 1 && r.out.includes('已经记过'), r.out)
-check('done：日程里的任务编号也认', run('done', 'N-2.1').code === 0)
+check('done：分了段的事项里不在哪一段里的几步，用事项的号记', run('done', '后台/g1/g-1').code === 0 && logs().at(-1).task === '后台/g1/g-1')
+check('done：没有分段的事项，用事项的号记', run('done', '后台/g1/g-2').code === 0 && logs().at(-1).task === '后台/g1/g-2')
 r = run('done', 'N-9')
-check('done：清单和日程里都没有的编号报错', r.code === 1 && r.out.includes('N-9'), r.out)
-check('done：要说哪个任务', run('done').code === 1)
+check('done：需求编号那种（不是 <上下文>/<主题>/<号>）报错，说现在照段记', r.code === 1 && r.out.includes('N-9') && r.out.includes('现在照段记做完：<上下文>/<主题>/<段的号>'), r.out)
+r = run('done', '后台/g1/g-1.2.1')
+check('done：号不是一个派活的单位（段里面的一步）报错，列出这个主题里有哪几个', r.code === 1 && r.out.includes('没有派活的单位 g-1.2.1') && r.out.includes('g-1.1「填单提交」'), r.out)
+r = run('done', '后台/g1/g-3')
+check('done：只列了的事项报错', r.code === 1 && r.out.includes('「出差借款的冲销」只列了'), r.out)
+check('done：上下文、主题找不到，主题是旧写法，都报错', run('done', '手机/g1/g-1').code === 1 && run('done', '后台/g7/g-1').code === 1 && run('done', '后台/g9/g-1').out.includes('旧写法'))
+check('done：要说哪个派活的单位', run('done').code === 1)
+
+// —— note：指挥替人或者角色记一条留言 ——
+const CMF = TH + '留言.json', cms = () => read(CMF).comments
+r = run('note', '后台/g1', '经理出差的时候，单子能不能转给副经理审', '--about', 'g-1.2', '--from', '你')
+check('note：写进主题的 留言.json，起号 cm-1，指着那一句目的，带 from', r.code === 0 && cms()[0].id === 'cm-1' && cms()[0].about.goal === 'g-1.2' && cms()[0].from === '你' && cms()[0].text === '经理出差的时候，单子能不能转给副经理审', r.out)
+check('note：日志记一条「留言」，role 是指挥，q 是 module/<主题>/<留言号>', logs().at(-1).kind === '留言' && logs().at(-1).role === '指挥' && logs().at(-1).q === 'module/g1/cm-1' && logs().at(-1).context === '后台')
+r = run('note', '后台/g1', '比一句话大的一件事')
+check('note：不写 --about 指着整个主题，不写 --from 算「你」', r.code === 0 && cms()[1].about.topic === true && cms()[1].from === '你', r.out)
+run('note', '后台/g1', '约束上的一句', '--about', 'g-1.1/c1', '--from', 'UI 设计'); run('note', '后台/g1', '命令上的一句', '--about', 'c-1'); run('note', '后台/g1', '行为上的一句', '--about', 'b-1'); run('note', '后台/g1', '领域服务上的一句', '--about', 'ds-1')
+check('note：约束号指着约束，命令、行为、领域服务的号指着那一样（in），from 写角色的名字', cms()[2].about.constraint === 'g-1.1/c1' && cms()[2].from === 'UI 设计' && cms()[3].about.in === 'c-1' && cms()[4].about.in === 'b-1' && cms()[5].about.in === 'ds-1', JSON.stringify(cms()))
+r = run('note', '后台/g1', 'x', '--about', 'g-9.9')
+check('note：号在主题里找不到，报错，不记', r.code === 1 && r.out.includes('g-9.9') && cms().length === 6, r.out)
+check('note：主题是旧写法的报错；主题找不到的报错；没有那句话的说用法', run('note', '后台/g9', 'x').out.includes('旧写法') && run('note', '后台/g7', 'x').code === 1 && run('note', '后台/g1').out.includes('用法'))
+{ const s0 = read('现场.json'); write('现场.json', { ...s0, now: [...s0.now, { role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }] })
+  r = run('note', '后台/g1', '这时候记')
+  check('note：那个主题正被一个角色写着，报错「<角色>正在改这个主题，等它交回再记」', r.code === 1 && r.out.includes('业务建模正在改这个主题，等它交回再记') && cms().length === 6, r.out)
+  write('现场.json', s0) }
+r = run('notes')
+check('notes：指挥记的带上是谁说的', r.out.includes('经理出差的时候，单子能不能转给副经理审（你 说的，指挥记）') && r.out.includes('（UI 设计 说的，指挥记）'), r.out)
+
+// —— pending：一个派活的单位一行 ——
+write('上下文/后台/界面/g1/g-1.2.json', { topic: 'g1', goal: 'g-1.2', views: [{ who: '部门经理', screens: [{ id: 'todo', title: '待审', decidedAt: '2026-01-01' }, { id: 'approve', title: '审一张' }] }] })
+write('上下文/后台/界面/N-1.json', { req: 'N-1', title: '直接放在界面下面的', views: [{ who: '管理员', screens: [{ id: 'a', title: '没定的' }] }] })
+r = run('pending')
+check('pending：一个派活的单位一行，写「主题名 › 事项名 › 段名」，键和几屏没定，指到第一屏没定的；直接放在 界面/ 下面的 json 不列；末尾带待处理留言几条', r.code === 0 && r.out.includes('报销 › 费用报销的提交与支付 › 审核  （后台/g1/g-1.2）  · 1 / 2 屏没定  → #后台/g1/g-1.2/approve') && !r.out.includes('N-1') && r.out.includes('待处理留言 6 条'), r.out)
 
 // —— show、pending 之外的 ——
 const sc = read('现场.json'); sc.now.push({ role: '架构', context: '后台', step: '老的一件', since: '2020-01-01 08:00' }); write('现场.json', sc)

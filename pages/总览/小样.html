@@ -38,7 +38,6 @@ h2 .zoom{margin-left:auto;display:flex;gap:4px}
 /* 角色标：五个角色各一色 */
 .role{display:inline-block;font-size:12px;padding:0 8px;border-radius:9px;border:1px solid;white-space:nowrap}
 .role.指挥{background:var(--area);border-color:var(--area-line)}
-.role.项目管理{background:var(--c4);border-color:var(--c4l)}
 .role.业务建模{background:var(--c1);border-color:var(--c1l)}
 .role.架构{background:var(--data);border-color:var(--data-line)}
 .role.UI设计{background:var(--c5);border-color:var(--c5l)}
@@ -54,14 +53,20 @@ h2 .zoom{margin-left:auto;display:flex;gap:4px}
 .now .files i{font-style:normal;color:var(--ink-3);margin-right:4px}
 .now .files b{color:var(--ink)}
 .now .files a{color:var(--accent);text-decoration:none}
-.now .stg{color:var(--ink-3)}.now .stg.done{color:var(--data-line)}.now .stg.doing{color:var(--accent);font-weight:600}
+.now .files .ref{font:11.5px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3)}
 .idle{color:var(--ink-3)}
+/* 四个阶段：一个阶段一枚，绿的做完、黄的在做、灰的没到；「现在」卡和进度共用 */
+.sg{display:inline-block;font-size:12px;line-height:18px;padding:0 7px;border-radius:3px;border:1px solid var(--line);background:var(--stripe);color:var(--ink-3);white-space:nowrap}
+.sg.done{background:var(--data);border-color:var(--data-line);color:var(--data-line)}
+.sg.doing{background:var(--badge);border-color:var(--badge-line);color:var(--badge-ink);font-weight:600}
+.sgs{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
+.sgs .by{font-size:12px;color:var(--ink-2);margin-left:6px}
+.sgs .dn{font-size:12px;color:var(--data-line);margin-left:6px}
 /* 泳道与进度图：一个 svg 字体 */
 svg{display:block;max-width:100%}
 svg text{font-size:11px;fill:var(--ink-3)}
 svg text.lab{fill:var(--ink);font-size:12px}
 svg text.lab.dim{fill:var(--ink-3)}
-svg text.lab.mile{font-weight:600}
 svg .trip{cursor:pointer}svg .trip:hover rect{stroke:var(--ink);stroke-width:1.5}
 svg .live{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
@@ -94,14 +99,43 @@ svg .live{animation:pulse 1.2s ease-in-out infinite}
 .ask .opts .act.lean-on{border-width:2px}
 .ask .where{font-size:12px;color:var(--ink-3)}
 .ask .where a{color:var(--accent);text-decoration:none}
-/* 进度：里程碑一行一条 */
+/* 进度：定了做的业务事项一行一个，照先后；点一行展开它的段，一段一行四个阶段 */
+.undecided{margin:0 0 8px;font-size:13px}
+.undecided a{color:var(--warn);text-decoration:none}
+.undecided a:hover{text-decoration:underline}
 table.m{border-collapse:collapse;font-size:13px;width:100%;margin-bottom:8px}
 table.m td{padding:4px 14px 4px 0;vertical-align:top;border-top:1px solid var(--line)}
 table.m tr:first-child td{border-top:0}
 table.m td.k{white-space:nowrap;font-weight:600}
 table.m td.n{white-space:nowrap;color:var(--ink-2);font-variant-numeric:tabular-nums}
-table.m td.d{color:var(--warn);font-size:12.5px}
-table.m td.d.ok{color:var(--data-line)}
+table.m td .x{color:var(--ink-3);font-size:12px;font-weight:400}
+table.m .ref{font:11.5px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3);margin-left:6px}
+table.m tr.it{cursor:pointer}
+table.m tr.it:hover td{background:var(--stripe)}
+table.m tr.it td.k .tri{display:inline-block;width:14px;color:var(--ink-3);font-weight:400;font-size:12px}
+table.m tr.it.done td.n{color:var(--data-line)}
+table.m tr.un td{border-top:0;padding-top:2px;padding-bottom:2px}
+table.m tr.un td.nm{padding-left:22px;color:var(--ink-2)}
+table.m td.who{white-space:nowrap;text-align:right}
+.pbar{display:inline-block;width:80px;height:6px;border-radius:3px;background:var(--area);overflow:hidden;vertical-align:middle;margin-left:8px}
+.pbar i{display:block;height:100%;background:var(--data-line)}
+/* 所有项目：一个项目一段，段里一个上下文一小节 */
+section.ov-proj{margin:0 0 28px}
+section.ov-proj h2{font-size:18px;margin:18px 0 2px;align-items:baseline}
+section.ov-proj h2 a{color:var(--ink);text-decoration:none}
+section.ov-proj h2 a:hover{color:var(--accent)}
+section.ov-proj h2 small{font:12px ui-monospace,Menlo,Consolas,monospace}
+section.ov-proj .meta{margin:0 0 8px;font-size:13px;color:var(--ink-2)}
+section.ov-proj .meta b{color:var(--ink)}
+section.ov-proj .sep{color:var(--ink-3);margin:0 6px}
+section.ov-cx{margin:0 0 12px;padding-left:12px;border-left:2px solid var(--line)}
+section.ov-cx h3{font-size:14px;margin:0 0 4px;display:flex;align-items:baseline;gap:10px}
+section.ov-cx h3 small{font-weight:400;font-size:12px;color:var(--ink-2)}
+section.ov-cx .none{margin:0;font-size:12px;color:var(--ink-3)}
+/* 几个上下文的表上下对齐：先后、做完几段两栏定宽 */
+section.ov-cx table.m{table-layout:fixed}
+section.ov-cx table.m td.k{width:64px}
+section.ov-cx table.m td.n{width:220px}
 /* 流水 */
 table.t{border-collapse:collapse;font-size:13px;width:100%}
 table.t td{padding:5px 12px 5px 0;border-top:1px solid var(--line);vertical-align:top}
@@ -134,161 +168,210 @@ table.t td code{font:12px ui-monospace,Menlo,Consolas,monospace}
 const DATA = (typeof window !== 'undefined' && window.DATA) || {}
 const LIVE = Object.keys(DATA).length > 0
 const post = (action, body) => fetch('api/' + action, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json()).then((o) => { if (o.ok) location.reload(); else alert(o.error) })
-// 指挥的三份输出，数据写死在这里。形状：
-// 指挥怎么走：你说做哪个任务（或指挥照需求清单提议、你确认）→ 照全队共用的顺序和门槛派角色一步 → 角色交回：有问就等你答、答了重派；
+// 指挥怎么走：你在业务页给每个业务事项填做不做和先后 → 指挥照先后提下一件活、你确认 → 照全队共用的顺序和门槛派角色一步 → 角色交回：有问就等你答、答了重派；
 //   没问、上面也没有挂着的待定项，就算定了，指挥告诉你去哪一页看，接着派后面的活。只有界面的小样要你一屏一屏按「定下」。
+// 做活的单位是「派活的单位」：业务事项下面第一层的一段；没有分段的业务事项整个是一个；分了段的业务事项里不在哪一段里的几步合起来也是一个。
+//   键都写成 <上下文>/<主题>/<号>（号是段的号或者事项的号），主题的键是 <上下文>/<主题>。
+// 指挥的三份输出：
 // 1. 现场.json：{ now: [{ role, context, task?, stage?, step, since, reads: [], writes: [], stop }, …], waiting: [问题] }
-//    now 是数组，一个角色在干一件事就是一项，空数组就是没人在干；task 是项目管理日程里的任务编号，stage 是这一步在哪个阶段（业务、架构、界面、编码）
-//    问题：{ id, role, context, q, why, lean?: { pick, why }, options: [], goto?: { page, hash } }   lean 是角色偏向哪个；goto 是去哪一页看着答
+//    now 是数组，一个角色在干一件事就是一项，空数组就是没人在干；task 是派活的单位、业务事项或者主题的键，stage 是四个阶段（业务、架构、界面、编码）里的一个
+//    问题：{ id, role, context, q, why, lean?: { pick, why }, options: [], goto?: { page, hash } }   lean 是角色偏向哪个；goto 是去哪一页看着答（指着四页以外的页，比如老现场里的「项目管理」，当作没写）
 // 2. 派工书（brief）：{ role, context, task?, stage?, step, reads: [文件], writes: [文件], stop: 做到哪里停, samples: [文件] }   一步一份，派出去时写进日志
-// 3. 日志/<日期>.jsonl：一行一条 { ts, kind: 派出|交回|问|撤问|答|定下|留言, role, context, task?, stage?, q?, text, files? }，只追加；问与答靠 q 配对，派出与交回靠角色配对；答、定下、留言的 role 是「你」，定下只有界面的小样
-// 泳道图从日志画出来：一个角色一道，派出到交回一段条，问到答在「你」那道一段红条，你按的定下是「你」那道上一个绿菱形。
-// 进度不是指挥的输出：读项目管理的 需求.json + 日程.json，按里程碑画；每个任务四段（业务、架构、界面、编码）做到哪，工作台从日志和屏算好放在 stages 里：哪个角色为它派出过、屏是不是都定下了、指挥记没记「做完」；日程里老数据填过的日期照旧认。
-// 指挥在派工书和日志上写 task 和 stage，进度图就能点出谁在干哪个任务的哪一段。
-// 左边栏按上下文折叠展开，每个上下文下面是它现在有没有人在干、有几个在等你答、任务完成了几个
+// 3. 日志/<日期>.jsonl：一行一条 { ts, kind: 派出|交回|问|撤问|答|定下|留言|做完|做不做, role, context, task?, stage?, q?, text, files? }，只追加；问与答靠 q 配对，派出与交回靠角色配对；答、定下、做不做的 role 是「你」，做完的 role 是「指挥」
+// 泳道图从日志画出来：一个角色一道，派出到交回一段条；问到答在「你」那道一段红条，你按的定下是「你」那道上一个绿菱形，指挥记的做完是「指挥」那道上一个绿菱形。
+// 进度不用谁去填：工作台从树、名字文件、小样、现场和日志算好（PROGRESS），只列做不做和先后里「做」的业务事项，照先后排；每个派活的单位四个阶段到哪了、谁在干哪个阶段。
+// 左边栏按上下文折叠展开，每个上下文下面是现在谁在干什么、几个在等你答、定了做的段做完几个；最上面一行「所有项目」把工作台开着的项目列成一张表。
 
-const CONTEXTS = DATA.CONTEXTS ?? ['样例系统', '聊天 app', '排版系统', '共享内核']
-const NOW_TS = DATA.NOW_TS ?? '2026-11-09 16:20'
+const CONTEXTS = DATA.CONTEXTS ?? ['报销系统', '消息通知', '共享内核']
+const NOW_TS = DATA.NOW_TS ?? '2026-12-08 16:20'
 const RECENT = DATA.RECENT ?? []   // 今天的流水 { date, rows }，形状是一天一组；单开时也只有今天
+// 单开时的样例照报销编：上下文「报销系统」有主题 r1「费用报销」（事项 g-1 分填单提交、审核、付款三段，另有撤回那一步不在段里；事项 g-2 只列了）和 r2「部门预算」（事项 g-1 没有分段）；
+// 上下文「消息通知」有主题 n1「通知」（事项 g-1 只列了，业务建模正在往下写）
 const SCENE = DATA.SCENE ?? {
   now: [   // 同时在干的每个角色一项；页面按 since 先后排
-    { role: '架构', context: '样例系统', task: 'N-02.2', stage: '架构', step: '给主题「服务发生与申报」的目标代码结构起英文名', since: '2026-11-09 15:40', reads: ['业务/模块业务/g5/', '代码/对照.json'], writes: ['模型/g5/名字.json'], stop: '清单里新加的每条都有 call 和 out，流程页能画出来；碰到清单里没有的行为停下来问' },
-    { role: '业务建模', context: '聊天 app', task: 'N-07.2', stage: '业务', step: '照 N-07 拆出的功能，写聊天 app 的概念「聊天」和它听的事件「协议已签」', since: '2026-11-09 15:55', reads: ['项目管理/需求.json', '上下文/样例系统/业务/模块业务/g3/'], writes: ['业务/概念/聊天.json', '业务/概念/协议已签.json'], stop: '两个概念各有一句定义和出处；原料没说的别编，停下来问' } ],
+    { role: 'UI 设计', context: '报销系统', task: '报销系统/r1/g-1.2', stage: '界面', step: '照审核那一段出小样', since: '2026-12-08 15:20', reads: ['上下文/报销系统/业务/模块业务/r1/', '上下文/报销系统/界面/r1/g-1.1.json'], writes: ['上下文/报销系统/界面/r1/g-1.2.json', '上下文/报销系统/界面/r1/g-1.2/'], stop: '动笔前先列打算出哪几屏，超过 5 屏先停下交回' },
+    { role: '架构', context: '报销系统', task: '报销系统/r2', stage: '架构', step: '给主题「部门预算」的目标代码结构起英文名', since: '2026-12-08 15:40', reads: ['上下文/报销系统/业务/模块业务/r2/'], writes: ['上下文/报销系统/模型/r2/名字.json'], stop: '目标代码结构里每一样都起了名，检查工具不报错；名字定不了的停下来问' },
+    { role: '业务建模', context: '消息通知', task: '消息通知/n1/g-1', stage: '业务', step: '往下写业务事项「审核结果通知申请人」', since: '2026-12-08 15:55', reads: ['上下文/消息通知/业务/模块业务/n1/', '上下文/报销系统/业务/模块业务/r1/'], writes: ['上下文/消息通知/业务/模块业务/n1/'], stop: '树写到每一步谁来办、写了场景；原料没说的别编，记成待定' } ],
   waiting: [
-    { id: 'q-1', role: '架构', context: '样例系统', q: '代码里有一个值对象「自付比例」（src/participant-file/copay-rate.ts），业务模型里没有这个概念，怎么办？', why: '参与者档案的类上有一栏用着它，可是建档、记协议、记分到资金哪一步都没有给它赋值；从代码里看不出是业务模型漏了，还是早就不用了。', lean: { pick: '派业务建模回原料查有没有自付比例', why: '代码里还有一栏指着它，更像是业务模型漏了一个概念' }, options: ['派业务建模回原料查有没有自付比例', '这段代码不用了，等整理代码时删', '先放着'], goto: { page: '架构与代码', hash: '样例系统/g2' } },
-    { id: 'q-2', role: '业务建模', context: '聊天 app', q: '聊天 app 的业务主题从原料的哪一份读？', why: '原料里只有样例系统的政策文件，没有 app 的；要么你口述，要么先不画它的全局图。', lean: { pick: '先不画', why: '没有原料的东西写出来是编的' }, options: ['先不画', '我口述你记', '从样例系统的主题里抽'], goto: null },
-    { id: 'q-3', role: '项目管理', context: null, q: 'N-07 开聊天要不要分到第二期？', why: '它依赖 N-01 建档，建档第一期就完；但聊天 app 一个字都还没开。', lean: { pick: '第二期', why: '第一期只做样例系统，别把 app 拖进来' }, options: ['第二期', '第三期', '不做'], goto: { page: '项目管理', hash: '' } } ],
+    { id: 'q-1', role: 'UI 设计', context: '报销系统', q: '经理退回的报销单，申请人改好以后从哪一屏重新交？', why: '审核那一段走到「退回」就完了；填单提交那一段的小样里只有新填一张的入口，没有改一张退回的。', lean: { pick: '从「我的报销单」点开那一张改', why: '申请人记得的是自己那一张单子，不是重新填' }, options: ['从「我的报销单」点开那一张改', '重新填一张'], goto: { page: '界面', hash: '报销系统/r1/g-1.2/approve' } },
+    { id: 'q-2', role: '业务建模', context: '消息通知', q: '审核的结果用短信告诉申请人，还是只在系统里提醒？', why: '原料只说「通知申请人」，没说怎么通知；用短信要另记手机号。', lean: { pick: '只在系统里提醒', why: '原料没说要短信，加了要多一样数据' }, options: ['只在系统里提醒', '短信和系统里都发'], goto: null },
+    { id: 'q-3', role: '架构', context: '报销系统', q: '预算的「占用」这个行为，英文名用 reserve 还是 hold？', why: '代码里已经有一个 hold 是冻结整个预算的，再用 hold 容易混。', lean: { pick: 'reserve', why: '和已有的 hold 分开' }, options: ['reserve', 'hold'], goto: { page: '架构与代码', hash: '报销系统/r2' } } ],
   today: [   // 头一趟（09:12 派出、10:05 交回）的角色故意留着旧名字「业务」：老日志里是这样记的，页面照「业务建模」办
-    { ts: '09:12', kind: '派出', role: '业务', context: '样例系统', task: 'N-02.2', stage: '业务', text: '写主题「服务发生与申报」的业务', files: ['业务/模块业务/g5/'] },
-    { ts: '10:05', kind: '交回', role: '业务', context: '样例系统', text: '六个文件写好；两处原料没说的记成了待定' },
-    { ts: '10:05', kind: '问', role: '业务建模', context: '样例系统', q: 'q-0', text: '上门服务的签到由谁记？原料只说「服务后记录」' },
-    { ts: '10:30', kind: '答', role: '指挥', context: '样例系统', q: 'q-0', text: '你答：照护伙伴回来录，不做现场签到' },
-    { ts: '10:31', kind: '派出', role: '业务建模', context: '样例系统', task: 'N-02.2', stage: '业务', text: '照答案改录服务记录那一步' },
-    { ts: '10:40', kind: '交回', role: '业务建模', context: '样例系统', text: '改了那一步' },
-    { ts: '10:45', kind: '定下', role: '你', context: '样例系统', task: 'N-02.2', stage: '业务', text: '你在业务页按了定下，日程里 N-02.2 的业务填 11-09', files: ['项目管理/日程.json'] },
-    { ts: '11:20', kind: '派出', role: '项目管理', context: null, text: '把 N-07 拆成功能、标上下文', files: ['需求.json', '日程.json'] },
-    { ts: '11:50', kind: '交回', role: '项目管理', context: null, text: '拆成两个功能：样例系统发事件、聊天 app 听事件开聊天' },
-    { ts: '11:50', kind: '问', role: '项目管理', context: null, q: 'q-3', text: 'N-07 分到第二期？' },
-    { ts: '14:00', kind: '派出', role: '业务建模', context: '聊天 app', text: '读原料画聊天 app 的全局图' },
-    { ts: '14:20', kind: '交回', role: '业务建模', context: '聊天 app', text: '原料里没有 app 的内容，停下' },
-    { ts: '14:20', kind: '问', role: '业务建模', context: '聊天 app', q: 'q-2', text: '聊天 app 的业务主题从哪读？' },
-    { ts: '15:40', kind: '派出', role: '架构', context: '样例系统', task: 'N-02.2', stage: '架构', text: '给主题「服务发生与申报」起英文名', files: ['模型/g5/名字.json'] },
-    { ts: '15:55', kind: '派出', role: '业务建模', context: '聊天 app', task: 'N-07.2', stage: '业务', text: '照 N-07 拆出的功能写聊天 app 的概念「聊天」和事件「协议已签」', files: ['业务/概念/聊天.json', '业务/概念/协议已签.json'] },
-    { ts: '16:05', kind: '问', role: '架构', context: '样例系统', q: 'q-1', text: '「扣」是基金账户的行为还是基金的？' } ] }
+    { ts: '09:05', kind: '做不做', role: '你', context: '报销系统', text: '「费用报销的提交与支付」：做，排第 1' },
+    { ts: '09:06', kind: '做不做', role: '你', context: '报销系统', text: '「部门预算的设立与占用」：做，排第 2' },
+    { ts: '09:08', kind: '做不做', role: '你', context: '消息通知', text: '「审核结果通知申请人」：做，排第 3' },
+    { ts: '09:12', kind: '派出', role: '业务', context: '报销系统', task: '报销系统/r1/g-1', stage: '业务', text: '往下写业务事项「费用报销的提交与支付」', files: ['上下文/报销系统/业务/模块业务/r1/'] },
+    { ts: '10:05', kind: '交回', role: '业务', context: '报销系统', text: '分成填单提交、审核、付款三段；两处原料没说的记成了待定' },
+    { ts: '10:05', kind: '问', role: '业务建模', context: '报销系统', q: 'q-0', text: '报销单退回以后，申请人能不能改金额？' },
+    { ts: '10:30', kind: '答', role: '指挥', context: '报销系统', q: 'q-0', text: '你答：能改，改了重新走审核' },
+    { ts: '10:31', kind: '派出', role: '业务建模', context: '报销系统', task: '报销系统/r1/g-1', stage: '业务', text: '照答案改退回那一步' },
+    { ts: '10:40', kind: '交回', role: '业务建模', context: '报销系统', text: '改了退回那一步' },
+    { ts: '11:00', kind: '派出', role: 'UI 设计', context: '报销系统', task: '报销系统/r1/g-1.1', stage: '界面', text: '照填单提交那一段出小样', files: ['上下文/报销系统/界面/r1/g-1.1.json'] },
+    { ts: '11:45', kind: '交回', role: 'UI 设计', context: '报销系统', text: '出了三屏：填写报销单、附上发票、交之前核对' },
+    { ts: '12:10', kind: '定下', role: '你', context: '报销系统', task: '报销系统/r1/g-1.1', text: '填单提交 › 填写报销单' },
+    { ts: '13:30', kind: '派出', role: '软件工程师', context: '报销系统', task: '报销系统/r1/g-1.1', stage: '编码', text: '照填单提交那一段写代码' },
+    { ts: '14:50', kind: '交回', role: '软件工程师', context: '报销系统', text: '代码写完，测试跑过' },
+    { ts: '15:00', kind: '做完', role: '指挥', context: '报销系统', task: '报销系统/r1/g-1.1', text: '填单提交那一段：代码写完、测试跑过、原型打得开' },
+    { ts: '15:20', kind: '派出', role: 'UI 设计', context: '报销系统', task: '报销系统/r1/g-1.2', stage: '界面', text: '照审核那一段出小样', files: ['上下文/报销系统/界面/r1/g-1.2.json', '上下文/报销系统/界面/r1/g-1.2/'] },
+    { ts: '15:40', kind: '派出', role: '架构', context: '报销系统', task: '报销系统/r2', stage: '架构', text: '给主题「部门预算」起英文名', files: ['上下文/报销系统/模型/r2/名字.json'] },
+    { ts: '15:55', kind: '派出', role: '业务建模', context: '消息通知', task: '消息通知/n1/g-1', stage: '业务', text: '往下写业务事项「审核结果通知申请人」', files: ['上下文/消息通知/业务/模块业务/n1/'] },
+    { ts: '16:00', kind: '问', role: '业务建模', context: '消息通知', q: 'q-2', text: '审核结果用短信还是系统里提醒？' },
+    { ts: '16:05', kind: '问', role: '架构', context: '报销系统', q: 'q-3', text: '「占用」用 reserve 还是 hold？' },
+    { ts: '16:10', kind: '问', role: 'UI 设计', context: '报销系统', q: 'q-1', text: '退回的单子从哪一屏重新交？' },
+    { ts: '16:12', kind: '留言', role: '指挥', context: '报销系统', q: 'module/r1/cm-4', text: '经理出差的时候，单子能不能转给副经理审' } ] }
 if (!Array.isArray(SCENE.now)) SCENE.now = []   // 新建项目的 现场.json 里 now 还是 null 时，当没人在干
-// 业务建模这个角色以前叫「业务」：老的现场、日志里记的还是旧名字，读进来就换成新名字，泳道、颜色、流水都照「业务建模」办
-const ROLE_NOW = { '业务': '业务建模' }
+// 业务建模这个角色以前叫「业务」、架构以前叫「建模」：老的现场、日志里记的还是旧名字，读进来就换成新名字，泳道、颜色、流水都照新名字办
+const ROLE_NOW = { '业务': '业务建模', '建模': '架构' }
 for (const x of [...SCENE.now, ...(SCENE.waiting ?? []), ...(SCENE.today ?? []), ...RECENT.flatMap((d) => d.rows ?? [])]) {
   if (ROLE_NOW[x.role]) x.role = ROLE_NOW[x.role]
   if (ROLE_NOW[x.to]) x.to = ROLE_NOW[x.to]
 }
 
-// 项目管理那两份的节选：需求.json 的功能（编号、标题、上下文、状态）＋ 日程.json 的里程碑与任务
-const ITEMS = DATA.ITEMS ?? {
-  'N-01': { title: '给参与者建档，记下决定通知书', context: '样例系统' },
-  'N-02': { title: '记下分到她名下的基金和额度', context: null },
-  'N-03': { title: '录一笔服务记录，扣她的基金', context: '样例系统' },
-  'N-04': { title: '按季度给她做预算', context: '样例系统' },
-  'N-05': { title: '月底给她出月结单', context: null },
-  'N-07': { title: '签了协议，聊天 app 上开一个聊天', context: null } }
-// 等你定：lib/project.js 的 pendingDecisions 算好的，只有界面的小样，一条需求一条 { page, title, hash, ref?, note? }；点了去界面页那一屏按定下；不按期过滤
-const DECIDES = DATA.DECIDES ?? [
-  { page: '界面', title: '给参与者建档，记下决定通知书 · 小样', hash: '样例系统/N-01/c-list', ref: 'N-01', note: '3 / 7 屏没定' } ]
 const STAGES = ['业务', '架构', '界面', '编码']
-// 每段的值是做完那天的日期或 null；_doing 是工作台算好的正在做的那几段（架构和界面可以同时在做）。单开时写死的数据没有 _doing：有一段做完了、还没全完，就当头一个没完的那段在做
-const doingOf = (st) => !st ? [] : st._doing ?? (STAGES.some((k) => st[k]) && !STAGES.every((k) => st[k]) ? [STAGES.find((k) => !st[k])] : [])
-const stOf = (st) => !st ? '未开始' : STAGES.every((k) => st[k]) ? '已完成' : STAGES.some((k) => st[k]) || doingOf(st).length ? '进行中' : '未开始'
-const PLAN = DATA.PLAN ?? {
-  updatedAt: '2026-11-09',   // 日程.json 的节选：没拆任务的功能自己带 stages，拆了的看任务
-  milestones: [
-    { id: 'M1', title: '第一期：建档、分钱、录一笔服务', date: '2026-11-21', items: [
-      { id: 'N-01', start: '2026-11-01', end: '2026-11-05', stages: { 业务: '2026-11-02', 架构: '2026-11-03', 编码: '2026-11-05' } },
-      { id: 'N-02', start: '2026-11-04', end: '2026-11-12', tasks: [
-        { id: 'N-02.1', context: '样例系统', title: '照通知书记下每笔基金和额度', start: '2026-11-04', end: '2026-11-06', stages: { 业务: '2026-11-04', 架构: '2026-11-05', 编码: '2026-11-06' } },
-        { id: 'N-02.2', context: '样例系统', title: '看她名下各笔基金还剩多少', start: '2026-11-07', end: '2026-11-10', stages: { 业务: '2026-11-09', 架构: null, 编码: null } },
-        { id: 'N-02.3', context: '样例系统', title: '来了新通知书，改额度', start: '2026-11-10', end: '2026-11-12', stages: { 业务: null, 架构: null, 编码: null } } ] },
-      { id: 'N-03', start: '2026-11-12', end: '2026-11-21', stages: { 业务: null, 架构: null, 编码: null } } ] },
-    { id: 'M2', title: '第二期：季度预算', date: '2026-12-05', items: [
-      { id: 'N-04', start: '2026-11-24', end: '2026-12-05', stages: { 业务: null, 架构: null, 编码: null } },
-      { id: 'N-07', start: '2026-11-26', end: '2026-12-05', tasks: [
-        { id: 'N-07.1', context: '样例系统', title: '签了协议发一个事件出去', start: '2026-11-26', end: '2026-11-28', stages: { 业务: null, 架构: null, 编码: null } },
-        { id: 'N-07.2', context: '聊天 app', title: '听到协议已签，开聊天', start: '2026-11-29', end: '2026-12-05', stages: { 业务: null, 架构: null, 编码: null } } ] } ] },
-    { id: 'M3', title: '第三期：月结单', date: '2026-12-19', items: [
-      { id: 'N-05', start: '2026-12-08', end: '2026-12-19', tasks: [
-        { id: 'N-05.1', context: '样例系统', title: '算出这个月花了哪些、剩多少', start: '2026-12-08', end: '2026-12-12', stages: { 业务: null, 架构: null, 编码: null } },
-        { id: 'N-05.2', context: '排版系统', title: '排成能打印的月结单', start: '2026-12-15', end: '2026-12-19', stages: { 业务: null, 架构: null, 编码: null } } ] } ] } ],
-  drift: [{ milestone: 'M1', days: 3, why: 'N-02 的基金账户类型比预想的多，架构多花了三天' }] }
-for (const m of PLAN.milestones) for (const it of m.items) for (const x of [it, ...(it.tasks ?? [])]) if (x.stages && !('界面' in x.stages)) x.stages = { 业务: x.stages.业务, 架构: x.stages.架构, 界面: x.stages.编码 ?? null, 编码: x.stages.编码 }
-// 当期：lib/project.js 的 currentMilestone 算好的里程碑 id（今天落在哪一期；落不进取最早没走完的）；首页的进度和左边栏的任务数只看这一期，别的期在项目管理页看
-const CURRENT = DATA.CURRENT ?? 'M1'
-const curMs = () => PLAN.milestones.filter((m) => m.id === CURRENT).length ? PLAN.milestones.filter((m) => m.id === CURRENT) : PLAN.milestones.slice(0, 1)
+// 单开时的 TASKS、PROGRESS、BY_CONTEXT、DECIDES、PROJECTS：从下面这几个业务事项和派活的单位拼出来，形状和工作台给的一样（见 _wip 里的数据约定）
+const SAMPLE = (() => {
+  const pg = (业务, 架构, 界面, 编码, by = {}, done = null) => ({ 业务, 架构, 界面, 编码, by, done })
+  const R1 = { context: '报销系统', topic: 'r1', topicTitle: '费用报销' }, R2 = { context: '报销系统', topic: 'r2', topicTitle: '部门预算' }, N1 = { context: '消息通知', topic: 'n1', topicTitle: '通知' }
+  const items = [
+    { ...R1, goal: 'g-1', name: '费用报销的提交与支付', desc: '员工垫付的每一笔钱，交得上来、审得清楚、付得出去', listed: false, decision: '做', order: 1, units: [
+      { goal: 'g-1.1', kind: '段', name: '填单提交', mockup: { total: 3, decided: 3 }, progress: pg('done', 'done', 'done', 'done', {}, '2026-12-08') },
+      { goal: 'g-1.2', kind: '段', name: '审核', mockup: { total: 2, decided: 0 }, progress: pg('done', 'done', 'doing', 'todo', { 界面: 'UI 设计' }) },
+      { goal: 'g-1.3', kind: '段', name: '付款', mockup: null, progress: pg('done', 'done', 'todo', 'todo') },
+      { goal: 'g-1', kind: '事项', name: '不在哪一段里的几步', mockup: null, progress: pg('done', 'done', 'todo', 'todo') } ] },
+    { ...R1, goal: 'g-2', name: '出差借款的冲销', desc: '员工出差前借的每一笔备用金，回来以后都冲销清楚', listed: true, decision: '再看', why: '先看第一期用的人多不多', units: [] },
+    { ...R2, goal: 'g-1', name: '部门预算的设立与占用', desc: '每个部门一年的预算立得起来，每一张报销单都占得到它那一份', listed: false, decision: '做', order: 2, units: [
+      { goal: 'g-1', kind: '事项', whole: true, name: '部门预算的设立与占用', mockup: null, progress: pg('done', 'doing', 'todo', 'todo', { 架构: '架构' }) } ] },
+    { ...R2, goal: 'g-2', name: '预算的年中调整', desc: '年中部门之间挪预算，挪得清楚', listed: true, units: [] },
+    { ...N1, goal: 'g-1', name: '审核结果通知申请人', desc: '每一张报销单审完，申请人都知道结果', listed: true, decision: '做', order: 3, units: [] },
+    { ...N1, goal: 'g-2', name: '付款到账提醒', desc: '钱付出去了，申请人知道哪天到账', listed: true, units: [] } ]
+  for (const it of items) {
+    it.key = `${it.context}/${it.topic}/${it.goal}`
+    for (const u of it.units) { u.key = `${it.context}/${it.topic}/${u.goal}`; u.label = u.whole ? `${it.topicTitle} › ${it.name}` : `${it.topicTitle} › ${it.name} › ${u.name}` }
+  }
+  const TASKS = {}
+  for (const it of items) {
+    TASKS[`${it.context}/${it.topic}`] = { kind: '主题', context: it.context, topic: it.topic, topicTitle: it.topicTitle, label: it.topicTitle }
+    TASKS[it.key] = { kind: '事项', context: it.context, topic: it.topic, topicTitle: it.topicTitle, label: `${it.topicTitle} › ${it.name}`, item: { goal: it.goal, name: it.name, listed: it.listed }, units: it.units.map((u) => u.key) }
+    for (const u of it.units) {
+      const unit = { kind: u.kind, name: u.name, ...(u.whole ? { whole: true } : {}), label: u.label, progress: u.progress, mockup: u.mockup }
+      if (TASKS[u.key]) TASKS[u.key].unit = unit
+      else TASKS[u.key] = { kind: '段', context: it.context, topic: it.topic, topicTitle: it.topicTitle, label: u.label, item: { goal: it.goal, name: it.name, listed: false }, unit }
+    }
+  }
+  const todo = items.filter((it) => it.decision === '做').sort((a, b) => a.order - b.order)
+  const done = (it) => it.units.length > 0 && it.units.every((u) => u.progress.done)
+  const PROGRESS = { undecided: items.filter((it) => !it.decision).length, items: todo.map((it) => ({ key: it.key, context: it.context, topic: it.topic, topicTitle: it.topicTitle, goal: it.goal, name: it.name, desc: it.desc, listed: it.listed, order: it.order,
+    units: it.units.map((u) => ({ key: u.key, goal: u.goal, kind: u.kind, name: u.name, ...(u.whole ? { whole: true } : {}), label: u.label, mockup: u.mockup, ...u.progress })),
+    unitsDone: it.units.filter((u) => u.progress.done).length, unitsTotal: it.units.length, done: done(it) })) }
+  const BY_CONTEXT = Object.fromEntries(['报销系统', '消息通知'].map((cx) => { const us = todo.filter((it) => it.context === cx).flatMap((it) => it.units); return [cx, { units: { total: us.length, done: us.filter((u) => u.progress.done).length } }] }))
+  const DECIDES = [{ page: '界面', title: '费用报销 › 费用报销的提交与支付 › 审核', hash: '报销系统/r1/g-1.2/todo', ref: '报销系统/r1/g-1.2', note: '2 / 2 屏没定' }]
+  const short = (it) => ({ key: it.key, topic: it.topic, topicTitle: it.topicTitle, goal: it.goal, name: it.name, order: it.order, unitsDone: it.units.filter((u) => u.progress.done).length, unitsTotal: it.units.length, done: done(it) })
+  const PROJECTS = [
+    { dir: 'expense-demo', name: '报销', now: SCENE.now.map((n) => ({ role: n.role, context: n.context, task: n.task, step: n.step, since: n.since })), waiting: SCENE.waiting.length, pageAsks: 2, itemsTotal: todo.length, itemsDone: todo.filter(done).length,
+      contexts: [{ id: 'e', name: '报销系统', items: todo.filter((it) => it.context === '报销系统').map(short) }, { id: 'n', name: '消息通知', items: todo.filter((it) => it.context === '消息通知').map(short) }] },
+    { dir: 'room-booking', name: '会议室预订', now: [], waiting: 0, pageAsks: 0, itemsTotal: 1, itemsDone: 1,
+      contexts: [{ id: 'b', name: '预订', items: [{ key: '预订/b1/g-1', topic: 'b1', topicTitle: '预订', goal: 'g-1', name: '会议室的预订与取消', order: 1, unitsDone: 2, unitsTotal: 2, done: true }] }, { id: 'd', name: '门禁', items: [] }] } ]
+  return { TASKS, PROGRESS, BY_CONTEXT, DECIDES, PROJECTS }
+})()
+// TASKS：现场、日志里 task 写的键 → 它是主题、业务事项还是段，怎么念，派活的单位的四个阶段到哪了（unit.progress）。老日志里写需求编号的查不到，照原样印
+const TASKS = DATA.TASKS ?? SAMPLE.TASKS
+// 等你定：一个派活的单位一行 { page: '界面', title: 念出来的样子, hash: 第一屏没定的全称, ref: 派活的单位的键, note }；点了去界面页那一屏按定下
+const DECIDES = DATA.DECIDES ?? SAMPLE.DECIDES
+// 进度：{ items: 定了做的业务事项照先后，一个带它的派活的单位和每个的四个阶段, undecided: 还没定做不做的业务事项几个 }
+const PROGRESS = DATA.PROGRESS ?? SAMPLE.PROGRESS
+// 左边栏每个上下文：定了做的派活的单位做完几个、一共几个
+const BY_CONTEXT = DATA.BY_CONTEXT ?? SAMPLE.BY_CONTEXT
+// 所有项目：工作台开着的项目一个一项；只开了一个也有这一项
+const PROJECTS = DATA.PROJECTS ?? SAMPLE.PROJECTS
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 // 角色名可能带空格（UI 设计）：类名去掉空格
-const role = (r) => `<span class="role ${esc(String(r).replace(/s+/g, ''))}">${esc(r)}</span>`
+const role = (r) => `<span class="role ${esc(String(r).replace(/\s+/g, ''))}">${esc(r)}</span>`
 const cxt = (c) => c ? `<span class="cxt">${esc(c)}</span>` : `<span class="cxt">项目级</span>`
-const COLOR = { '项目管理': 'var(--c4l)', '业务建模': 'var(--c1l)', 'UI 设计': 'var(--c5l)', '架构': 'var(--data-line)', '软件工程师': 'var(--c3l)', '你': 'var(--red)' }
+const COLOR = { '业务建模': 'var(--c1l)', 'UI 设计': 'var(--c5l)', '架构': 'var(--data-line)', '软件工程师': 'var(--c3l)', '指挥': 'var(--ink-2)', '你': 'var(--red)' }
 const colorOf = (r) => COLOR[r] ?? 'var(--ink-3)'   // 名单外的角色灰色
 let answered = {}   // 小样里按了哪个，真做时写回 现场.json 并记一条「答」
 let lzoom = 0       // 泳道看多宽：0 全天，60 一小时，180 三小时
+// 主区显示哪个：'main' 是这个项目的总览，'projects' 是「所有项目」那张表；地址 #所有项目 直接打开那张表
+const hashNow = () => { try { return decodeURIComponent((typeof location !== 'undefined' && location.hash) || '').slice(1) } catch { return '' } }
+let view = hashNow() === '所有项目' ? 'projects' : 'main'
+const setHash = (h) => { try { history.replaceState(null, '', h ? '#' + encodeURIComponent(h) : location.pathname + location.search) } catch {} }
+let pgOpen = null   // 进度里展开的业务事项（键）；头一次画的时候，有人在干的那几个展开
 const DATE = NOW_TS.slice(0, 10), NOW = +new Date(NOW_TS.replace(' ', 'T'))
 const T = (hm) => +new Date(`${DATE}T${hm}:00`)
-const D = (ymd) => +new Date(`${ymd}T00:00:00`)
 const hm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 const md = (ymd) => `${+ymd.slice(5, 7)}/${+ymd.slice(8, 10)}`
-const days = (a, b) => Math.round((D(b) - D(a)) / 864e5)
-// 截止＝原定日期加上记下的拖延（日程只追加 drift、不改原日期）
-const dueOf = (m) => { const n = (PLAN.drift ?? []).filter((d) => d.milestone === m.id).reduce((s, d) => s + (d.days ?? 0), 0); if (!n) return m.date; const d = new Date(m.date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 const dur = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} 分钟` : `${Math.floor(m / 60)} 小时 ${m % 60} 分` }
 const mins = (since) => Math.round((NOW - new Date(since.replace(' ', 'T'))) / 60000)
 const bySince = (ns) => [...ns].sort((a, b) => a.since.localeCompare(b.since))   // 在干的按派出先后排，先派的在前；不改原数组
 const mainW = () => Math.max((document.getElementById('main').clientWidth || 1000) - 56 - 36, 640)
 
-// 任务查找：N-02.2 → { task, item, milestone }
-function findTask(id) {
-  for (const m of PLAN.milestones) for (const it of m.items) {
-    if (it.id === id) return { task: null, item: it, milestone: m }
-    for (const t of it.tasks ?? []) if (t.id === id) return { task: t, item: it, milestone: m }
-  }
-  return null
+// 一件活念出来：派活的单位念「主题名 › 事项名 › 段名」，业务事项念「主题名 › 事项名」，主题念主题名。
+// 事项的键同时是一个派活的单位时（没有分段的事项、不在哪一段里的几步），UI 设计、软件工程师的活念派活的单位，别的角色念事项。查不到的（老日志里的需求编号）照原样
+const UNIT_ROLES = ['UI 设计', '软件工程师']
+const workOf = (key, who) => {
+  const t = key ? TASKS[key] : null
+  if (!t) return null
+  const asUnit = !!t.unit && (t.kind === '段' || UNIT_ROLES.includes(who))
+  return { ...t, key, text: asUnit ? t.unit.label : t.label, asUnit }
 }
-const taskTitle = (id) => { const f = findTask(id); return f ? (f.task ? f.task.title : ITEMS[f.item.id]?.title) : '' }
-// 一个上下文当期的任务：功能本身标了上下文的算一条，拆了任务的按任务算
-function tasksOf(cx) {
-  const out = []
-  for (const m of curMs()) for (const it of m.items) {
-    if (it.tasks) for (const t of it.tasks) { if (!cx || t.context === cx) out.push({ ...t, status: stOf(t.stages) }) }
-    else if (!cx || ITEMS[it.id]?.context === cx) out.push({ ...it, status: stOf(it.stages) })
+const taskText = (key, who) => workOf(key, who)?.text ?? key
+// 一件活的四个阶段：派活的单位照它自己的；分了段的业务事项把它的几个派活的单位合起来（都做完才算做完，有一个动了就算在做）；
+// 只列了的业务事项还没有派活的单位，业务建模正在往下写就是业务在做；主题没有四个阶段，不画
+function stagesOf(w) {
+  if (!w || w.kind === '主题') return null
+  const one = w.unit && (w.asUnit || w.kind === '段' || w.unit.whole) ? w.unit.progress : null
+  if (one) return one
+  const us = (w.units ?? []).map((k) => TASKS[k]?.unit?.progress).filter(Boolean)
+  if (!us.length) {
+    const on = SCENE.now.find((n) => n.task === w.key && n.role === '业务建模')
+    return { 业务: on ? 'doing' : 'todo', 架构: 'todo', 界面: 'todo', 编码: 'todo', by: on ? { 业务: on.role } : {}, done: null }
   }
-  return out
+  const st = {}, by = {}
+  for (const k of STAGES) {
+    st[k] = us.every((p) => p[k] === 'done') ? 'done' : us.some((p) => p[k] !== 'todo') ? 'doing' : 'todo'
+    const r = us.map((p) => p.by?.[k]).find(Boolean); if (r) by[k] = r
+  }
+  return { ...st, by, done: us.every((p) => p.done) ? us.map((p) => p.done).sort().pop() : null }
+}
+// 四枚：业务、架构、界面、编码；后面跟谁在干哪个阶段、哪天记了做完
+const sgTitle = { done: '做完', doing: '在做', todo: '没到' }
+function stageChips(p, mockup) {
+  const tip = (k) => `${k}：${sgTitle[p[k]] ?? '没到'}${k === '界面' ? (mockup ? `，小样 ${mockup.decided} / ${mockup.total} 屏定下` : '，还没有小样') : ''}${p.by?.[k] ? `，${p.by[k]}在干` : ''}`
+  return `<span class="sgs">${STAGES.map((k) => `<span class="sg ${esc(p[k] ?? 'todo')}" title="${esc(tip(k))}">${esc(k)}${p[k] === 'done' ? ' ✓' : p[k] === 'doing' ? ' ●' : ' ○'}</span>`).join('')}`
+    + Object.entries(p.by ?? {}).map(([k, r]) => `<span class="by">${role(r)} 在干${esc(k)}</span>`).join('')
+    + (p.done ? `<span class="dn">${esc(md(p.done))} 记了做完</span>` : '') + '</span>'
 }
 
-// 左边栏：框架画上下文那一层；这页交每个上下文行右边的小字，和展开后下面的三行（在干、等你答、任务进度）
+// 左边栏：框架画上下文那一层；这页交最上面「所有项目」一行、每个上下文行右边的小字，和展开后下面的三行（在干、等你答、定了做的段做完几个）
 Shell.init({ contexts: CONTEXTS, page: {
+  top: () => [{ act: 'projects', text: '所有项目', href: '#' + encodeURIComponent('所有项目'), badge: `${PROJECTS.length} 个项目`, on: view === 'projects' }],
+  pickTop: () => { view = 'projects'; setHash('所有项目'); render() },
   badge: (cx) => { const n = SCENE.waiting.filter((q) => q.context === cx && !answered[q.id]).length; return n ? `${n} 等你答` : '' },
   items: (cx) => {
     const nows = bySince(SCENE.now.filter((n) => n.context === cx))   // 这个上下文里在干的可能不止一个，一人一行
     const asks = SCENE.waiting.filter((q) => q.context === cx && !answered[q.id])
-    const ts = tasksOf(cx), done = ts.filter((t) => t.status === '已完成').length
-    return (nows.length ? nows.map((now) => Shell.line(`${role(now.role)}<b>在干</b> ${esc(now.task ? now.task + ' ' : '')}${esc(now.step)}`)).join('') : Shell.line('没人在干', true))
+    const u = BY_CONTEXT[cx]?.units ?? { total: 0, done: 0 }
+    return (nows.length ? nows.map((now) => Shell.line(`${role(now.role)}<b>在干</b> ${esc(now.step)}`)).join('') : Shell.line('没人在干', true))
       + (asks.length ? Shell.line(`<b>${asks.length} 个</b>等你答`) : '')
-      + (ts.length ? Shell.line(`<span>当期任务 <b>${done}</b> / ${ts.length}</span>${Shell.bar(done, ts.length)}`) : (cx === '共享内核' ? '' : Shell.line('当期没有任务', true)))
+      + (u.total ? Shell.line(`<span>定了做的 <b>${u.done}</b> / ${u.total} 段做完</span>${Shell.bar(u.done, u.total)}`) : (cx === '共享内核' ? '' : Shell.line('还没有定了做的段', true)))
   },
-  pick: () => render() },
-  topbar: { project: DATA.WB?.project ?? 'AgedCareProvider', pages: DATA.WB?.pages ?? ['总览', '项目管理', '业务', '界面', '架构与代码'], current: '总览', live: !!DATA.WB } })
+  pick: () => { if (view !== 'main') { view = 'main'; setHash('') } render() } },
+  topbar: { project: DATA.WB?.project ?? '报销', pages: DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码'], current: '总览', live: !!DATA.WB } })
 // 「现在」：在干的卡，几个人几张，先派出的在前；没有就说没人在干
 function nowView() {
   const ns = bySince(SCENE.now)
-  if (!ns.length) return `<div class="card"><p class="idle" style="margin:0">没人在干。我按日程提一个，你说做就派。</p></div>`
+  if (!ns.length) return `<div class="card"><p class="idle" style="margin:0">没人在干。我照做不做和先后提一件，你说做就派。</p></div>`
   return ns.map(nowCard).join('')
 }
-// 一个角色一张卡：在做哪一步、为哪个任务、到哪个阶段了、读写哪些文件、停在哪
+// 一个角色一张卡：在做哪一步、为哪一件活、这一件活四个阶段到哪了、读写哪些文件、停在哪
 function nowCard(n) {
   const f = (cap, xs) => xs?.length ? `<span><i>${cap}</i>${xs.map((x) => `<code>${esc(x)}</code>`).join('、')}</span>` : ''
-  const t = n.task ? findTask(n.task) : null
-  const forLine = t ? `<div class="files"><span><i>为 </i><b>${esc(n.task)}</b> ${esc(taskTitle(n.task))}${t.task ? ` <span class="x">（${esc(t.task.start.slice(5))} 到 ${esc(t.task.end.slice(5))}）</span>` : ''} · ${esc(t.milestone.title.split('：')[0])} ${esc(md(dueOf(t.milestone)))} 还差 ${days(DATE, dueOf(t.milestone))} 天 <a href="#progress">看进度 ›</a></span></div>` : ''
-  const stg = t ? (t.task ?? t.item).stages : null
-  const stageLine = stg ? `<div class="files"><span><i>到哪了 </i>${STAGES.map((k) => `<span class="stg${stg[k] ? ' done' : k === n.stage ? ' doing' : ''}">${esc(k)}${stg[k] ? ' ✓ ' + esc(stg[k].slice(5)) : k === n.stage ? ' ● 在做' : ' ○'}</span>`).join('<span class="x"> → </span>')}</span></div>` : ''
+  const w = workOf(n.task, n.role)
+  const forLine = w ? `<div class="files"><span><i>为 </i><b>${esc(w.text)}</b> <span class="ref">${esc(n.task)}</span> <a href="#progress">看进度 ›</a></span></div>`
+    : n.task ? `<div class="files"><span><i>为 </i><b>${esc(n.task)}</b></span></div>` : ''
+  const st = stagesOf(w)
+  const stageLine = st ? `<div class="files"><span><i>到哪了 </i>${stageChips(st, w.unit?.mockup)}</span></div>` : ''
   return `<div class="card"><div class="now">
       ${role(n.role)}<div class="big">${esc(n.step)}</div><div class="since">${cxt(n.context)} · 从 ${esc(n.since.slice(11))} 起，${mins(n.since)} 分钟</div>
       ${forLine}${stageLine}
@@ -298,10 +381,13 @@ function nowCard(n) {
 }
 
 // ---------- 泳道：从今天的日志画 ----------
+// 五个角色各一道，加「你」；老日志里出现的别的角色名（比如已经拿掉的项目管理）都画在最下面一道「别的」里
+const ROLES = ['业务建模', '架构', 'UI 设计', '软件工程师', '指挥'], OTHER = '别的'
+const laneOf = (r) => r === '你' || ROLES.includes(r) ? r : OTHER
 function trips() {
   const open = {}, out = []
   SCENE.today.forEach((e, i) => {
-    if (e.kind === '派出') { open[e.role] = { who: e.role, start: T(e.ts), text: e.text, task: e.task, context: e.context, i }; out.push(open[e.role]) }
+    if (e.kind === '派出') { open[e.role] = { who: e.role, lane: laneOf(e.role), start: T(e.ts), text: e.text, task: e.task, context: e.context, i }; out.push(open[e.role]) }
     else if (e.kind === '交回' && open[e.role]) { open[e.role].end = T(e.ts); open[e.role].back = e.text; delete open[e.role] }
   })
   return out
@@ -317,22 +403,20 @@ function asksOnLane() {
   return out
 }
 function lanesView() {
-  // 固定的先后；名单外的角色今天出现过也补一行，免得新角色不上泳道
-  const ROLES = ['项目管理', '业务建模', 'UI 设计', '架构', '软件工程师']
-  const seen = [...SCENE.today.map((e) => e.role), ...(SCENE.now ?? []).map((n) => n.role)].filter((r) => r && r !== '你' && r !== '指挥' && !ROLES.includes(r))
-  const rows = [...ROLES, ...new Set(seen), '你']
+  const seen = [...SCENE.today.map((e) => e.role), ...(SCENE.now ?? []).map((n) => n.role)].some((r) => r && laneOf(r) === OTHER)
+  const rows = [...ROLES, '你', ...(seen ? [OTHER] : [])]
   const W = mainW(), L = 76, R = 12, ROW = 18, TOP = 16
   const ts = SCENE.today.map((e) => T(e.ts))
   const t1 = NOW
   let t0 = lzoom ? t1 - lzoom * 60e3 : Math.min(...ts) - 10 * 60e3
-  if (t1 - t0 < 10 * 60e3) t0 = t1 - 10 * 60e3
+  if (!(t1 - t0 >= 10 * 60e3)) t0 = t1 - 10 * 60e3   // 今天还没有日志时 Math.min() 是 Infinity，也落到这里
   const x = (t) => L + ((Math.max(t0, Math.min(t1, t)) - t0) / (t1 - t0)) * (W - L - R)
   const y = (n) => TOP + rows.indexOf(n) * ROW
   const H = TOP + rows.length * ROW + 2
   const tr = trips(), live = tr.filter((t) => !t.end), aks = asksOnLane()
   let out = ''
   rows.forEach((n, i) => {
-    const on = n === '你' ? aks.some((a) => !a.end) : live.some((t) => t.who === n)
+    const on = n === '你' ? aks.some((a) => !a.end) : live.some((t) => t.lane === n)
     out += `<rect x="0" y="${y(n)}" width="${W}" height="${ROW}" style="fill:${i % 2 ? 'var(--panel)' : 'var(--stripe)'}"/>`
     out += (on ? `<circle cx="7" cy="${y(n) + 9}" r="3.5" class="live" style="fill:${colorOf(n)}"/>` : '') + `<text x="16" y="${y(n) + 13}" class="lab${on ? '' : ' dim'}" style="${on ? `fill:${colorOf(n)};font-weight:600` : ''}">${esc(n)}</text>`
   })
@@ -343,15 +427,16 @@ function lanesView() {
     if (b < t0 || a.start > t1) continue
     out += `<rect class="${a.end ? '' : 'live'}" x="${x(a.start)}" y="${y('你') + 4}" width="${Math.max(3, x(b) - x(a.start))}" height="10" rx="2" style="fill:var(--red)"><title>${esc(`${a.who} 问，${a.end ? '等了' : '已等'} ${dur(b - a.start)}：${a.text}`)}</title></rect>`
   }
-  SCENE.today.forEach((e, i) => {   // 你按的定下
-    if (e.kind !== '定下') return
+  SCENE.today.forEach((e, i) => {   // 你按的定下在「你」那道，指挥记的做完在「指挥」那道，都是一个绿菱形
+    if (e.kind !== '定下' && e.kind !== '做完') return
     const t = T(e.ts); if (t < t0 || t > t1) return
-    out += `<g class="trip mark" data-i="${i}"><title>${esc(`${hm(t)} 定下 ${e.task ?? ''} ${e.stage ?? ''}：${e.text}`)}</title><path d="M${x(t)} ${y('你') + 3} l6 6 l-6 6 l-6 -6 z" style="fill:var(--data-line)"/></g>`
+    const lane = e.kind === '定下' ? '你' : '指挥'
+    out += `<g class="trip mark" data-i="${i}"><title>${esc(`${hm(t)} ${e.kind} ${e.task ? taskText(e.task, lane === '你' ? 'UI 设计' : '软件工程师') : ''}：${e.text}`)}</title><path d="M${x(t)} ${y(lane) + 3} l6 6 l-6 6 l-6 -6 z" style="fill:var(--data-line)"/></g>`
   })
   for (const t of tr) {   // 一趟一趟的派工
     const b = t.end ?? t1
     if (b < t0 || t.start > t1) continue
-    out += `<g class="trip" data-i="${t.i}"><title>${esc(`${hm(t.start)}–${t.end ? hm(b) : '还在跑'}（${dur(b - t.start)}）${t.task ? t.task + ' ' : ''}${t.text}${t.back ? '\n← ' + t.back : ''}`)}</title><rect${t.end ? '' : ' class="live"'} x="${x(t.start)}" y="${y(t.who) + 4}" width="${Math.max(3, x(b) - x(t.start))}" height="10" rx="2" style="fill:${colorOf(t.who)}"/></g>`
+    out += `<g class="trip" data-i="${t.i}"><title>${esc(`${t.lane === OTHER ? t.who + ' ' : ''}${hm(t.start)}–${t.end ? hm(b) : '还在跑'}（${dur(b - t.start)}）${t.task ? taskText(t.task, t.who) + '：' : ''}${t.text}${t.back ? '\n← ' + t.back : ''}`)}</title><rect${t.end ? '' : ' class="live"'} x="${x(t.start)}" y="${y(t.lane) + 4}" width="${Math.max(3, x(b) - x(t.start))}" height="10" rx="2" style="fill:${colorOf(t.who)}"/></g>`
   }
   out += `<line x1="${x(t1)}" x2="${x(t1)}" y1="${TOP - 2}" y2="${H}" style="stroke:var(--red)" stroke-dasharray="2 2"/>`
   const head = live.length ? live.map((t) => `${t.who} 已 ${dur(t1 - t.start)}`).join('　') : (aks.some((a) => !a.end) ? '都停着，等你答' : '现在没人在跑')
@@ -362,7 +447,10 @@ function lanesView() {
 const pageHref = (page) => (DATA.WB ? `${DATA.WB.base ?? ''}/${encodeURIComponent(page)}` : '#')
 // 去另一页的某一处：hash 一段段编码；「等你答」的 goto 和「等你定」都用它
 const hashHref = (page, hash) => pageHref(page) + (hash ? '#' + hash.split('/').map(encodeURIComponent).join('/') : '')
-// 问题的 lean 可以是一句话（角色交回时常这么写）或 { pick, why }；options 没有时只剩「照偏向」和「另说」；goto 可以只是页名，也可以是 { page, hash }
+// 问题的 lean 可以是一句话（角色交回时常这么写）或 { pick, why }；options 没有时只剩「照偏向」和「另说」；goto 可以只是页名，也可以是 { page, hash }。
+// goto 指着的页不在工作台的四页里（老现场里指着已经拿掉的「项目管理」页的），当作没写：只摆问题，不给跳转
+const PAGES = DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码']
+const gotoOf = (q) => { if (!q.goto) return null; const page = q.goto.page ?? q.goto; return typeof page === 'string' && PAGES.includes(page) ? { page, hash: q.goto.hash ?? '' } : null }
 // 问题留在各自页上的角色（业务建模：问题记在主题的待定文件里；UI 设计：问题挂在小样那一屏上），这里一页一行几条、链过去
 const PAGE_ASKS = DATA.PAGE_ASKS ?? { '业务': 3, '界面': 2 }
 function asksView() {
@@ -370,86 +458,77 @@ function asksView() {
   const onPages = Object.entries(PAGE_ASKS).filter(([, n]) => n > 0).map(([page, n]) => `<a class="onpage" href="${esc(pageHref(page))}"><span class="pg">${esc(page)}</span><span class="n">${n}</span><span class="t">条待答</span><span class="go">去答 ›</span></a>`).join('')
   if (!qs.length && !onPages) return `<div class="card"><p class="idle" style="margin:0">没有等你答的。</p></div>`
   if (!qs.length) return `<div class="card onpages">${onPages}</div>`
-  return `<div class="asks">${onPages ? `<div class="card onpages">${onPages}</div>` : ''}${qs.map((q) => `<div class="ask" data-q="${q.id}">
+  return `<div class="asks">${onPages ? `<div class="card onpages">${onPages}</div>` : ''}${qs.map((q) => { const go = gotoOf(q); return `<div class="ask" data-q="${q.id}">
       <div class="who">${role(q.role)} 问 ${cxt(q.context)}</div>
       <div class="q">${esc(q.q)}</div>
       ${q.why ? `<div class="ctx">${esc(q.why)}</div>` : ''}
       ${q.lean ? `<div class="lean">偏向 ${typeof q.lean === 'string' ? esc(q.lean) : `<b>${esc(q.lean.pick)}</b>：${esc(q.lean.why)}`}</div>` : ''}
       <div class="opts">${(q.options ?? []).map((o) => `<button class="act${q.lean?.pick === o ? ' lean-on' : ''}" data-ans="${esc(o)}">${esc(o)}</button>`).join('')}${!q.options?.length && q.lean ? `<button class="act lean-on" data-ans="${esc(typeof q.lean === 'string' ? q.lean : q.lean.pick)}">照偏向</button>` : ''}<button class="act" data-ans="__other">另说</button></div>
-      ${q.goto ? `<div class="where">去「${esc(q.goto.page ?? q.goto)}」页看着答 <a href="${esc(typeof q.goto === 'string' ? pageHref(q.goto) : hashHref(q.goto.page, q.goto.hash))}">›</a></div>` : ''}
-    </div>`).join('')}</div>`
+      ${go ? `<div class="where">去「${esc(go.page)}」页看着答 <a href="${esc(hashHref(go.page, go.hash))}">›</a></div>` : ''}
+    </div>` }).join('')}</div>`
 }
 
-// 等你定：按页一组（业务、架构、界面、编码），一条写全名，编号小字作佐证；定下后改过的标出来；点了去那一页那一项
+// 等你定：按页一组（现在只有界面的小样），一个派活的单位一行：念出来的样子，键小字作佐证，还有几屏没定；点了去那一页那一屏
 function decidesView() {
   const pages = [...new Set(DECIDES.map((x) => x.page))]
   return `<div class="card decides">${pages.map((pg) => `<div><div class="grp">「${esc(pg)}」页</div>${DECIDES.filter((x) => x.page === pg).map((x) => `<a class="dc" href="${esc(hashHref(pg, x.hash))}"><span>${esc(x.title)}</span>${x.ref ? `<span class="ref">${esc(x.ref)}</span>` : ''}${x.note ? `<span class="nt${x.again ? ' again' : ''}">${esc(x.note)}</span>` : ''}<span class="go">去定下 ›</span></a>`).join('')}</div>`).join('')}</div>`
 }
 
-// ---------- 进度：当期的里程碑 → 功能 → 任务，按日期画条 ----------
+// ---------- 进度：定了做的业务事项照先后，一个一行；展开是它的派活的单位，一个一行四个阶段 ----------
+// 谁在干这个业务事项：它的派活的单位上正在干某个阶段的角色，加上现场上正为这个事项干的（只列了的事项还没有派活的单位，业务建模在往下写时只有这一种）
+// 做完几段那一格：段都记了做完写「做完了」；只列了、还没有段的写「还没有段」
+const unitsCell = (it) => it.done ? `做完了<span class="pbar"><i style="width:100%"></i></span>` : !it.unitsTotal ? '<span class="x">还没有段</span>'
+  : `做完 <b>${it.unitsDone}</b> / ${it.unitsTotal} 段<span class="pbar"><i style="width:${Math.round(it.unitsDone / it.unitsTotal * 100)}%"></i></span>`
+const whoOf = (it) => [...new Set([...it.units.flatMap((u) => Object.values(u.by ?? {})), ...SCENE.now.filter((n) => n.task === it.key).map((n) => n.role)])]
 function progressView() {
-  const ms = curMs()
-  const d0 = ms.flatMap((m) => m.items.map((it) => it.start)).sort()[0], d1 = ms.map(dueOf).sort().slice(-1)[0]
-  const W = mainW(), L = 300, R = 70, ROW = 20, TOP = 18
-  const x = (ymd) => L + (days(d0, ymd) / days(d0, d1)) * (W - L - R)
-  const rows = []   // { kind: 里程碑|功能|任务, id, title, context, start, end, status, date?, ind }
-  for (const m of ms) {
-    rows.push({ kind: '里程碑', id: m.id, title: m.title, date: dueOf(m), start: m.items.map((i) => i.start).sort()[0], end: dueOf(m) })
-    for (const it of m.items) {
-      const status = it.tasks ? (it.tasks.every((t) => stOf(t.stages) === '已完成') ? '已完成' : it.tasks.some((t) => stOf(t.stages) !== '未开始') ? '进行中' : '未开始') : stOf(it.stages)
-      rows.push({ kind: '功能', id: it.id, title: ITEMS[it.id]?.title, context: ITEMS[it.id]?.context, start: it.start, end: it.end, status, stages: it.stages, hasTasks: !!it.tasks })
-      for (const t of it.tasks ?? []) rows.push({ kind: '任务', ...t, status: stOf(t.stages) })
-    }
-  }
-  const H = TOP + rows.length * ROW + 4
-  let out = ''
-  // 周刻度：从 d0 起每个周一
-  const first = new Date(D(d0)); first.setDate(first.getDate() + ((8 - first.getDay()) % 7))
-  const ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  for (let d = first; d <= new Date(D(d1)); d.setDate(d.getDate() + 7)) { const ymd = ymdOf(d); out += `<line x1="${x(ymd)}" x2="${x(ymd)}" y1="${TOP - 4}" y2="${H}" style="stroke:var(--line)"/><text x="${x(ymd) + 2}" y="10">${md(ymd)}</text>` }
-  const fill = (st) => st === '已完成' ? 'fill:var(--data-line)' : st === '进行中' ? 'fill:var(--accent)' : 'fill:var(--panel);stroke:var(--area-line);stroke-dasharray:3 2'
-  // 一条四段：业务 → 架构 → 界面 → 编码；做完的绿，正做的蓝，没到的虚框
-  const segs = (r, x0, w, yy) => { const sw = (w - 2 * (STAGES.length - 1)) / STAGES.length, doing = doingOf(r.stages)
-    return STAGES.map((k, i) => `<rect x="${x0 + i * (sw + 2)}" y="${yy + 5}" width="${Math.max(2, sw)}" height="10" rx="2" style="${fill(r.stages[k] ? '已完成' : doing.includes(k) ? '进行中' : '未开始')}"><title>${esc(`${r.id} ${r.title}\n${k}：${r.stages[k] ?? (doing.includes(k) ? '在做' : '没到')}`)}</title></rect>`).join('') }
-  rows.forEach((r, i) => {
-    const yy = TOP + i * ROW
-    if (r.kind === '里程碑') {
-      out += `<rect x="0" y="${yy}" width="${W}" height="${ROW}" style="fill:var(--stripe)"/>`
-      out += `<text x="8" y="${yy + 14}" class="lab mile">${esc(r.title)}</text>`
-      out += `<line x1="${x(r.start)}" x2="${x(r.date)}" y1="${yy + 10}" y2="${yy + 10}" style="stroke:var(--area-line)"/>`
-      out += `<path d="M${x(r.date)} ${yy + 4} l6 6 l-6 6 l-6 -6 z" style="fill:var(--ink)"/><text x="${x(r.date) + 10}" y="${yy + 14}" class="lab">${esc(md(r.date))}</text>`
-      return
-    }
-    const ind = r.kind === '任务' ? 26 : 8
-    const late = r.status !== '已完成' && r.end < DATE
-    out += `<text x="${ind}" y="${yy + 14}" class="lab${r.kind === '任务' ? '' : ''}"><tspan style="fill:var(--ink-3)">${esc(r.id)}</tspan> ${esc(r.title ?? '')}</text>`
-    if (r.hasTasks) out += `<line x1="${x(r.start)}" x2="${x(r.end)}" y1="${yy + 10}" y2="${yy + 10}" style="stroke:var(--area-line)" stroke-dasharray="1 3"/>`
-    else {
-      out += `<g class="seg${late ? ' late' : ''}">${segs(r, x(r.start), Math.max(9, x(r.end) - x(r.start)), yy)}</g>`
-      if (late) out += `<rect x="${x(r.start) - 1}" y="${yy + 4}" width="${Math.max(9, x(r.end) - x(r.start)) + 2}" height="12" rx="3" style="fill:none;stroke:var(--warn);stroke-width:1.5"><title>${esc(`${r.id} 到 ${r.end} 该完，还没完`)}</title></rect>`
-      out += `<text x="${x(r.end) + 6}" y="${yy + 14}">${esc(r.context ?? '')}</text>`
-      // 谁在干这一段：每个在干它的角色点一个圆点，几个人就往左排开
-      bySince(SCENE.now.filter((n) => n.task === r.id)).forEach((n, j) => { out += `<circle cx="${x(r.start) - 7 - j * 9}" cy="${yy + 10}" r="3.5" class="live" style="fill:${colorOf(n.role)}"><title>${esc(n.role + ' 在干')}</title></circle>` })
-    }
-  })
-  out += `<line x1="${x(DATE)}" x2="${x(DATE)}" y1="${TOP - 4}" y2="${H}" style="stroke:var(--red)" stroke-dasharray="2 2"/><text x="${x(DATE) + 2}" y="${H - 2}" style="fill:var(--red)">今天</text>`
-  // 里程碑一行一条
-  const lines = ms.map((m) => {
-    const ts = m.items.flatMap((it) => (it.tasks ?? [it]).map((t) => ({ ...t, status: stOf(t.stages) })))
-    const done = ts.filter((t) => t.status === '已完成').length, doing = ts.filter((t) => t.status === '进行中').length
-    const left = days(DATE, dueOf(m)), drift = PLAN.drift.find((d) => d.milestone === m.id)
-    return `<tr><td class="k">${esc(m.title)}</td><td class="n">${esc(md(dueOf(m)))}${drift ? ` <span class="x">原 ${esc(md(m.date))}</span>` : ''} · ${left >= 0 ? `还差 ${left} 天` : `过了 ${-left} 天`}</td><td class="n">任务 ${done} / ${ts.length} 完成${doing ? `，${doing} 在做` : ''}</td><td class="d${drift ? '' : ' ok'}">${drift ? `落后 ${drift.days} 天：${esc(drift.why)}` : (done === ts.length ? '完了' : '')}</td></tr>`
+  const items = PROGRESS.items ?? []
+  pgOpen ??= new Set(items.filter((it) => whoOf(it).length).map((it) => it.key))
+  const und = PROGRESS.undecided ? `<p class="undecided"><a href="${esc(pageHref('业务'))}">还有 ${PROGRESS.undecided} 个业务事项没定做不做，去业务页填 ›</a></p>` : ''
+  if (!items.length) return `${und}<div class="card"><p class="idle" style="margin:0">还没有定了做的业务事项。你在业务页「做不做和先后」那张表里把要做的标成「做」、排好先后，这里就照先后列出来。</p></div>`
+  const rows = items.map((it) => {
+    const open = pgOpen.has(it.key), who = whoOf(it)
+    const head = `<tr class="it${open ? ' open' : ''}${it.done ? ' done' : ''}" data-it="${esc(it.key)}">
+      <td class="k"><span class="tri">${open ? '▾' : '▸'}</span>第 ${esc(it.order ?? '—')}</td>
+      <td class="nm"><b>${esc(it.name)}</b>${it.listed ? ' <span class="badge">只列了</span>' : ''}<div class="x">${esc(it.desc ?? '')}</div></td>
+      <td>${cxt(it.context)} <span class="x">${esc(it.topicTitle)}</span></td>
+      <td class="n">${unitsCell(it)}</td>
+      <td class="who">${who.map((r) => `<svg width="9" height="9" style="display:inline-block;vertical-align:middle"><circle cx="4.5" cy="4.5" r="3.5" class="live" style="fill:${colorOf(r)}"><title>${esc(r + ' 在干')}</title></circle></svg>`).join(' ')}</td></tr>`
+    if (!open) return head
+    const units = it.units.length ? it.units.map((u) => `<tr class="un"><td></td><td class="nm">${esc(u.name)}<span class="ref">${esc(u.key)}</span></td><td colspan="3">${stageChips(u, u.mockup)}</td></tr>`).join('')
+      : `<tr class="un"><td></td><td class="nm idle" colspan="4">${it.listed ? '这个业务事项只列了，还没有往下写，还没有段' : '还没有段'}${who.length ? `：${who.map(role).join('')} 在干` : ''}</td></tr>`
+    return head + units
   }).join('')
-  return `<div class="card"><table class="m">${lines}</table><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out}</svg>
-    <div class="legend"><span><i style="background:var(--data-line)"></i><i style="background:var(--accent)"></i><i style="border:1px dashed var(--area-line)"></i>一条四段 业务 → 架构 → 界面 → 编码：绿的做完了，蓝的在做，虚框没到</span><span><i style="border:1.5px solid var(--warn)"></i>过期没完</span><span>◆ 里程碑</span><span>● 谁在干</span></div></div>`
+  return `${und}<div class="card"><table class="m">${rows}</table>
+    <div class="legend"><span><span class="sg done">业务 ✓</span> 做完了</span><span><span class="sg doing">架构 ●</span> 在做</span><span><span class="sg">界面 ○</span> 没到</span><span>点一行展开它的段；● 谁在干</span></div></div>`
+}
+
+// ---------- 所有项目：左边栏最上面那一行点开，主区换成这张表 ----------
+// 一个项目一段：段头是项目名（点了换到那个项目）、几个上下文、现在谁在干、等你答几条、定了做的业务事项做完几个；段里一个上下文一小节，列它定了做的业务事项和每个做完几段
+const selfDir = () => { const b = DATA.WB?.base; return b ? decodeURIComponent(b.replace(/^\//, '')) : PROJECTS[0]?.dir }
+function projectsView() {
+  if (!PROJECTS.length) return `<div class="card"><p class="idle" style="margin:0">工作台没有开着的项目。</p></div>`
+  const me = selfDir()
+  return PROJECTS.map((p) => {
+    const self = p.dir === me
+    const href = self ? '#' : DATA.WB ? `/${encodeURIComponent(p.dir)}/${encodeURIComponent('总览')}` : '#'
+    const now = p.now?.length ? bySince(p.now).map((n) => `${role(n.role)} 在干 ${esc(n.step)}`).join('；') : '<span class="idle">没人在干</span>'
+    const asks = `等你答 <b>${p.waiting ?? 0}</b> 条${p.pageAsks ? `，页上还有 ${p.pageAsks} 条` : ''}`
+    const meta = [`${p.contexts.length} 个上下文`, now, asks, p.itemsTotal ? `定了做的业务事项做完 <b>${p.itemsDone}</b> / ${p.itemsTotal} 个` : '还没有定了做的业务事项'].join('<span class="sep">·</span>')
+    const cxs = p.contexts.map((c) => `<section class="ov-cx"><h3>${esc(c.name)} <small>${c.items.length ? `定了做的 ${c.items.length} 个，做完 ${c.items.filter((it) => it.done).length} 个` : ''}</small></h3>${c.items.length
+      ? `<table class="m">${c.items.map((it) => `<tr${it.done ? ' class="it done"' : ''}><td class="k">第 ${esc(it.order ?? '—')}</td><td>${esc(it.topicTitle)} › ${esc(it.name)}<span class="ref">${esc(it.key)}</span></td><td class="n">${unitsCell(it)}</td></tr>`).join('')}</table>`
+      : '<p class="none">还没有定了做的业务事项</p>'}</section>`).join('')
+    return `<section class="ov-proj"><h2><a href="${esc(href)}"${self ? ' data-home="1"' : ''}>${esc(p.name)}</a> <small>${esc(p.dir)}</small>${self ? ' <span class="badge">这个项目</span>' : ''}</h2><p class="meta">${meta}</p>${cxs}</section>`
+  }).join('')
 }
 
 function logView() {
-  const kindTag = { '派出': '<span class="out">派出 →</span>', '交回': '<span class="back">← 交回</span>', '问': '<span class="ask">? 问</span>', '答': '<span class="ans">✓ 答</span>', '定下': '<span class="back">◆ 定下</span>', '撤问': '<span class="ask">↩ 撤问</span>', '留言': '<span class="ask">✎ 留言</span>', '做完': '<span class="back">✔ 做完</span>' }
+  const kindTag = { '派出': '<span class="out">派出 →</span>', '交回': '<span class="back">← 交回</span>', '问': '<span class="ask">? 问</span>', '答': '<span class="ans">✓ 答</span>', '定下': '<span class="back">◆ 定下</span>', '撤问': '<span class="ask">↩ 撤问</span>', '留言': '<span class="ask">✎ 留言</span>', '做完': '<span class="back">✔ 做完</span>', '做不做': '<span class="ans">⇅ 做不做</span>' }
   // 只看今天，新的在上；行用 SCENE.today（单开时按了答会往里加），id 照今天的序号，泳道点一段能跳过来。给了别的日子的也不画
   const today = NOW_TS.slice(0, 10)
   const groups = [{ date: today, rows: SCENE.today }]
-  const row = (e, id) => `<tr${id ? ` id="${id}"` : ''}><td class="ts">${esc(e.ts)}</td><td class="k">${kindTag[e.kind]}</td><td class="k">${role(e.role)}</td><td class="k">${cxt(e.context)}</td><td>${e.task ? `<span class="x">${esc(e.task)}${e.stage ? ' · ' + esc(e.stage) : ''}</span> ` : ''}${e.to && e.to !== '你' ? `<span class="x">问${esc(e.to)}</span> ` : ''}${esc(e.text)}${e.files?.length ? `<div class="x">${e.files.map((x) => `<code>${esc(x)}</code>`).join('、')}</div>` : ''}</td></tr>`
+  // task 念出来写，键放在悬停的提示里；定下的是小样，念派活的单位；查不到的（老日志里的需求编号）照原样
+  const forOf = (e) => e.task ? `<span class="x" title="${esc(e.task)}">${esc(taskText(e.task, e.kind === '定下' || e.kind === '做完' ? 'UI 设计' : e.role))}${e.stage ? ' · ' + esc(e.stage) : ''}</span> ` : ''
+  const row = (e, id) => `<tr${id ? ` id="${id}"` : ''}><td class="ts">${esc(e.ts)}</td><td class="k">${kindTag[e.kind] ?? esc(e.kind)}</td><td class="k">${role(e.role)}</td><td class="k">${cxt(e.context)}</td><td>${forOf(e)}${e.to && e.to !== '你' ? `<span class="x">问${esc(e.to)}</span> ` : ''}${esc(e.text)}${e.files?.length ? `<div class="x">${e.files.map((x) => `<code>${esc(x)}</code>`).join('、')}</div>` : ''}</td></tr>`
   const dayName = (d) => d === today ? '今天' : `${+d.slice(5, 7)}/${+d.slice(8, 10)}`
   return `<div class="card logbox" id="logbox"><table class="t">${groups.map((g) => `<tr class="day"><td colspan="5">${dayName(g.date)} <small>${g.rows.length} 条</small></td></tr>` + [...g.rows.entries()].reverse().map(([i, e]) => row(e, g.date === today ? 'lg-' + i : '')).join('')).join('')}</table></div>`
 }
@@ -457,23 +536,33 @@ function logView() {
 function render() {
   const lb = document.getElementById('logbox'), keep = lb ? lb.scrollTop : null   // 重画时流水框的滚动位置留着
   Shell.nav()
+  if (view === 'projects') {
+    document.getElementById('main').innerHTML = `<h1>所有项目 <span class="kind">· ${NOW_TS}</span></h1>
+      <p class="sub">工作台开着的项目一个一段：现在谁在干、等你答几条、定了做的业务事项做完几个；段里一个上下文一小节，照你排的先后列它定了做的业务事项，每个做完几段。点项目名换到那个项目；点左边栏的上下文回这个项目的总览。</p>
+      ${projectsView()}`
+    return
+  }
   const n = SCENE.waiting.filter((q) => !answered[q.id]).length
   const lanes = lanesView()
   const z = (v, t) => `<button class="act sm${lzoom === v ? ' on' : ''}" data-z="${v}">${t}</button>`
   document.getElementById('main').innerHTML = `<h1>总览 <span class="kind">· ${NOW_TS}</span></h1>
-    <p class="sub">指挥记的现场：现在哪几个角色各在哪个上下文做哪一步、为哪个任务；泳道是今天每个角色跑了几趟、你被问住多久；角色拿不准的攒在「等你答」；还没按定下的列在「等你定」；进度只看当期，读项目管理的日程，点出谁在干哪个任务；底下是今天的流水。</p>
+    <p class="sub">指挥记的现场：现在哪几个角色各在哪个上下文做哪一步、为哪一件活；泳道是今天每个角色跑了几趟、你被问住多久；角色拿不准的攒在「等你答」；小样还有屏没按定下的列在「等你定」；进度只列你定了做的业务事项，照你排的先后，每一段四个阶段做到哪、谁在干；底下是今天的流水。</p>
     <h2>现在</h2>${nowView()}
     <h2>今天的泳道 <small>${esc(lanes.head)}</small><span class="zoom">${z(60, '1 小时')}${z(180, '3 小时')}${z(0, '全天')}</span></h2><div class="card tight">${lanes.svg}</div>
     <h2>等你答 <small>${n ? `${n} 个，角色各写了偏向哪个，按一下就是答了` : ''}</small></h2>${asksView()}
-    ${DECIDES.length ? `<h2>等你定 <small>${DECIDES.length} 条需求的小样还有屏没定，点一条去界面页那一屏按定下</small></h2>${decidesView()}` : ''}
-    <h2 id="progress">进度 · ${esc(curMs()[0]?.title.split('：')[0] ?? '')} <small>只看当期，别的期在「项目管理」页；读项目管理的日程，${esc(PLAN.updatedAt)} 更新；每个任务四段做到哪，从日志和定下的屏算</small></h2>${progressView()}
+    ${DECIDES.length ? `<h2>等你定 <small>${DECIDES.length} 段的小样还有屏没定，点一行去界面页那一屏按定下</small></h2>${decidesView()}` : ''}
+    <h2 id="progress">进度 <small>只列定了做的业务事项，照先后排；每一段四个阶段从树、名字文件、小样、现场和日志算，不用谁去填</small></h2>${progressView()}
     <h2>今天 <small>只追加；最新的在上面</small></h2>${logView()}`
   if (keep != null) { const nb = document.getElementById('logbox'); if (nb) nb.scrollTop = keep }
 }
 function bind() {
   document.getElementById('main').addEventListener('click', (ev) => {
+    const home = ev.target.closest('a[data-home]')
+    if (home) { ev.preventDefault?.(); view = 'main'; setHash(''); render(); return }
     const zb = ev.target.closest('button[data-z]')
     if (zb) { lzoom = +zb.dataset.z; render(); return }
+    const it = ev.target.closest('tr[data-it]')
+    if (it) { const k = it.dataset.it; pgOpen.has(k) ? pgOpen.delete(k) : pgOpen.add(k); render(); return }
     const g = ev.target.closest && ev.target.closest('.trip[data-i]')
     if (g) { const row = document.getElementById('lg-' + g.dataset.i); if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash') } return }
     const b = ev.target.closest('button[data-ans]'); if (!b) return
@@ -486,6 +575,7 @@ function bind() {
     render()
   })
   window.addEventListener('resize', render)
+  window.addEventListener('hashchange', () => { const v = hashNow() === '所有项目' ? 'projects' : 'main'; if (v !== view) { view = v; render() } })
 }
 render(); bind()
 </script>

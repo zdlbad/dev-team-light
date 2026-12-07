@@ -1,4 +1,4 @@
-// 给 document、location、window 装个假的，把页面脚本跑一遍；换地址、切视角、小样里跳屏（含交棒）、按定下各 render 一次；报错就说明页面会白板
+// 给 document、location、window 装个假的，把页面脚本跑一遍；换地址、切视角、小样里跳屏（交棒、跳到别的小样、走到完）、按定下、答问题、折左边栏各 render 一次；报错就说明页面会白板
 const fs = require('fs');
 const html = fs.readFileSync(`${__dirname}/小样.html`, 'utf8');
 const script = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
@@ -8,8 +8,8 @@ global.Shell = require('../../lib/shell.js').Shell;   // 框架：顶栏、左�
 global.document = { getElementById: el, querySelector: el, addEventListener(k, f) { (global.docH[k] ??= []).push(f) } };   // click 存下来，左边栏点三角用
 global.window = { handlers: {}, addEventListener(k, f) { this.handlers[k] = f } };   // hashchange / message 存下来，tail 里能叫
 global.location = { reload() {}, _h: '', get hash() { return this._h }, set hash(v) { this._h = v && !String(v).startsWith('#') ? '#' + v : v } };   // 真浏览器赋 hash 会补上 #
-// tail：跑完页面脚本再接着跑的一句，比如 go('N-01/new') 再触发 hashchange
-const run = (hash, tail = '', data) => { global.location.hash = hash; els.main = undefined; els.nav = undefined; global.window.handlers = {}; global.window.DATA = data; global.docH = {}; global.snap = []; global.posted = []; global.prompt = () => '另一个说法'; eval(script + '\n' + tail + '\n'); return { main: els.main.innerHTML, nav: els.nav.innerHTML, snap: global.snap } };
+// tail：跑完页面脚本再接着跑的一句，比如 go('r1/g-1.1/sent') 再触发 hashchange
+const run = (hash, tail = '', data) => { global.location.hash = hash; els.main = undefined; els.nav = undefined; els.topbar = undefined; global.window.handlers = {}; global.window.DATA = data; global.docH = {}; global.snap = []; global.posted = []; global.prompt = () => '另一个说法'; eval(script + '\n' + tail + '\n'); return { main: els.main.innerHTML, nav: els.nav.innerHTML, top: els.topbar.innerHTML, snap: global.snap } };
 const count = (s, re) => (s.match(re) || []).length;
 global.fetch = (url, opt) => { global.posted.push({ url, body: JSON.parse(opt.body) }); return Promise.resolve({ json: () => ({ ok: true }) }) };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -17,34 +17,47 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const navClick = (tg, href) => { const ev = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true }, target: { closest: (q) => (q === '[data-tg]' && tg ? { dataset: tg } : q === 'a[href^="#"]' && href ? { getAttribute: () => href } : null) } }; for (const fn of global.docH.click ?? []) fn(ev) }
 // 左边栏的三角，和页面里同一个样子
 const TRI = (key, open) => '<span class="tri" data-tg="1" data-key="' + key + '" data-open="' + (open ? 1 : 0) + '" title="' + (open ? '收起' : '展开') + '">' + (open ? '▾' : '▸') + '</span>'
-// 需求那行：正在看的（on）整行也是开关
-const REQ = (cx, id, title, { on, open, n, dc }) => '<a href="#' + id + '" class="sub req' + (on ? ' on' : '') + '"' + (on ? ' data-tg="1" data-key="' + cx + '/' + id.split('/')[0] + '" data-open="' + (open ? 1 : 0) + '"' : '') + '>' + TRI(cx + '/' + id.split('/')[0], open) + '<span class="t">' + id.split('/')[0] + ' ' + title + '</span>' + (n ? '<i class="open" title="' + n + ' 条没答">' + n + '</i>' : '') + '<span class="dc" title="已定几屏">' + dc + '</span></a>'
-const N01 = '给老人建档，记下支持计划和决定通知书', N03 = '录一笔服务记录，扣她的基金'
+const DOT = (n) => `<i class="open" title="${n} 条没答">${n}</i>`
+// 主题、事项、段那一行：d 是第几层；on 是正在看的这一份，at 是正在看的那一串上别的行，这两种整行也是开关
+const ROW = ({ href, d, key, on, at, open, text, n, dc }) => '<a href="#' + href + '" class="sub tr' + (on ? ' on' : at ? ' at' : '') + '" style="padding-left:' + (14 + d * 12) + 'px"' + (on || at ? ' data-tg="1" data-key="' + key + '" data-open="' + (open ? 1 : 0) + '"' : '') + '>' + TRI(key, open) + '<span class="t">' + text + '</span>' + (n ? DOT(n) : '') + (dc ? '<span class="dc" title="已定几屏">' + dc + '</span>' : '') + '</a>'
+const SCR = (href, d, on, i, title, rest = '') => '<a href="#' + href + '" class="sub2 scr' + (on ? ' on' : '') + '" style="padding-left:' + (14 + d * 12 + 4) + 'px"><small>' + '①②③④'[i] + '</small>' + title + rest + '</a>'
+const R1 = '报销系统/r1', ITEM1 = '费用报销的提交与支付'
 const GATE = '<span class="badge">未定</span><button class="act">定下</button>';
 // 主区里点一下：sel 是 closest 要命中的选择器，go 是那个元素的 data-go
 // 点问题卡上的按钮：d 是那个按钮的 dataset（screen、ask，加 opt 或 other）
 const clickOpt = (d) => `els.main.handlers.click({ target: { closest: (s) => s === '.ask button.opt' ? { dataset: ${JSON.stringify(d)} } : null } })`;
 const click = (sel, go) => `els.main.handlers.click({ target: { closest: (s) => s === ${JSON.stringify(sel)} ? { dataset: { go: ${JSON.stringify(go ?? '')} } } : null } })`;
-// 工作台注入：N-01 对着主题 g2，屏带 step 和工作台推出来的那几栏（主题流程的第 1 步）；问题在屏自己的 asks 上，一条没答、一条答了；open 是 DATA.OPEN
-const WBDATA = (open) => ({ CONTEXTS: ['样例系统', '共享内核'], MOCKS: {}, WB: { base: '/sample-care', project: '养老', pages: ['业务', '界面'] }, ...(open ? { OPEN: open } : {}),
-  REQS: { '样例系统': [{ req: 'N-01', title: '给老人建档', topic: 'g2', topicTitle: ['参与者档案与她名下的钱'], views: [{ who: '照护伙伴', screens: [
-    { id: 'notice', title: '照通知书填', file: 'notice.html', step: 'g-1.1', stepKind: '步', stepItem: '参与者建档与资金分配登记', stepTitle: '她批到了什么，要照决定通知书记进参与者档案', shows: ['分级'], does: [{ act: '下一步', to: '完' }],
-      asks: [{ id: 'a-1', q: '分级下拉还是抄？', lean: '下拉', options: ['下拉', '照抄'] },
-        { id: 'a-2', q: '优先级几档？', lean: '四档', options: ['四档', '三档'], answer: '照手册四档', answeredAt: '2026-11-02' }] }] }] }] } })
-// 一条需求跨两个主题：topic 是数组，屏的 step 写「主题号/号」；一屏对着树上的一步，一屏对着树上没有哪一步对着的一条命令
-const WBMULTI = () => ({ CONTEXTS: ['沟通 app', '共享内核'], MOCKS: {}, WB: { base: '/sample-care', project: '养老', pages: ['业务', '界面'] },
-  REQS: { '沟通 app': [{ req: 'N-34', title: '拉群填表', topic: ['t1', 't2'], topicTitle: ['群', '登记表'], views: [{ who: '老人', screens: [
-    { id: 'group', title: '拉群', file: 'group.html', step: 't1/g-1.2', stepKind: '步', stepItem: '建群', stepTitle: '管理员拉群', shows: [], does: [{ act: '下一步', to: 'fill' }] },
-    { id: 'fill', title: '填表', file: 'fill.html', step: 't2/c-1', stepKind: '命令', stepTitle: '她自己填登记表', shows: [], does: [{ act: '交', to: '完' }] }] }] }] } })
+// 工作台注入的数据：一个派活的单位一份小样，带工作台加的那几栏
+const WB = { base: '/demo', project: '报销', pages: ['总览', '业务', '界面', '架构与代码'] }
+const UNIT = (key, kind, name, item, itemName, unitIndex, more = {}) => { const [context, topic, goal] = key.split('/'); return { context, topic, topicTitle: more.topicTitle ?? '费用报销', item, itemName, goal, kind, name, ...(more.whole ? { whole: true } : {}), label: '…', itemIndex: 0, unitIndex } }
+const MU = (u, views, more = {}) => { const { context, ...x } = u; return { topic: u.topic, goal: u.goal, views, key: context + '/' + u.topic + '/' + u.goal, mockup: u.topic + '/' + u.goal, ...x, ...more } }
+const U12 = UNIT('报销系统/r1/g-1.2', '段', '审核', 'g-1', ITEM1, 1), U13 = UNIT('报销系统/r1/g-1.3', '段', '付款', 'g-1', ITEM1, 2)
+// 屏带 step 和工作台推出来的那几栏；问题在屏自己的 asks 上，一条没答、一条答了；open 是 DATA.OPEN
+const WBDATA = (open, more = {}) => ({ CONTEXTS: ['报销系统', '共享内核'], MOCKS: {}, WB, ...(open ? { OPEN: open } : {}), UNITS: { '报销系统/r1/g-1.2': U12, '报销系统/r1/g-1.3': U13 },
+  MOCKUPS: { '报销系统': [MU(U12, [{ who: '部门经理', screens: [
+    { id: 'approve', title: '审一张报销单', file: 'approve.html', step: 'g-1.2.2', stepKind: '步', stepItem: ITEM1, stepTitle: '经理逐张对过发票，通过或者退回', sig: 's-1', shows: ['每一行费用'], does: [{ act: '通过', to: '报销系统/r1/g-1.3' }, { act: '退回', to: '完' }],
+      asks: [{ id: 'a-1', q: '退回要写原因吗？', lean: '要写', options: ['要写', '不用写'] },
+        { id: 'a-2', q: '能只退一行吗？', lean: '整张', options: ['整张', '一行'], answer: '整张退回', answeredAt: '2026-12-08' }] },
+    { id: 'list', title: '审过的单子', file: 'list.html', step: 'q-1', stepKind: '查询', stepTitle: '查我审过的报销单', shows: [], does: [{ act: '回去', to: 'approve' }] }] }], more)] } })
 // 钉问题用的工作台数据：一屏四条问题，a-1、a-3 标在同一个下拉上，a-4 没标，a-2 答过了（页面当没有）；输入框标的 a-9 不是这一屏的问题
-const WBPIN = () => ({ CONTEXTS: ['样例系统', '共享内核'], WB: { base: '/sample-care', project: '养老', pages: ['业务', '界面'] },
-  MOCKS: { 'N-01/notice': '<h1>照通知书填</h1><select data-ask="a-1 a-3"><option>HCP 3 级</option></select><input data-ask="a-9"><a href="#go:完">下一步</a>' },
-  REQS: { '样例系统': [{ req: 'N-01', title: '给老人建档', views: [{ who: '照护伙伴', screens: [
-    { id: 'notice', title: '照通知书填', file: 'notice.html', shows: ['分级'], does: [{ act: '下一步', to: '完' }],
-      asks: [{ id: 'a-1', q: '分级下拉还是抄？', lean: '下拉', options: ['下拉', '照抄'] },
-        { id: 'a-2', q: '优先级几档？', lean: '四档', options: ['四档', '三档'], answer: '照手册四档', answeredAt: '2026-11-02' },
-        { id: 'a-3', q: '过渡要单列吗？', lean: '单列' },
-        { id: 'a-4', q: '这一屏算不算单独一屏？', lean: '算', options: ['算', '不算'] }] }] }] }] } })
+const WBPIN = () => ({ CONTEXTS: ['报销系统', '共享内核'], WB, UNITS: { '报销系统/r1/g-1.2': U12 },
+  MOCKS: { '报销系统/r1/g-1.2/approve': '<h1>审一张</h1><select data-ask="a-1 a-3"><option>通过</option></select><input data-ask="a-9"><a href="#go:完">退回</a>' },
+  MOCKUPS: { '报销系统': [MU(U12, [{ who: '部门经理', screens: [
+    { id: 'approve', title: '审一张报销单', file: 'approve.html', shows: ['每一行费用'], does: [{ act: '退回', to: '完' }],
+      asks: [{ id: 'a-1', q: '退回要写原因吗？', lean: '要写', options: ['要写', '不用写'] },
+        { id: 'a-2', q: '能只退一行吗？', lean: '整张', options: ['整张', '一行'], answer: '整张退回', answeredAt: '2026-12-08' },
+        { id: 'a-3', q: '通过要不要再确认一次？', lean: '要确认' },
+        { id: 'a-4', q: '这一屏算不算单独一屏？', lean: '算', options: ['算', '不算'] }] }] }])] } })
+// 两个上下文：报销系统的一段走完，下一步在差旅预订办；差旅预订里还有一个没有分段的事项。另带一份树上找不到的、一份角色正在改的
+const WBTWO = () => {
+  const UT = UNIT('差旅预订/t1/g-1', '事项', '订一张机票', 'g-1', '订一张机票', 0, { topicTitle: '订票', whole: true })
+  const d = WBDATA(null, { locked: { role: 'UI 设计', step: '改审核那一段的小样' } })
+  d.CONTEXTS = ['报销系统', '差旅预订', '共享内核']; d.UNITS['差旅预订/t1/g-1'] = UT
+  d.MOCKUPS['报销系统'][0].views[0].screens[0].does = [{ act: '去订票', to: '差旅预订/t1/g-1/book', note: '下一步在差旅预订办' }, { act: '看付款', to: '报销系统/r1/g-1.3' }]
+  d.MOCKUPS['报销系统'].push({ topic: 'r1', goal: 'g-9', views: [{ who: '出纳', screens: [{ id: 'x', title: '不知道哪一段的', shows: [], does: [] }] }], key: '报销系统/r1/g-9', mockup: 'r1/g-9', topicTitle: '费用报销', name: 'g-9', label: '费用报销 › g-9', unknown: true })
+  d.MOCKUPS['差旅预订'] = [MU(UT, [{ who: '申请人', screens: [{ id: 'pick', title: '挑航班', shows: [], does: [{ act: '下一步', to: 'book' }] }, { id: 'book', title: '订一张机票', shows: [], does: [{ act: '订', to: '完' }] }] }])]
+  return d
+}
 // 小样里那段钉问题的脚本：从主区 srcdoc 里取出来，装个假的小样文档跑。带 data-ask 的元素从小样 html 里扫出来，位置照 rects（键是 data-ask 原文）；小样宽 W
 const unesc = (x) => x.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 function pins(main, rects = {}, W = 600) {
@@ -63,94 +76,127 @@ function pins(main, rects = {}, W = 600) {
   return { layer, click, msgs, list }
 }
 const clickMain = (sel, dataset) => els.main.handlers.click({ target: { closest: (q) => (q === sel ? { dataset } : null) } })
-// 左边栏的红点
-// 右边一栏一张问题卡的开头：cls 是 ask，pin 是 <屏 id>/<问题 id>，n 是它在那一屏没答的问题里的编号
-const CARD = (cls, pin, n) => '<div class="' + cls + '" data-pin="' + pin + '" title="点一下，在小样上找到它"><span class="no">' + n + '</span>'
-const DOT = (n) => `<i class="open" title="${n} 条没答">${n}</i>`
+// 右边一栏一张问题卡的开头：pin 是 <屏 id>/<问题 id>，n 是它在那一屏没答的问题里的编号
+const CARD = (pin, n) => '<div class="ask" data-pin="' + pin + '" title="点一下，在小样上找到它"><span class="no">' + n + '</span>'
+// 左边栏：报销系统展开、正在看 r1 的填单提交那一段时，主题、事项两行
+const T1 = (open = 1) => ROW({ href: 'r1/g-1.1/fill', d: 0, key: 'T:' + R1, at: 1, open, text: '费用报销' })
+const I1 = (open = 1, href = 'r1/g-1.1/fill') => ROW({ href, d: 1, key: 'I:' + R1 + '/g-1', at: 1, open, text: ITEM1 })
 const cases = [
-  ['首页 N-01 第一屏（案例经理视角，已定）', '', ({ main }) => main.includes('<iframe class="mock" title="老人列表" srcdoc="') && main.includes('案例经理&lt;/i&gt;老人列表') && main.includes('parent.postMessage') && main.includes('<span class="id">N-01</span> · 给老人建档，记下支持计划和决定通知书') && main.includes('<span class="cnt">已定 2/4 屏</span>')
-    && !main.includes(GATE) && main.includes('<div class="scrhead"><span class="n">①</span>老人列表<span class="gate"><span class="badge ok">已定 2026-11-01</span></span></div>')
-    && main.includes('class="vw on" data-go="list">案例经理<small>2/3</small>') && main.includes('class="vw" data-go="mine">老人/家属<small>0/1</small>') && count(main, /class="vw( on)?" data-go=/g) === 2
-    && main.includes('<li>My Aged Care 编号</li>') && count(main, /class="ask"/g) === 3 && main.includes('偏向 <b>下拉选，手册 7 级 + 过渡</b>') && main.includes('class="scr">② 建档</span>') && main.includes('class="scr">老人/家属 · ① 我的档案</span><div class="q">家属能看到支持计划的金额吗？')
-    && count(main, /class="step( on)?" data-go=/g) === 3 && main.includes('class="step on" data-go="list">① 老人列表') && main.includes('class="step end">完') && main.includes('建档 <span class="to">→ <b>建档</b>') && main.includes('需求候选</span><span>老人列表要能按状态筛') && main.includes('需求候选</span><span><span class="scr">老人/家属 · ① 我的档案</span>家属要有登录入口')
-    && main.includes('disabled>‹ 上一屏</button>') && main.includes('data-go="new">下一屏 建档 ›')],
-  ['切到第二屏（hash 规则）', '', ({ main }) => global.location.hash === '#样例系统/N-01/new' && main.includes('class="step on" data-go="new">② 建档') && main.includes('title="建档" srcdoc="') && main.includes('支持计划日期') && main.includes('data-go="list">‹ 上一屏 老人列表') && main.includes('data-go="file">下一屏 档案页 ›') && main.includes('取消 <span class="to">→ <b>老人列表</b>') && count(main, /class="ask"/g) === 3 && !main.includes('class="scr">② 建档') && main.includes('<span class="badge ok">已定 2026-11-02</span>'),
-    "go('N-01/new'); window.handlers.hashchange()"],
-  ['地址直接给第三屏：没定、交棒那条标视角、下一屏不跨视角', '#样例系统/N-01/file', ({ main }) => main.includes('class="step on" data-go="file">③ 档案页') && main.includes(GATE) && main.includes('<span class="n">③</span>档案页<span class="gate">')
-    && main.includes('记签协议 <span class="to">→ <b>完</b></span> <span class="badge nt">下一条需求</span>') && main.includes('给家属看 <span class="to">→ <b>我的档案</b></span> <span class="hand">→ 老人/家属</span> <span class="badge nt">交棒</span>')
-    && main.includes('disabled>下一屏 ›') && main.includes('data-go="new">‹ 上一屏 建档') && main.includes('class="scr">② 建档</span>')],
-  ['视角切换：按「老人/家属」进那个视角第一屏', '#样例系统/N-01/file', ({ main, nav }) => global.location.hash === '#样例系统/N-01/mine' && main.includes('class="vw" data-go="list">案例经理') && main.includes('class="vw on" data-go="mine">老人/家属')
-    && count(main, /class="step( on)?" data-go=/g) === 1 && main.includes('class="step on" data-go="mine">① 我的档案') && main.includes('class="step end">完') && main.includes('<h3>谁在用</h3><span class="who">老人/家属</span>') && main.includes('title="我的档案" srcdoc="') && main.includes('决定通知书')
-    && main.includes('disabled>‹ 上一屏</button>') && main.includes('disabled>下一屏 ›') && main.includes('看通知书 <span class="to">→ <b>完</b></span></li>') && !main.includes('class="hand"')
-    && main.includes(CARD('ask', 'mine/a-3', 1) + '<div class="q">家属能看到支持计划的金额吗？') && main.includes('class="scr">案例经理 · ② 建档</span>') && nav.includes('class="sub2 vw on">' + TRI('样例系统/N-01/老人/家属', 1) + '老人/家属</a>') && nav.includes('class="sub2 scr on"><small>①</small>我的档案' + DOT(1) + '</a>'),
-    click('[data-go]', 'mine') + '; window.handlers.hashchange()'],
-  ['本视角的上一屏 / 下一屏：从档案页按上一屏回建档，再按下一屏回来', '#样例系统/N-01/file', ({ main, snap }) => snap[0] === '#样例系统/N-01/new' && snap[1].includes('class="step on" data-go="new">② 建档') && global.location.hash === '#样例系统/N-01/file' && main.includes('class="step on" data-go="file">③ 档案页') && main.includes('class="vw on" data-go="list">案例经理'),
-    click('[data-go]', 'new') + '; window.handlers.hashchange(); snap.push(location.hash, els.main.innerHTML); ' + click('[data-go]', 'file') + '; window.handlers.hashchange()'],
-  ['小样里按「建档」跳屏', '', ({ main }) => global.location.hash === '#样例系统/N-01/new' && main.includes('class="step on" data-go="new">② 建档'),
-    "window.handlers.message({ data: { go: 'new' } }); window.handlers.hashchange()"],
-  ['小样里按「给家属看」交棒：切到老人/家属视角、选中我的档案', '#样例系统/N-01/file', ({ main, nav }) => global.location.hash === '#样例系统/N-01/mine' && main.includes('class="vw on" data-go="mine">老人/家属') && main.includes('class="vw" data-go="list">案例经理') && main.includes('class="step on" data-go="mine">① 我的档案') && main.includes('title="我的档案" srcdoc="') && main.includes('<h3>谁在用</h3><span class="who">老人/家属</span>') && nav.includes('class="sub2 scr on"><small>①</small>我的档案' + DOT(1) + '</a>') && nav.includes('class="sub2 scr"><small>③</small>档案页</a>'),
-    "window.handlers.message({ data: { go: 'mine' } }); window.handlers.hashchange()"],
-  ['小样里按到「完」', '#样例系统/N-01/file', ({ main }) => main.includes('class="step end on">完') && main.includes('案例经理 这一串按完了：N-01 到「记签协议」，下一条需求。') && main.includes('href="#N-01/list">回第一屏') && !main.includes('class="step on"'),
+  // ---- 单开：照报销编的样例 ----
+  ['首页：进报销系统第一份小样（费用报销 › 费用报销的提交与支付 › 填单提交）的第一屏；页头念主题、事项、段名，键小字；一句说明；没有「发现了什么」', '', ({ main }) => main.includes('<iframe class="mock" title="填一张报销单" srcdoc="') && main.includes('申请人&lt;/i&gt;填一张报销单') && main.includes('parent.postMessage')
+    && main.includes('<h1><span class="up">费用报销</span><span class="sep">›</span><span class="up">' + ITEM1 + '</span><span class="sep">›</span>填单提交 <span class="key">报销系统/r1/g-1.1</span><span class="cnt">已定 2/2 屏</span></h1>')
+    && main.includes('一段是一个业务事项里办成一个阶段性目的的那几步。照着小样把操作按一遍') && main.includes('到业务页在这个主题上留言，或者在对话里说给指挥记下')
+    && !main.includes(GATE) && main.includes('<div class="scrhead"><span class="n">①</span>填一张报销单<span class="stp">对着 g-1.1.1</span><span class="gate"><span class="badge ok">已定 2026-12-08</span></span></div>')
+    && main.includes('class="vw on" data-go="fill">申请人<small>2/2</small>') && count(main, /class="vw( on)?" data-go=/g) === 1
+    && !main.includes('发现了什么') && !main.includes('需求') && main.includes('<span class="none">没有要问的</span>') && main.includes('disabled>‹ 上一屏</button>') && main.includes('data-go="sent">下一屏 交上去了 ›')],
+  ['顶栏单开时写死四页：总览、业务、界面、架构与代码，没有项目管理', '', ({ top }) => count(top, /<span( class="on")?>(总览|业务|界面|架构与代码)<\/span>/g) === 4 && top.includes('<span>总览</span><span>业务</span><span class="on">界面</span><span>架构与代码</span>') && !top.includes('项目管理')],
+  ['左边栏：主题 › 业务事项 › 段三层，正在看的那一串展开；别的段收起，带红点和已定几屏；部门预算收起带红点；没有「旧写法」那一组；上下文小字是几份小样', '', ({ nav }) => nav.includes('报销系统<small>4 份小样</small>')
+    && nav.includes(T1() + I1() + ROW({ href: 'r1/g-1.1/fill', d: 2, key: 'U:' + R1 + '/g-1.1', on: 1, open: 1, text: '填单提交', dc: '2/2' })
+      + SCR('r1/g-1.1/fill', 3, 1, 0, '填一张报销单', '<i title="已定 2026-12-08">✓ 12-08</i>') + SCR('r1/g-1.1/sent', 3, 0, 1, '交上去了', '<i title="已定 2026-12-08">✓ 12-08</i>')
+      + ROW({ href: 'r1/g-1.2/todo', d: 2, key: 'U:' + R1 + '/g-1.2', open: 0, text: '审核', n: 3, dc: '1/2' })
+      + ROW({ href: 'r1/g-1/mine', d: 2, key: 'U:' + R1 + '/g-1', open: 0, text: '不在哪一段里的几步', dc: '0/2' })
+      + ROW({ href: 'r2/g-1/set', d: 0, key: 'T:报销系统/r2', open: 0, text: '部门预算', n: 1 }))
+    && !nav.includes('付款') && !nav.includes('旧写法') && !nav.includes('oldg') && !nav.includes('N-01')],
+  ['切到第二屏（go 再 hashchange），地址是一屏的全称', '', ({ main }) => global.location.hash === '#报销系统/r1/g-1.1/sent' && main.includes('class="step on" data-go="sent">② 交上去了') && main.includes('title="交上去了" srcdoc="') && main.includes('data-go="fill">‹ 上一屏 填一张报销单') && main.includes('disabled>下一屏 ›'),
+    "go('r1/g-1.1/sent'); window.handlers.hashchange()"],
+  ['能按什么：指着别的小样的按钮念出是哪一段，那一份有了就能点过去，标「另一段」，note 照写', '#报销系统/r1/g-1.1/sent', ({ main }) => main.includes('<li>等经理审 <span class="to">→ <a href="#报销系统/r1/g-1.2/todo"><b>审核</b></a></span> <span class="hand">另一段</span> <span class="badge nt">这一段走完，交给部门经理审核</span></li>')],
+  ['小样里按到指着别的小样开头的按钮：换到那一份的第一屏，地址跟着换', '#报销系统/r1/g-1.1/sent', ({ main, nav }) => global.location.hash === '#报销系统/r1/g-1.2/todo' && main.includes('<span class="up">' + ITEM1 + '</span><span class="sep">›</span>审核 <span class="key">报销系统/r1/g-1.2</span>') && main.includes('class="step on" data-go="todo">① 我名下待审的报销单')
+    && nav.includes(ROW({ href: 'r1/g-1.2/todo', d: 2, key: 'U:' + R1 + '/g-1.2', on: 1, open: 1, text: '审核', n: 3, dc: '1/2' })) && nav.includes(ROW({ href: 'r1/g-1.1/fill', d: 2, key: 'U:' + R1 + '/g-1.1', open: 0, text: '填单提交', dc: '2/2' })),
+    "window.handlers.message({ data: { go: '报销系统/r1/g-1.2' } }); window.handlers.hashchange()"],
+  ['小样里按到指着别的小样里一屏的按钮：换到那一屏', '#报销系统/r1/g-1.1/sent', ({ main }) => global.location.hash === '#报销系统/r1/g-1.2/approve' && main.includes('class="step on" data-go="approve">② 审一张报销单'),
+    "window.handlers.message({ data: { go: '报销系统/r1/g-1.2/approve' } }); window.handlers.hashchange()"],
+  ['审一张报销单：未定、有定下；通过指着付款那一段，那一段的小样还没有出（不能点、标灰）；退回到完；问了什么三条，待审那屏的那条标屏号', '#报销系统/r1/g-1.2/approve', ({ main }) => main.includes(GATE) && main.includes('<span class="n">②</span>审一张报销单<span class="stp">对着 g-1.2.2</span><span class="gate">')
+    && main.includes('<li>通过 <span class="to">→ <b>付款</b></span> <span class="hand miss">那一段的小样还没有出</span> <span class="badge nt">这一段走完，交给出纳付款</span></li>') && main.includes('<li>退回 <span class="to">→ <b>完</b></span> <span class="badge nt">申请人改好重新交，从填单提交那一段重新走</span></li>')
+    && count(main, /class="ask"/g) === 3 && main.includes(CARD('approve/a-1', 1) + '<div class="q">退回的时候一定要写原因吗？') && main.includes(CARD('todo/a-3', 1) + '<span class="scr">① 我名下待审的报销单</span><div class="q">待审的单子按交上来的先后排吗？') && main.includes('3 条，带着偏向')
+    && main.includes('<div class="pinbar">问题钉在小样上：2 条要问；没标位置的在右上角，点圆点答</div>')],
+  ['小样里按「通过」：付款那一段的小样还没有出，不换地址，提示一句；再按别的就不提示了', '#报销系统/r1/g-1.2/approve', ({ main, snap }) => snap[0] === '#报销系统/r1/g-1.2/approve' && snap[1].includes('<p class="lock miss">按「通过」要到「付款」，那一段的小样还没有出。</p>') && snap[1].includes('class="step on" data-go="approve"')
+    && !main.includes('class="lock miss"') && main.includes('class="step on" data-go="todo"'),
+    "window.handlers.message({ data: { go: '报销系统/r1/g-1.3' } }); snap.push(location.hash, els.main.innerHTML); window.handlers.message({ data: { go: 'todo' } }); window.handlers.hashchange()"],
+  ['小样里按到「完」：这一段走完了，念出按的是哪一个和它的 note，带回第一屏的链接', '#报销系统/r1/g-1.2/approve', ({ main }) => main.includes('class="step end on">完') && main.includes('<div class="done">这一段走完了：部门经理按到「退回」，申请人改好重新交，从填单提交那一段重新走。<a href="#r1/g-1.2/todo">回第一屏 ›</a></div>') && !main.includes('class="step on"'),
     "window.handlers.message({ data: { go: '完' } })"],
-  ['N-03：三个视角，照护伙伴那串没有「完」', '', ({ main, nav }) => global.location.hash === '#样例系统/N-03/log' && main.includes('<span class="id">N-03</span> · 录一笔服务记录，扣她的基金') && main.includes('<span class="cnt">已定 0/4 屏</span>') && main.includes('照护伙伴&lt;/i&gt;录一笔服务')
-    && count(main, /class="vw( on)?" data-go=/g) === 3 && main.includes('class="vw on" data-go="log">照护伙伴<small>0/2</small>') && main.includes('class="vw" data-go="review">案例经理') && main.includes('class="vw" data-go="balance">老人/家属')
-    && count(main, /class="step( on)?" data-go=/g) === 2 && !main.includes('class="step end') && count(main, /class="ask"/g) === 2 && main.includes('偏向 <b>协议价</b>') && main.includes('class="scr">案例经理 · ① 待核的服务记录</span><div class="q">每笔都要核还是抽核？') && main.includes('<li>单价（自动带出）</li>')
-    && main.includes('需求候选</span><span><span class="scr">老人/家属 · ① 我的基金余额</span>家属要收到扣款通知') && main.includes(GATE) && nav.includes('class="sub2 scr on"><small>①</small>录一笔服务'),
-    "go('N-03/log'); window.handlers.hashchange()"],
-  ['N-03 录完那屏：交棒给案例经理，下一屏不跨视角', '#样例系统/N-03/after', ({ main }) => main.includes('class="step on" data-go="after">② 录完') && main.includes('交给案例经理核 <span class="to">→ <b>待核的服务记录</b></span> <span class="hand">→ 案例经理</span> <span class="badge nt">交棒</span>') && main.includes('再录一笔 <span class="to">→ <b>录一笔服务</b></span></li>') && main.includes('data-go="log">下一屏 录一笔服务 ›') && !main.includes('data-go="review">下一屏') && main.includes('data-go="log">‹ 上一屏 录一笔服务')],
-  ['N-03 小样里交棒：录完 → 待核，切到案例经理视角', '#样例系统/N-03/after', ({ main }) => global.location.hash === '#样例系统/N-03/review' && main.includes('class="vw on" data-go="review">案例经理') && main.includes('class="vw" data-go="log">照护伙伴') && count(main, /class="step( on)?" data-go=/g) === 1 && main.includes('class="step on" data-go="review">① 待核的服务记录') && main.includes('class="step end">完') && main.includes('案例经理&lt;/i&gt;待核的服务记录') && main.includes(CARD('ask', 'review/a-2', 1) + '<div class="q">每笔都要核还是抽核？') && main.includes('class="scr">照护伙伴 · ① 录一笔服务</span><div class="q">单价按协议价'),
-    "window.handlers.message({ data: { go: 'review' } }); window.handlers.hashchange()"],
-  ['聊天 app 没小样', '#聊天 app', ({ main, nav }) => main.includes('还没有小样') && !main.includes('<iframe') && nav.includes('class="cx on" data-cx="聊天 app"') && !nav.includes('聊天 app<small>')],
-  ['左边栏：两条需求，默认只展开正在看的 N-01（两个视角、四屏），N-03 收起；定过的标 ✓', '', ({ nav }) => nav.includes('data-cx="样例系统"') && nav.includes('样例系统<small>2 条需求</small>')
-    && nav.includes(REQ('样例系统', 'N-01/list', N01, { on: 1, open: 1, n: 3, dc: '2/4' })) && nav.includes(REQ('样例系统', 'N-03/log', N03, { open: 0, n: 2, dc: '0/4' }))
-    && count(nav, /class="sub2 vw( on)?"/g) === 2 && nav.includes('href="#N-01/list" class="sub2 vw on">' + TRI('样例系统/N-01/案例经理', 1) + '案例经理</a>') && nav.includes('href="#N-01/mine" class="sub2 vw">' + TRI('样例系统/N-01/老人/家属', 1) + '老人/家属</a>') && !nav.includes('href="#N-03/review" class="sub2')
-    && count(nav, /class="sub2 scr( on)?"/g) === 4 && nav.includes('href="#N-01/list" class="sub2 scr on"><small>①</small>老人列表<i title="已定 2026-11-01">✓ 11-01</i></a>') && nav.includes('href="#N-01/new" class="sub2 scr"><small>②</small>建档' + DOT(2) + '<i title="已定 2026-11-02">✓ 11-02</i></a>') && nav.includes('href="#N-01/file" class="sub2 scr"><small>③</small>档案页</a>') && !nav.includes('我的基金余额') && count(nav, /✓ /g) === 2],
-  ['单开按定下：只定当前这一屏，计数加一，别的屏还是没定', '#样例系统/N-01/file', ({ main, nav, snap }) => !snap[0].includes(GATE) && /<span class="n">③<\/span>档案页<span class="gate"><span class="badge ok">已定 \d{4}-\d\d-\d\d<\/span>/.test(snap[0]) && snap[0].includes('<span class="cnt">已定 3/4 屏</span>') && snap[0].includes('案例经理<small>3/3</small>')
-    && global.location.hash === '#样例系统/N-01/mine' && main.includes(GATE) && main.includes('<span class="n">①</span>我的档案<span class="gate">' + GATE) && main.includes('<span class="cnt">已定 3/4 屏</span>') && /href="#N-01\/file" class="sub2 scr"><small>③<\/small>档案页<i title="已定 \d{4}-\d\d-\d\d">✓ \d\d-\d\d<\/i>/.test(nav) && nav.includes('<small>①</small>我的档案' + DOT(1) + '</a>') && count(nav, /✓ /g) === 3,
-    click('.gate button.act') + "; snap.push(els.main.innerHTML); go('N-01/mine'); window.handlers.hashchange()"],
-  ['工作台按定下：post 定下，带需求、屏、上下文、记号；不整页重载', '#样例系统/N-01/notice', () => global.posted.length === 1 && global.posted[0].url === 'api/定下' && global.posted[0].body.mockup === 'N-01' && global.posted[0].body.screen === 'notice' && global.posted[0].body.context === '样例系统' && !global.reloaded,
+  ['地址只写到一段（三截）：进那一份的第一屏', '#报销系统/r1/g-1.2', ({ main }) => main.includes('class="step on" data-go="todo">① 我名下待审的报销单') && main.includes('>审核 <span class="key">')],
+  ['不在哪一段里的几步：页头第三截念「不在哪一段里的几步」，说明里讲它是什么；左边栏段那一层那一行亮着', '#报销系统/r1/g-1/mine', ({ main, nav }) => main.includes('<span class="up">' + ITEM1 + '</span><span class="sep">›</span>不在哪一段里的几步 <span class="key">报销系统/r1/g-1</span>')
+    && main.includes('；这几步不在哪一段里，多半是随时都可能进来的可选的一步，合起来出一份小样。') && main.includes('<li>撤回 <span class="to">→ <b>撤回一张报销单</b></span></li>')
+    && nav.includes(ROW({ href: 'r1/g-1/mine', d: 2, key: 'U:' + R1 + '/g-1', on: 1, open: 1, text: '不在哪一段里的几步', dc: '0/2' })) && nav.includes(I1(1, 'r1/g-1.1/fill'))],
+  ['没有分段的业务事项：页头到事项名为止；说明里讲整个当一段；左边栏不出段那一层，事项那一行就是这一份；两个视角', '#报销系统/r2/g-1/set', ({ main, nav }) => main.includes('<h1><span class="up">部门预算</span><span class="sep">›</span>部门预算的设立与占用 <span class="key">报销系统/r2/g-1</span><span class="cnt">已定 1/3 屏</span></h1>')
+    && main.includes('；这个业务事项没有分段，整个当一段。') && main.includes('class="vw on" data-go="set">财务<small>1/2</small>') && main.includes('class="vw" data-go="budget">部门经理<small>0/1</small>')
+    && nav.includes(ROW({ href: 'r2/g-1/set', d: 0, key: 'T:报销系统/r2', at: 1, open: 1, text: '部门预算' }) + ROW({ href: 'r2/g-1/set', d: 1, key: 'I:报销系统/r2/g-1', on: 1, open: 1, text: '部门预算的设立与占用', n: 1, dc: '1/3' })
+      + '<a href="#r2/g-1/set" class="sub2 vw on" style="padding-left:52px">' + TRI('V:报销系统/r2/g-1/财务', 1) + '财务</a>' + SCR('r2/g-1/set', 3, 1, 0, '设一个部门的年度预算', '<i title="已定 2026-12-07">✓ 12-07</i>'))
+    && nav.includes('<a href="#r2/g-1/budget" class="sub2 vw" style="padding-left:52px">' + TRI('V:报销系统/r2/g-1/部门经理', 1) + '部门经理</a>' + SCR('r2/g-1/budget', 3, 0, 0, '我部门的预算还剩多少', DOT(1)))
+    && nav.includes(ROW({ href: 'r1/g-1.1/fill', d: 0, key: 'T:' + R1, open: 0, text: '费用报销', n: 3 }))],
+  ['视角切换：按「部门经理」进那个视角第一屏', '#报销系统/r2/g-1/list', ({ main }) => global.location.hash === '#报销系统/r2/g-1/budget' && main.includes('class="vw on" data-go="budget">部门经理') && main.includes('<h3>谁在用</h3><span class="who">部门经理</span>') && main.includes('class="step end">完') && count(main, /class="step( on)?" data-go=/g) === 1,
+    click('[data-go]', 'budget') + '; window.handlers.hashchange()'],
+  ['交棒：各部门的预算那一屏「给部门经理看」标「→ 部门经理」；小样里按了切到部门经理视角', '#报销系统/r2/g-1/list', ({ main, snap }) => snap[0].includes('<li>给部门经理看 <span class="to">→ <b>我部门的预算还剩多少</b></span> <span class="hand">→ 部门经理</span> <span class="badge nt">交给部门经理</span></li>') && snap[0].includes('<li>再设一个 <span class="to">→ <b>设一个部门的年度预算</b></span></li>')
+    && global.location.hash === '#报销系统/r2/g-1/budget' && main.includes('class="vw on" data-go="budget">部门经理') && main.includes('class="step on" data-go="budget">① 我部门的预算还剩多少'),
+    "snap.push(els.main.innerHTML); window.handlers.message({ data: { go: 'budget' } }); window.handlers.hashchange()"],
+  ['本视角的上一屏 / 下一屏：从各部门的预算按上一屏回设预算', '#报销系统/r2/g-1/list', ({ main }) => global.location.hash === '#报销系统/r2/g-1/set' && main.includes('class="step on" data-go="set">① 设一个部门的年度预算') && main.includes('data-go="list">下一屏 各部门的预算 ›'),
+    click('[data-go]', 'set') + '; window.handlers.hashchange()'],
+  ['单开按定下：只定当前这一屏，计数加一，左边栏那一屏标上日期', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => !main.includes(GATE) && /<span class="n">②<\/span>审一张报销单<span class="stp">对着 g-1.2.2<\/span><span class="gate"><span class="badge ok">已定 \d{4}-\d\d-\d\d<\/span>/.test(main) && main.includes('<span class="cnt">已定 2/2 屏</span>')
+    && /href="#r1\/g-1.2\/approve" class="sub2 scr on"[^>]*><small>②<\/small>审一张报销单<i class="open" title="2 条没答">2<\/i><i title="已定 \d{4}-\d\d-\d\d">✓ \d\d-\d\d<\/i>/.test(nav) && nav.includes('<span class="t">审核</span>' + DOT(3) + '<span class="dc" title="已定几屏">2/2</span>'),
+    click('.gate button.act')],
+  ['单开点选项：不发 post，本地记成答了，那条从一栏里拿掉，红点条数跟着少', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => global.posted.length === 0
+    && !main.includes('退回的时候一定要写原因吗') && count(main, /class="ask"/g) === 2 && main.includes('2 条，带着偏向') && main.includes(CARD('approve/a-2', 1))
+    && nav.includes('<span class="t">审核</span>' + DOT(2)) && nav.includes('<small>②</small>审一张报销单' + DOT(1) + '</a>'),
+    clickOpt({ screen: 'approve', ask: 'a-1', opt: '一定要写' })],
+  ['单开在审一张报销单那屏答别的屏（待审）的问题：那条不列了，那一屏的红点没了', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => !main.includes('待审的单子按交上来的先后排吗') && count(main, /class="ask"/g) === 2
+    && nav.includes('<small>①</small>我名下待审的报销单<i title="已定 2026-12-08">') && nav.includes('<span class="t">审核</span>' + DOT(2)),
+    clickOpt({ screen: 'todo', ask: 'a-3', other: '1' })],
+  ['没有小样的上下文：说 UI 设计照段出小样，左边栏没有小字', '#差旅预订', ({ main, nav }) => main.includes('还没有小样。UI 设计照段出小样，一段一份，放在 上下文/差旅预订/界面/&lt;主题&gt;/ 下。') && !main.includes('<iframe') && nav.includes('class="cx on" data-cx="差旅预订"') && !nav.includes('差旅预订<small>')],
+  // ---- 左边栏折叠 ----
+  ['点主题的三角收起：事项、段、屏都不见，主题那行带它下面没答的红点；再点展开回来', '', ({ snap, nav }) => snap[0].includes(ROW({ href: 'r1/g-1.1/fill', d: 0, key: 'T:' + R1, at: 1, open: 0, text: '费用报销', n: 3 })) && !snap[0].includes('填单提交') && !snap[0].includes('class="sub2')
+    && nav.includes(T1() + I1()) && count(nav, /class="sub2 scr( on)?"/g) === 2,
+    "navClick({ key: 'T:" + R1 + "', open: '1' }); snap.push(els.nav.innerHTML); navClick({ key: 'T:" + R1 + "', open: '0' })"],
+  ['点没在看的段的三角：只展开它，不切过去，正在看的照旧展开', '', ({ nav }) => global.location.hash === '' && nav.includes(ROW({ href: 'r1/g-1.2/todo', d: 2, key: 'U:' + R1 + '/g-1.2', open: 1, text: '审核', n: 3, dc: '1/2' }) + SCR('r1/g-1.2/todo', 3, 0, 0, '我名下待审的报销单', DOT(1) + '<i title="已定 2026-12-08">✓ 12-08</i>'))
+    && count(nav, /class="sub2 scr( on)?"/g) === 4,
+    "navClick({ key: 'U:" + R1 + "/g-1.2', open: '0' })"],
+  ['视角那层也能折：折起财务，它的两屏不见，那行带它们没答的红点（没有就不带）；部门经理照旧', '#报销系统/r2/g-1/budget', ({ nav }) => nav.includes('<a href="#r2/g-1/set" class="sub2 vw" style="padding-left:52px">' + TRI('V:报销系统/r2/g-1/财务', 0) + '财务</a><a href="#r2/g-1/budget" class="sub2 vw on"')
+    && !nav.includes('设一个部门的年度预算') && nav.includes('我部门的预算还剩多少'),
+    "navClick({ key: 'V:报销系统/r2/g-1/财务', open: '1' })"],
+  ['切段：点审核那行切过去，它自动展开，没动过的填单提交收起；手动开过的保持开', '', ({ nav, snap }) =>
+    snap[0].includes(ROW({ href: 'r1/g-1.2/todo', d: 2, key: 'U:' + R1 + '/g-1.2', on: 1, open: 1, text: '审核', n: 3, dc: '1/2' })) && snap[0].includes(ROW({ href: 'r1/g-1.1/fill', d: 2, key: 'U:' + R1 + '/g-1.1', open: 0, text: '填单提交', dc: '2/2' }))
+    && global.location.hash === '#报销系统/r1/g-1/mine' && nav.includes(ROW({ href: 'r1/g-1.1/fill', d: 2, key: 'U:' + R1 + '/g-1.1', open: 1, text: '填单提交', dc: '2/2' })) && nav.includes(ROW({ href: 'r1/g-1/mine', d: 2, key: 'U:' + R1 + '/g-1', on: 1, open: 1, text: '不在哪一段里的几步', dc: '0/2' })),
+    "navClick(null, '#r1/g-1.2/todo'); window.handlers.hashchange(); snap.push(els.nav.innerHTML); navClick({ key: 'U:" + R1 + "/g-1.1', open: '0' }); go('r1/g-1/mine'); window.handlers.hashchange()"],
+  ['正在看的段点那行本身也是折/展；手动折起后切走再切回来，又自动展开', '', ({ snap, nav }) => snap[0].includes(ROW({ href: 'r1/g-1.1/fill', d: 2, key: 'U:' + R1 + '/g-1.1', on: 1, open: 0, text: '填单提交', dc: '2/2' })) && !snap[0].includes('class="sub2')
+    && nav.includes(ROW({ href: 'r1/g-1.1/fill', d: 2, key: 'U:' + R1 + '/g-1.1', on: 1, open: 1, text: '填单提交', dc: '2/2' })),
+    "navClick({ key: 'U:" + R1 + "/g-1.1', open: '1' }); snap.push(els.nav.innerHTML); go('r2/g-1/set'); window.handlers.hashchange(); go('r1/g-1.1/fill'); window.handlers.hashchange()"],
+  // ---- 认不出的地址 ----
+  ['地址里上下文后面只有一截（不是「<主题>/<号>」）：认不出，进这个上下文的第一份小样的第一屏', '#报销系统/N-01/done', ({ main, nav }) => main.includes('>填单提交 <span class="key">报销系统/r1/g-1.1</span>') && main.includes('class="step on" data-go="fill">① 填一张报销单')
+    && !main.includes('旧写法') && !main.includes('N-01') && nav.includes(ROW({ href: 'r1/g-1.1/fill', d: 2, key: 'U:' + R1 + '/g-1.1', on: 1, open: 1, text: '填单提交', dc: '2/2' }))],
+  // ---- 工作台：问题在这一屏旁边答，按定下 ----
+  ['工作台：屏上方「对着事项「名」里的这一步：那一句目的」；对着查询的写查询的名字；没答的红框带选项；答过的（带 answer）不列', '', ({ main, snap }) => main.includes('<span class="stp">对着事项「' + ITEM1 + '」里的这一步：经理逐张对过发票，通过或者退回</span>')
+    && count(main, /class="ask"/g) === 1 && main.includes('<div class="q">退回要写原因吗？</div><div class="lean">偏向 <b>要写</b></div><div class="opts"><button class="opt b" data-screen="approve" data-ask="a-1" data-opt="要写">要写</button><button class="opt" data-screen="approve" data-ask="a-1" data-opt="不用写">不用写</button><button class="opt other" data-screen="approve" data-ask="a-1" data-other="1">另说</button></div>')
+    && !main.includes('能只退一行吗') && !main.includes('整张退回') && main.includes('1 条，带着偏向') && main.includes('这一屏还没有小样文件（r1/g-1.2/approve.html）')
+    && snap[0].includes('<span class="stp">对着查询「查我审过的报销单」，树上没有对着它的一步</span>'),
+    "go('r1/g-1.2/list'); window.handlers.hashchange(); snap.push(els.main.innerHTML); go('r1/g-1.2/approve'); window.handlers.hashchange()", WBDATA()],
+  ['工作台按定下：post 定下，带「主题/号」、屏、上下文、记号；不整页重载', '', () => global.posted.length === 1 && global.posted[0].url === 'api/定下' && same(global.posted[0].body, { mockup: 'r1/g-1.2', screen: 'approve', context: '报销系统', sig: 's-1' }) && !global.reloaded,
     'location.reload = () => { global.reloaded = true }; ' + click('.gate button.act'), WBDATA()],
-  // ---- 问题在这一屏旁边答 ----
-  ['样例：建档那屏对着主题里的 g-1.1（单开没有工作台推出来的几栏，只写号），页头写对着主题 g2；没有「去流程页答」', '#样例系统/N-01/new', ({ main }) => main.includes('<span class="n">②</span>建档<span class="stp">对着 g-1.1</span><span class="gate">') && main.includes('<span class="kind">· 对着主题 g2</span>') && !main.includes('toflow') && !main.includes('去流程页答') && !main.includes('<span class="n">①</span>老人列表<span class="stp">')],
-  ['红框卡：问题、偏向、选项（第一个加粗）、另说；别的屏的问题按钮带那一屏，没有 options 的给「照偏向」', '#样例系统/N-01/new', ({ main }) => count(main, /class="ask"/g) === 3 && count(main, /class="ask done"/g) === 0 && count(main, /<button class="opt/g) === 8
-    && main.includes(CARD('ask', 'new/a-1', 1) + '<div class="q">分级与路径是通知书上抄还是下拉选？</div><div class="lean">偏向 <b>下拉选，手册 7 级 + 过渡</b></div><div class="opts"><button class="opt b" data-screen="new" data-ask="a-1" data-opt="下拉选，手册 7 级 + 过渡">下拉选，手册 7 级 + 过渡</button><button class="opt" data-screen="new" data-ask="a-1" data-opt="照通知书原样抄">照通知书原样抄</button><button class="opt other" data-screen="new" data-ask="a-1" data-other="1">另说</button></div></div>')
-    && main.includes('<div class="q">家属能看到支持计划的金额吗？</div><div class="lean">偏向 <b>能</b></div><div class="opts"><button class="opt b" data-screen="mine" data-ask="a-3" data-opt="能">照偏向</button><button class="opt other" data-screen="mine" data-ask="a-3" data-other="1">另说</button></div>')
-    && main.includes('3 条，带着偏向')],
-  ['工作台：屏上方「对着事项「名」里的这一步：那一句目的」，页头写主题的名字；没答的红框带选项；答过的（带 answer）不列', '', ({ main }) => main.includes('<span class="stp">对着事项「参与者建档与资金分配登记」里的这一步：她批到了什么，要照决定通知书记进参与者档案</span>') && main.includes('<span class="kind">· 对着主题 参与者档案与她名下的钱</span>')
-    && count(main, /class="ask"/g) === 1 && !main.includes('class="ask done"') && main.includes('<div class="q">分级下拉还是抄？</div><div class="lean">偏向 <b>下拉</b></div><div class="opts"><button class="opt b" data-screen="notice" data-ask="a-1" data-opt="下拉">下拉</button><button class="opt" data-screen="notice" data-ask="a-1" data-opt="照抄">照抄</button><button class="opt other" data-screen="notice" data-ask="a-1" data-other="1">另说</button></div>')
-    && !main.includes('优先级几档') && !main.includes('照手册四档') && !main.includes('data-ask="a-2"') && !main.includes('toflow') && main.includes('1 条，带着偏向'), '', WBDATA()],
-  ['工作台点一个选项：post 答，带需求、屏、问题、上下文和选的那句', '', ({ main }) => global.posted.length === 1 && global.posted[0].url === 'api/答'
-    && same(global.posted[0].body, { mockup: 'N-01', screen: 'notice', ask: 'a-1', context: '样例系统', text: '照抄' }) && count(main, /class="ask"/g) === 1,
-    clickOpt({ screen: 'notice', ask: 'a-1', opt: '照抄' }), WBDATA()],
-  ['工作台按另说：prompt 里写的那句发出去；prompt 取消就不发', '', () => global.posted.length === 1 && same(global.posted[0].body, { mockup: 'N-01', screen: 'notice', ask: 'a-1', context: '样例系统', text: '另一个说法' }),
-    clickOpt({ screen: 'notice', ask: 'a-1', other: '1' }) + '; prompt = () => null; ' + clickOpt({ screen: 'notice', ask: 'a-1', other: '1' }), WBDATA()],
-  ['单开点选项：不发 post，本地记成答了，那条从一栏里拿掉，红点条数跟着少', '#样例系统/N-01/new', ({ main, nav }) => global.posted.length === 0
-    && !main.includes('分级与路径是通知书上抄还是下拉选') && count(main, /class="ask"/g) === 2 && !main.includes('class="ask done"') && !main.includes('data-ask="a-1"') && main.includes('2 条，带着偏向')
-    && nav.includes('N-01 ' + N01 + '</span>' + DOT(2) + '<span class="dc"') && nav.includes('<small>②</small>建档' + DOT(1) + '<i title="已定'),
-    clickOpt({ screen: 'new', ask: 'a-1', opt: '照通知书原样抄' })],
-  ['单开在建档屏答别的屏（我的档案）的问题：那条不列了，那一屏的红点没了', '#样例系统/N-01/new', ({ main, nav }) => !main.includes('家属能看到支持计划的金额吗？') && count(main, /class="ask"/g) === 2
-    && nav.includes('<small>①</small>我的档案</a>') && nav.includes('N-01 ' + N01 + '</span>' + DOT(2) + '<span class="dc"'),
-    clickOpt({ screen: 'mine', ask: 'a-3', other: '1' })],
-  ['左边栏红点：需求那行是各屏之和（折着也有），屏那行是这一屏的，没有没答的不标', '', ({ nav }) => count(nav, /class="open"/g) === 4
-    && nav.includes('<span class="t">N-01 ' + N01 + '</span>' + DOT(3)) && nav.includes('<span class="t">N-03 ' + N03 + '</span>' + DOT(2))
-    && nav.includes('<small>②</small>建档' + DOT(2) + '<i title="已定 2026-11-02">') && nav.includes('<small>①</small>老人列表<i title="已定 2026-11-01">') && nav.includes('<small>①</small>我的档案' + DOT(1) + '</a>')
-    && !nav.includes('<small>①</small>录一笔服务')],
-  ['N-03 展开后屏那行各自的红点', '', ({ nav }) => nav.includes('<small>①</small>录一笔服务' + DOT(1) + '</a>') && nav.includes('<small>①</small>待核的服务记录' + DOT(1) + '</a>') && nav.includes('<small>②</small>录完</a>') && count(nav, /class="open"/g) === 6,
-    "navClick({ key: '样例系统/N-03', open: '0' })"],
-  ['工作台左边栏红点照 OPEN（键 上下文/需求编号/屏 id）', '', ({ nav }) => nav.includes(REQ('样例系统', 'N-01/notice', '给老人建档', { on: 1, open: 1, n: 1, dc: '0/1' })) && nav.includes('<small>①</small>照通知书填' + DOT(1) + '</a>') && !nav.includes('sub2 vw'), '', WBDATA({ '样例系统/N-01/notice': 1 })],
-  ['工作台 OPEN 里没有的屏不标红点（不再从 REQS 数）', '', ({ nav }) => count(nav, /class="open"/g) === 0 && nav.includes('<small>①</small>照通知书填</a>'), '', WBDATA({})],
+  ['工作台点一个选项：post 答，带「主题/号」、屏、问题、上下文、选的那句和记号', '', () => global.posted.length === 1 && global.posted[0].url === 'api/答'
+    && same(global.posted[0].body, { mockup: 'r1/g-1.2', screen: 'approve', ask: 'a-1', context: '报销系统', text: '不用写', sig: 's-1' }),
+    clickOpt({ screen: 'approve', ask: 'a-1', opt: '不用写' }), WBDATA()],
+  ['工作台按另说：prompt 里写的那句发出去；prompt 取消就不发', '', () => global.posted.length === 1 && global.posted[0].body.text === '另一个说法' && global.posted[0].body.mockup === 'r1/g-1.2',
+    clickOpt({ screen: 'approve', ask: 'a-1', other: '1' }) + '; prompt = () => null; ' + clickOpt({ screen: 'approve', ask: 'a-1', other: '1' }), WBDATA()],
+  ['工作台左边栏红点照 OPEN（键是一屏的全称）；只有一个视角的不出视角那一层；顶栏照工作台给的四页', '', ({ nav, top }) => nav.includes(ROW({ href: 'r1/g-1.2/approve', d: 2, key: 'U:' + R1 + '/g-1.2', on: 1, open: 1, text: '审核', n: 1, dc: '0/2' })) && nav.includes('<small>①</small>审一张报销单' + DOT(1) + '</a>') && !nav.includes('sub2 vw')
+    && top.includes('<a href="/demo/' + encodeURIComponent('界面') + '" class="on">界面</a>') && !top.includes('项目管理'), '', WBDATA({ '报销系统/r1/g-1.2/approve': 1 })],
+  ['工作台 OPEN 里没有的屏不标红点（不再从小样里数）', '', ({ nav }) => count(nav, /class="open"/g) === 0 && nav.includes('<small>①</small>审一张报销单</a>'), '', WBDATA({})],
+  ['角色正在改这一份：页头下面一句，定下按不了', '', ({ main }) => main.includes('<p class="lock">UI 设计正在改这一段的小样（改审核那一段的小样）。等它交回再按「定下」、再答问题') && main.includes('<span class="badge">UI 设计正在改，先按不了</span>') && !main.includes(GATE), '', WBTWO()],
+  ['指到另一个上下文的小样：念出上下文、主题和事项，能点过去；小样里按了换到那个上下文的那一屏', '', ({ main, snap, nav }) => snap[0].includes('<li>去订票 <span class="to">→ <a href="#差旅预订/t1/g-1/book"><b>差旅预订 › 订票 › 订一张机票</b>「订一张机票」</a></span> <span class="hand">另一段</span> <span class="badge nt">下一步在差旅预订办</span></li>')
+    && snap[0].includes('<li>看付款 <span class="to">→ <b>付款</b></span> <span class="hand miss">那一段的小样还没有出</span></li>')
+    && global.location.hash === '#差旅预订/t1/g-1/book' && main.includes('<h1><span class="up">订票</span><span class="sep">›</span>订一张机票 <span class="key">差旅预订/t1/g-1</span>') && main.includes('class="step on" data-go="book">② 订一张机票') && nav.includes('class="cx on" data-cx="差旅预订"'),
+    "snap.push(els.main.innerHTML); window.handlers.message({ data: { go: '差旅预订/t1/g-1/book' } }); window.handlers.hashchange()", WBTWO()],
+  ['树上找不到的那一份：排在主题最后，左边栏和页头都标出来', '#报销系统/r1/g-9/x', ({ main, nav }) => main.includes('<h1><span class="up">费用报销</span><span class="sep">›</span>g-9 <span class="key">报销系统/r1/g-9</span><span class="badge">树上找不到这一段</span>')
+    && nav.includes(ROW({ href: 'r1/g-9/x', d: 1, key: 'I:' + R1 + '/?g-9', on: 1, open: 1, text: 'g-9 <span class="mk">树上找不到这一段</span>', dc: '0/1' })) && nav.indexOf('g-9') > nav.indexOf('审核'), '', WBTWO()],
   // ---- 问题钉在小样上 ----
   ['钉问题：标了 data-ask 的元素右上角一个带编号的红点；同一处两条错开；没标的、指不到元素的摞在右上角；答过的不钉', '', () => {
     const p = pins(els.main.innerHTML, { 'a-1 a-3': { top: 200, right: 400 } }), L = p.list()
     return same(Object.keys(L), ['a-1', 'a-3', 'a-4']) && same(L['a-1'], { cls: '', at: 'el', left: 391, top: 191, n: 1 }) && same(L['a-3'], { cls: '', at: 'el', left: 369, top: 191, n: 2 })
       && same(L['a-4'], { cls: '', at: 'corner', left: 572, top: 6, n: 3 }) && !p.layer.innerHTML.includes('__bub')
   }, '', WBPIN()],
-  ['样例：建档屏两条钉在编号输入框和分级下拉上；待核那屏的问题没标，在右上角；没问题的屏不注钉问题那段', '#样例系统/N-01/new', ({ main, snap }) => {
+  ['样例：审一张报销单那屏两条钉在原因输入框和费用表上；待审那屏一条钉在表上；交上去了那屏没问题，不注钉问题那段', '#报销系统/r1/g-1.2/approve', ({ main, snap }) => {
     const L = pins(main, { 'a-1': { top: 200, right: 400 }, 'a-2': { top: 60, right: 380 } }).list()
-    const R = pins(snap[0]).list()
+    const R = pins(snap[0], { 'a-3': { top: 40, right: 500 } }).list()
     return same(L['a-1'], { cls: '', at: 'el', left: 391, top: 191, n: 1 }) && same(L['a-2'], { cls: '', at: 'el', left: 371, top: 51, n: 2 }) && Object.keys(L).length === 2
-      && same(R, { 'a-2': { cls: '', at: 'corner', left: 572, top: 6, n: 1 } }) && pins(snap[1]) === null && !snap[1].includes('__asks')
-  }, "go('N-03/review'); window.handlers.hashchange(); snap.push(els.main.innerHTML); go('N-01/list'); window.handlers.hashchange(); snap.push(els.main.innerHTML); go('N-01/new'); window.handlers.hashchange()"],
+      && same(R, { 'a-3': { cls: '', at: 'el', left: 491, top: 31, n: 1 } }) && pins(snap[1]) === null && !snap[1].includes('__asks')
+  }, "go('r1/g-1.2/todo'); window.handlers.hashchange(); snap.push(els.main.innerHTML); go('r1/g-1.1/sent'); window.handlers.hashchange(); snap.push(els.main.innerHTML); go('r1/g-1.2/approve'); window.handlers.hashchange()"],
   ['点圆点出气泡：问题、偏向、选项（第一个加粗）、另说；点气泡里不收，点外面收起，再点圆点也收起', '', () => {
     const p = pins(els.main.innerHTML)
     p.click('#__asks .__pin', { 'data-id': 'a-1' })
@@ -158,89 +204,87 @@ const cases = [
     p.click('#__asks .__bub'); const still = p.layer.innerHTML.includes('class="__bub"')
     p.click(''); const closed = !p.layer.innerHTML.includes('__bub')
     p.click('#__asks .__pin', { 'data-id': 'a-3' }); p.click('#__asks .__pin', { 'data-id': 'a-3' }); const toggled = !p.layer.innerHTML.includes('__bub')
-    return open1.includes('<div class="__bub" data-id="a-1" style="left:') && open1.includes('<div class="__q">1. 分级下拉还是抄？</div><div class="__lean">偏向 <b>下拉</b></div><button class="__opt b" data-id="a-1" data-opt="下拉">下拉</button><button class="__opt" data-id="a-1" data-opt="照抄">照抄</button><button class="__opt" data-id="a-1" data-other="1">另说</button></div>')
+    return open1.includes('<div class="__bub" data-id="a-1" style="left:') && open1.includes('<div class="__q">1. 退回要写原因吗？</div><div class="__lean">偏向 <b>要写</b></div><button class="__opt b" data-id="a-1" data-opt="要写">要写</button><button class="__opt" data-id="a-1" data-opt="不用写">不用写</button><button class="__opt" data-id="a-1" data-other="1">另说</button></div>')
       && on1 === ' on' && still && closed && toggled && (open1.match(/__bub/g) || []).length === 1
   }, '', WBPIN()],
-  ['气泡里点选项：告诉外面，外面 post 答（需求、屏、问题、上下文、那句）；点另说走 prompt', '', () => {
+  ['气泡里点选项：告诉外面，外面 post 答（「主题/号」、屏、问题、上下文、那句）；点另说走 prompt', '', () => {
     const p = pins(els.main.innerHTML)
-    p.click('#__asks .__pin', { 'data-id': 'a-1' }); p.click('#__asks .__opt', { 'data-id': 'a-1', 'data-opt': '照抄' })
+    p.click('#__asks .__pin', { 'data-id': 'a-1' }); p.click('#__asks .__opt', { 'data-id': 'a-1', 'data-opt': '不用写' })
     p.click('#__asks .__pin', { 'data-id': 'a-3' }); p.click('#__asks .__opt', { 'data-id': 'a-3', 'data-other': '1' })
-    const ok1 = same(p.msgs, [{ answer: { screen: 'notice', ask: 'a-1', opt: '照抄' } }, { answer: { screen: 'notice', ask: 'a-3', other: '1' } }])
+    const ok1 = same(p.msgs, [{ answer: { screen: 'approve', ask: 'a-1', opt: '不用写' } }, { answer: { screen: 'approve', ask: 'a-3', other: '1' } }])
     p.msgs.forEach((m) => window.handlers.message({ data: m }))
-    return ok1 && same(global.posted.map((x) => [x.url, x.body]), [['api/答', { mockup: 'N-01', screen: 'notice', ask: 'a-1', context: '样例系统', text: '照抄' }], ['api/答', { mockup: 'N-01', screen: 'notice', ask: 'a-3', context: '样例系统', text: '另一个说法' }]])
+    return ok1 && same(global.posted.map((x) => [x.url, x.body]), [['api/答', { mockup: 'r1/g-1.2', screen: 'approve', ask: 'a-1', context: '报销系统', text: '不用写' }], ['api/答', { mockup: 'r1/g-1.2', screen: 'approve', ask: 'a-3', context: '报销系统', text: '另一个说法' }]])
   }, '', WBPIN()],
-  ['单开在气泡里答：本地记上，重画后那个圆点不钉了、旁边一栏也不列，剩下的重新编号', '#样例系统/N-01/new', ({ main }) => {
-    const p = pins(main); p.click('#__asks .__pin', { 'data-id': 'a-1' }); p.click('#__asks .__opt', { 'data-id': 'a-1', 'data-opt': '照通知书原样抄' })
+  ['单开在气泡里答：本地记上，重画后那个圆点不钉了、旁边一栏也不列，剩下的重新编号', '#报销系统/r1/g-1.2/approve', ({ main }) => {
+    const p = pins(main); p.click('#__asks .__pin', { 'data-id': 'a-1' }); p.click('#__asks .__opt', { 'data-id': 'a-1', 'data-opt': '可以不写' })
     window.handlers.message({ data: p.msgs[0] })
     const after = els.main.innerHTML, L = pins(after).list()
-    return global.posted.length === 0 && same(Object.keys(L), ['a-2']) && L['a-2'].n === 1 && !after.includes('分级与路径是通知书上抄还是下拉选') && count(after, /class="ask"/g) === 2 && after.includes(CARD('ask', 'new/a-2', 1))
+    return global.posted.length === 0 && same(Object.keys(L), ['a-2']) && L['a-2'].n === 1 && !after.includes('退回的时候一定要写原因吗') && count(after, /class="ask"/g) === 2 && after.includes(CARD('approve/a-2', 1))
   }],
   ['答过的不出现：带 answer 的不列、不钉、不占编号；没有「显示答过的」开关', '', ({ main }) => {
     const L = pins(main).list()
     return main.includes('<div class="pinbar">问题钉在小样上：3 条要问；没标位置的在右上角，点圆点答</div>') && !main.includes('showdone') && !main.includes('显示答过的') && !main.includes('class="ask done"')
-      && !L['a-2'] && !main.includes('优先级几档') && !main.includes('data-pin="notice/a-2"') && count(main, /class="ask"/g) === 3 && main.includes('3 条，带着偏向')
-      && main.includes(CARD('ask', 'notice/a-1', 1)) && main.includes(CARD('ask', 'notice/a-3', 2)) && main.includes(CARD('ask', 'notice/a-4', 3)) && L['a-3'].n === 2 && L['a-4'].n === 3
+      && !L['a-2'] && !main.includes('能只退一行吗') && !main.includes('data-pin="approve/a-2"') && count(main, /class="ask"/g) === 3 && main.includes('3 条，带着偏向')
+      && main.includes(CARD('approve/a-1', 1)) && main.includes(CARD('approve/a-3', 2)) && main.includes(CARD('approve/a-4', 3)) && L['a-3'].n === 2 && L['a-4'].n === 3
   }, '', WBPIN()],
   ['一条要问的都没有：「问了什么」写「没有要问的」，小样上方不出那一行', '', ({ main }) => main.includes('<h3>问了什么 <small></small></h3><span class="none">没有要问的</span>') && !main.includes('class="ask"') && !main.includes('pinbar'),
-    '', (() => { const d = WBPIN(); for (const a of d.REQS['样例系统'][0].views[0].screens[0].asks) a.answer ??= '答了'; return d })()],
+    '', (() => { const d = WBPIN(); for (const a of d.MOCKUPS['报销系统'][0].views[0].screens[0].asks) a.answer ??= '答了'; return d })()],
   ['旁边一栏点一条：那个圆点闪一下、弹出气泡；下一次重画不再闪也不弹', '', () => {
-    clickMain('.ask[data-pin]', { pin: 'notice/a-3' })
+    clickMain('.ask[data-pin]', { pin: 'approve/a-3' })
     const p1 = pins(els.main.innerHTML), L1 = p1.list()
-    clickMain('[data-go]', { go: 'notice' })   // 按序列里这一屏：原地重画
+    clickMain('[data-go]', { go: 'approve' })   // 按序列里这一屏：原地重画
     const L2 = pins(els.main.innerHTML).list()
-    return L1['a-3'].cls === ' on flash' && p1.layer.innerHTML.includes('<div class="__bub" data-id="a-3"') && p1.layer.innerHTML.includes('data-opt="单列">照偏向</button>') && L2['a-3'].cls === ''
+    return L1['a-3'].cls === ' on flash' && p1.layer.innerHTML.includes('<div class="__bub" data-id="a-3"') && p1.layer.innerHTML.includes('data-opt="要确认">照偏向</button>') && L2['a-3'].cls === ''
   }, '', WBPIN()],
-  ['样例：在建档屏点「我的档案」那条，切过去、那个圆点闪', '#样例系统/N-01/new', () => {
-    clickMain('.ask[data-pin]', { pin: 'mine/a-3' }); window.handlers.hashchange()
+  ['样例：在审一张报销单那屏点待审那屏的那条，切过去、那个圆点闪', '#报销系统/r1/g-1.2/approve', () => {
+    clickMain('.ask[data-pin]', { pin: 'todo/a-3' }); window.handlers.hashchange()
     const L = pins(els.main.innerHTML).list()
-    return global.location.hash === '#样例系统/N-01/mine' && L['a-3'].cls === ' on flash' && L['a-3'].at === 'el'
+    return global.location.hash === '#报销系统/r1/g-1.2/todo' && L['a-3'].cls === ' on flash' && L['a-3'].at === 'el'
   }],
-  // ---- 左边栏折叠 ----
-  ['点 N-01 的三角收起：视角和屏都不见，需求那行红点和已定照旧；再点展开回来', '', ({ snap, nav }) => !snap[0].includes('class="sub2') && snap[0].includes(REQ('样例系统', 'N-01/list', N01, { on: 1, open: 0, n: 3, dc: '2/4' }))
-    && snap[0].includes(REQ('样例系统', 'N-03/log', N03, { open: 0, n: 2, dc: '0/4' })) && !global.location.hash.includes('N-03')
-    && count(nav, /class="sub2 scr( on)?"/g) === 4 && nav.includes(REQ('样例系统', 'N-01/list', N01, { on: 1, open: 1, n: 3, dc: '2/4' })),
-    "navClick({ key: '样例系统/N-01', open: '1' }); snap.push(els.nav.innerHTML); navClick({ key: '样例系统/N-01', open: '0' })"],
-  ['点没在看的 N-03 的三角：只展开它，不切过去，N-01 照旧展开', '', ({ nav }) => !global.location.hash.includes('N-03') && nav.includes(REQ('样例系统', 'N-03/log', N03, { open: 1, n: 2, dc: '0/4' }))
-    && count(nav, /class="sub2 scr( on)?"/g) === 8 && count(nav, /class="sub2 vw( on)?"/g) === 5 && nav.includes('<small>①</small>我的基金余额</a>'),
-    "navClick({ key: '样例系统/N-03', open: '0' })"],
-  ['视角那层也能折：折起案例经理，它的三屏不见，那行带它们没答的红点；老人/家属照旧', '', ({ nav }) => nav.includes('class="sub2 vw on">' + TRI('样例系统/N-01/案例经理', 0) + '案例经理' + DOT(2) + '</a>')
-    && !nav.includes('老人列表') && !nav.includes('>建档<') && nav.includes('<small>①</small>我的档案' + DOT(1) + '</a>') && count(nav, /class="sub2 scr( on)?"/g) === 1,
-    "navClick({ key: '样例系统/N-01/案例经理', open: '1' })"],
-  ['切需求：点 N-03 那行切过去，N-03 自动展开，没动过的 N-01 收起；手动开过的保持开', '', ({ nav, snap }) =>
-    snap[0].includes(REQ('样例系统', 'N-03/log', N03, { on: 1, open: 1, n: 2, dc: '0/4' })) && snap[0].includes(REQ('样例系统', 'N-01/list', N01, { open: 0, n: 3, dc: '2/4' })) && count(snap[0], /class="sub2 scr( on)?"/g) === 4
-    && global.location.hash === '#样例系统/N-03/after' && nav.includes(REQ('样例系统', 'N-01/list', N01, { open: 1, n: 3, dc: '2/4' })) && count(nav, /class="sub2 scr( on)?"/g) === 8,
-    "navClick(null, '#N-03/log'); window.handlers.hashchange(); snap.push(els.nav.innerHTML); navClick({ key: '样例系统/N-01', open: '0' }); go('N-03/after'); window.handlers.hashchange()"],
-  ['正在看的需求点那行本身也是折/展；手动折起后切走再切回来，又自动展开', '', ({ snap, nav }) => !snap[0].includes('class="sub2') && snap[0].includes(REQ('样例系统', 'N-01/list', N01, { on: 1, open: 0, n: 3, dc: '2/4' }))
-    && !global.location.hash.includes('N-03') && nav.includes(REQ('样例系统', 'N-01/list', N01, { on: 1, open: 1, n: 3, dc: '2/4' })) && nav.includes(REQ('样例系统', 'N-03/log', N03, { open: 0, n: 2, dc: '0/4' })),
-    "navClick({ key: '样例系统/N-01', open: '1' }); snap.push(els.nav.innerHTML); go('N-03/log'); window.handlers.hashchange(); go('N-01/list'); window.handlers.hashchange()"],
-  ['一条需求只有一个视角：不出视角那一层，屏直接挂在需求下面', '', ({ nav }) => !nav.includes('sub2 vw') && nav.includes('<small>①</small>照通知书填') && nav.includes(TRI('样例系统/N-01', 1)), '', WBDATA()],
-  ['一条需求跨两个主题：页头列两个主题的名字，屏头写「对着事项「名」里的这一步：那一句目的」', '#沟通 app/N-34/group', ({ main }) => main.includes('· 对着主题 群、登记表</span>')
-    && main.includes('<span class="stp">对着事项「建群」里的这一步：管理员拉群</span>') && !main.includes('t1/g-1.2') && main.includes('<span class="kind">· 对着主题 群、登记表</span>'), '', WBMULTI()],
-  ['跨两个主题：对着命令的屏写命令的名字，说明树上没有对着它的一步', '#沟通 app/N-34/fill', ({ main }) => main.includes('<span class="stp">对着命令「她自己填登记表」，树上没有对着它的一步</span>'), '', WBMULTI()],
 ];
-// 工作台算 stepKind、stepTitle、stepItem：临时项目里两个新写法的主题，一条需求跨两个主题，一条只对一个
+// 工作台照项目里的文件算界面页的数据：一个临时项目，主题 r1 的事项 g-1 分两段、另有一步不在段里，事项 g-2 只列了；
+// 界面/r1/ 下两份小样和一份号对不上的，界面/ 下面另有一份直接放着的 json（不是一份小样，不读）。算出来以后照它把页面跑一遍
 {
-  const os = require('os'), path = require('path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-step-'))
-  const put = (rel, data) => { const p = path.join(dir, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(data)) }
-  put('项目.json', { name: '临时', contexts: [{ name: '沟通 app' }], kernel: { concepts: [] } })
-  const T = '上下文/沟通 app/业务/模块业务/'
-  put(T + 't1/主题.json', { title: '群' })
-  put(T + 't1/问题空间解构.json', { goals: [{ id: 'g-1', name: '建群', desc: '把人拉进群。', addressed: 'flow', 'sub-goals': [{ id: 'g-1.1', desc: '先开账户。', who: '管理员' }, { id: 'g-1.2', desc: '管理员拉群。', who: '管理员' }] }] })
-  put(T + 't1/应用层.json', { commands: [{ id: 'c-1', name: '开账户' }, { id: 'c-2', name: '拉群' }], queries: [] })
-  put(T + 't2/主题.json', { title: '登记表' })
-  put(T + 't2/应用层.json', { commands: [{ id: 'c-1', name: '她自己填登记表' }], queries: [{ id: 'q-1', name: '看填了什么' }] })
-  const scr = (id, step) => ({ id, title: id, step, shows: [], does: [] })
-  put('上下文/沟通 app/界面/N-34.json', { req: 'N-34', title: '拉群填表', topic: ['t1', 't2'], views: [{ who: '老人', screens: [scr('group', 't1/g-1.2'), scr('fill', 't2/c-1'), scr('look', 't2/q-1'), scr('lost', 't2/g-9')] }] })
-  put('上下文/沟通 app/界面/N-21.json', { req: 'N-21', title: '群里说话', topic: 't1', views: [{ who: '老人', screens: [scr('chat', 'g-1.1'), scr('whole', 'g-1')] }] })
-  const d = require('../../lib/project.js').pageData(dir, '界面').REQS['沟通 app']
-  const s = (req, id) => d.find((r) => r.req === req).views[0].screens.find((x) => x.id === id)
-  const pass = s('N-34', 'group').stepKind === '步' && s('N-34', 'group').stepTitle === '管理员拉群。' && s('N-34', 'group').stepItem === '建群'
-    && s('N-34', 'fill').stepKind === '命令' && s('N-34', 'fill').stepTitle === '她自己填登记表' && s('N-34', 'fill').stepItem === undefined
-    && s('N-34', 'look').stepKind === '查询' && s('N-34', 'lost').stepKind === undefined && s('N-34', 'lost').stepTitle === undefined
-    && s('N-21', 'chat').stepKind === '步' && s('N-21', 'chat').stepItem === '建群' && s('N-21', 'whole').stepKind === '目的'
-    && d.find((r) => r.req === 'N-34').topicTitle.join() === '群,登记表' && d.find((r) => r.req === 'N-21').topicTitle.join() === '群'
+  const os = require('os'), path = require('path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-page-'))
+  const put = (rel, data) => { const p = path.join(dir, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof data === 'string' ? data : JSON.stringify(data)) }
+  put('项目.json', { name: '临时', contexts: [{ name: '报销系统' }], kernel: { concepts: [] } })
+  const T = '上下文/报销系统/业务/模块业务/r1/'
+  put(T + '主题.json', { title: '费用报销' })
+  put(T + '问题空间解构.json', { goals: [
+    { id: 'g-1', name: ITEM1, desc: '员工垫付的每一笔钱，交得上来、审得清楚、付得出去。', addressed: 'flow', 'sub-goals': [
+      { id: 'g-1.1', name: '填单提交', stage: true, desc: '报销单交得上来。', 'sub-goals': [{ id: 'g-1.1.1', desc: '申请人填好报销单交上来。', who: '申请人' }] },
+      { id: 'g-1.2', name: '审核', stage: true, desc: '交上来的都有人审。', 'sub-goals': [{ id: 'g-1.2.1', desc: '经理看得到自己名下还没审的报销单。', who: '部门经理' }] },
+      { id: 'g-1.3', desc: '还没付的报销单，申请人收得回来。', optional: true, who: '申请人' }] },
+    { id: 'g-2', name: '出差借款的冲销', desc: '借的备用金都冲销清楚。', scene: '小王出差前借了五千元备用金。' }] })
+  put(T + '应用层.json', { commands: [{ id: 'c-1', name: '提交报销单' }], queries: [{ id: 'q-1', name: '查我名下待审的报销单' }] })
+  put(T + '成员.json', { members: [] }); put(T + 'mapping.json', { mapping: { goals: [], constraints: [] } }); put(T + '待定.json', { asks: [] })
+  const U = '上下文/报销系统/界面/'
+  put(U + 'r1/g-1.1.json', { topic: 'r1', goal: 'g-1.1', views: [{ who: '申请人', screens: [
+    { id: 'fill', title: '填一张报销单', file: 'fill.html', step: 'g-1.1.1', shows: [], does: [{ act: '提交', to: '报销系统/r1/g-1.2' }], decidedAt: '2026-12-08' },
+    { id: 'cmd', title: '只对着命令的一屏', step: 'c-1', shows: [], does: [{ act: '交', to: '完' }] }] }] })
+  put(U + 'r1/g-1.1/fill.html', '<p>填单</p>')
+  put(U + 'r1/g-1.2.json', { topic: 'r1', goal: 'g-1.2', views: [{ who: '部门经理', screens: [
+    { id: 'todo', title: '我名下待审的报销单', step: 'g-1.2.1', shows: [], does: [{ act: '审', to: '完' }], asks: [{ id: 'a-1', q: '要不要排序？', lean: '要' }] }] }] })
+  put(U + 'r1/g-9.json', { topic: 'r1', goal: 'g-9', views: [{ who: '出纳', screens: [{ id: 'x', title: '号对不上的一屏', shows: [], does: [] }] }] })
+  put(U + 'N-01.json', { req: 'N-01', title: '老的一条', views: [{ who: '申请人', screens: [{ id: 'z', title: '老的一屏', shows: [], does: [] }] }] })
+  let D = null, err = null
+  try { D = require('../../lib/project.js').pageData(dir, '界面') } catch (e) { err = e }
   fs.rmSync(dir, { recursive: true, force: true })
-  cases.push(['工作台：topic 是数组的认「主题号/号」；目的号推出它所在的事项的名字，命令、查询的号推出名字；一个主题的只写号；指不到的不给这几栏', '', () => pass, '', WBMULTI()])
+  const M = D?.MOCKUPS?.['报销系统'] ?? [], m11 = M.find((m) => m.goal === 'g-1.1'), m12 = M.find((m) => m.goal === 'g-1.2'), m9 = M.find((m) => m.goal === 'g-9')
+  const sc = (m, id) => m?.views[0].screens.find((s) => s.id === id)
+  cases.push(['工作台算出来的界面数据：小样带键、念出来的名字、树上的先后；屏的 step 推出事项、命令；全称当键的 html、红点；没有小样的派活的单位也在 UNITS 里；号对不上的带 unknown；直接放在 界面/ 下面的 json 不读', '', () => !err && M.length === 3
+    && m11.key === '报销系统/r1/g-1.1' && m11.mockup === 'r1/g-1.1' && m11.kind === '段' && m11.name === '填单提交' && m11.itemName === ITEM1 && m11.topicTitle === '费用报销' && m11.unitIndex === 0 && m12.unitIndex === 1 && m11.total === 2 && m11.decided === 1
+    && sc(m11, 'fill').stepKind === '步' && sc(m11, 'fill').stepItem === ITEM1 && sc(m11, 'fill').stepTitle === '申请人填好报销单交上来。' && sc(m11, 'cmd').stepKind === '命令' && sc(m11, 'cmd').stepTitle === '提交报销单' && typeof sc(m11, 'fill').sig === 'string'
+    && D.MOCKS['报销系统/r1/g-1.1/fill'] === '<p>填单</p>' && same(D.OPEN, { '报销系统/r1/g-1.2/todo': 1 })
+    && D.UNITS['报销系统/r1/g-1'].name === '不在哪一段里的几步' && D.UNITS['报销系统/r1/g-1'].kind === '事项' && !D.UNITS['报销系统/r1/g-2'] && m9.unknown === true
+    && !('OLD' in D) && !('OLD_MOCKS' in D) && !M.some((m) => m.req)])
+  if (D) {
+    D.WB = WB
+    cases.push(['照工作台算出来的数据把页面跑一遍：页头、对着的那一步、指到下一段的按钮、左边栏排法', '#报销系统/r1/g-1.1/fill', ({ main, nav }) => main.includes('<h1><span class="up">费用报销</span><span class="sep">›</span><span class="up">' + ITEM1 + '</span><span class="sep">›</span>填单提交 <span class="key">报销系统/r1/g-1.1</span><span class="cnt">已定 1/2 屏</span></h1>')
+      && main.includes('<span class="stp">对着事项「' + ITEM1 + '」里的这一步：申请人填好报销单交上来。</span>') && main.includes('<li>提交 <span class="to">→ <a href="#报销系统/r1/g-1.2/todo"><b>审核</b></a></span> <span class="hand">另一段</span></li>')
+      && main.includes('title="填一张报销单" srcdoc="&lt;p&gt;填单&lt;/p&gt;') && nav.indexOf('>填单提交<') < nav.indexOf('>审核<') && nav.indexOf('>审核<') < nav.indexOf('g-9') && nav.includes('<span class="t">审核</span>' + DOT(1)) && !nav.includes('旧写法')
+      && nav.includes('报销系统<small>3 份小样</small>'), '', D])
+  }
 }
 let bad = 0;
 for (const [name, hash, ok, tail, data] of cases) {
@@ -250,4 +294,5 @@ for (const [name, hash, ok, tail, data] of cases) {
   console.log(name, out.main.length, pass ? 'ok' : 'FAIL');
   if (!pass) bad++;
 }
+console.log(bad ? `${bad} 条不过` : `${cases.length} 条，全过`)
 process.exit(bad ? 1 : 0);

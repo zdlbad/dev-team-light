@@ -1,8 +1,8 @@
 {
   "files": [
     { "path": "src/app.ts", "infra": true, "note": "入口：把各样东西接起来" },
-    { "path": "src/participant-file/participant-file.ts", "is": [{ "topic": "g2", "name": "ParticipantFile" }], "note": "业务模型里有 5 个行为，这个文件写了 3 个；多一个业务模型里没有的 startService" },
-    { "path": "src/participant-file/level-and-pathway.ts", "is": [{ "topic": "g2", "name": "LevelAndPathway" }] },
+    { "path": "src/participant-file/participant-file.ts", "is": [{ "topic": "g2", "name": "ParticipantFile" }], "has": { "attrs": [{ "code": "myAgedCareId", "is": "My Aged Care 编号" }, { "code": "name" }, { "code": "allowedServiceTypes", "is": "批了的服务类型" }, { "code": "agreementSignedOn" }, { "code": "fundsAllocatedOn", "is": "分到资金的日期" }, { "code": "entryOn" }, { "code": "state", "is": "她在哪一段" }, { "code": "level", "is": "批到的分级和路径" }, { "code": "copay", "is": "共付比例" }], "methods": [{ "code": "register", "is": "b-1" }, { "code": "recordAgreement", "is": "b-2" }, { "code": "recordAllocation", "is": "b-3" }, { "code": "startService" }] }, "note": "agreementSignedOn 只记了签约那一天，没有记签的是哪一份协议，认不到「签了的服务协议」上" },
+    { "path": "src/participant-file/level-and-pathway.ts", "is": [{ "topic": "g2", "name": "LevelAndPathway" }], "has": { "attrs": [{ "code": "level", "is": "分级" }, { "code": "pathway", "is": "路径" }] } },
     { "path": "src/participant-file/copay-rate.ts", "note": "值对象「自付比例」：业务模型里没有这个概念" },
     { "path": "src/participant-file/events.ts", "is": [{ "topic": "g2", "name": "AgreementSigned" }], "note": "里面有 4 个事件，业务模型里只有「协议已签」1 个" },
     { "path": "src/participant-file/participant-file-repository.ts", "is": [{ "topic": "g2", "name": "ParticipantFileRepository" }] },
@@ -14,8 +14,8 @@
     { "path": "src/participant-file/view-file.ts", "is": [{ "topic": "g2", "name": "ViewFile" }] },
     { "path": "src/participant-file/participant-file.test.ts", "is": [{ "topic": "g2", "name": "ParticipantFile" }] },
     { "path": "src/participant-file/register.test.ts", "is": [{ "topic": "g2", "name": "Register" }] },
-    { "path": "src/fund/fund.ts", "is": [{ "topic": "g2", "name": "FundAccount" }], "note": "代码里多一层「她名下的基金」当聚合根，业务模型里根是基金账户" },
-    { "path": "src/fund/fund-account.ts", "is": [{ "topic": "g2", "name": "FundAccount" }] },
+    { "path": "src/fund/fund.ts", "is": [{ "topic": "g2", "name": "FundAccount" }], "has": { "attrs": [{ "code": "myAgedCareId", "is": "哪位老人名下的" }, { "code": "accounts" }], "methods": [{ "code": "open", "is": "b-6" }, { "code": "deduct", "is": "b-7" }] }, "note": "代码里多一层「她名下的基金」当聚合根，业务模型里根是基金账户；open 一次开好几个账户、把钱平分，deduct 先找对着这一类服务的账户再扣" },
+    { "path": "src/fund/fund-account.ts", "is": [{ "topic": "g2", "name": "FundAccount" }], "has": { "attrs": [{ "code": "serviceType", "is": "服务类型" }, { "code": "balance", "is": "余额" }], "methods": [{ "code": "deduct", "is": "b-7" }, { "code": "topUp", "is": "b-8" }] } },
     { "path": "src/fund/events.ts", "note": "3 个事件，业务模型里都没有" },
     { "path": "src/fund/fund-repository.ts", "is": [{ "topic": "g2", "name": "FundAccountRepository" }] },
     { "path": "src/fund/in-memory-fund-repository.ts", "infra": true },
