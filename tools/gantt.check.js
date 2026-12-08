@@ -80,6 +80,35 @@ bad('过程没有讲解', x => { delete x.phases[1].say }, '没有写讲解')
 bad('过程没有写包着哪几样', x => { x.phases[2].items = [] }, '没有写它包着路线上的哪几样')
 bad('没有 items', x => { x.items = [] }, 'items')
 
+// 排先后的三处：拿一个现编的小工作区，两个主题。甲的两件事各调用一次乙的「起草稿」；乙的「批」调用甲的一步可选的「冻结」；甲有一步是定时任务
+{ const W = path.join(TMP, '小工作区'), put = (t, title, goals, app, map) => {
+    const d = path.join(W, '上下文', '小系统', '业务', '模块业务', t); fs.mkdirSync(d, { recursive: true })
+    const w = (f, x) => fs.writeFileSync(path.join(d, f), JSON.stringify(x))
+    w('主题.json', { title }); w('问题空间解构.json', { goals }); w('mapping.json', { mapping: { goals: map.map(([goal, feature]) => ({ goal, feature })) } })
+    w('应用层.json', { commands: [], queries: [], handlers: [], 'scheduled-sys-jobs': [], events: [], ...app }) }
+  const st = (id, desc, more) => ({ id, desc, ...more }), call = title => [{ kind: '外部命令', ref: { topic: '乙', title } }]
+  put('a', '甲', [
+    { id: 'g-1', name: '开发', addressed: 'flow', 'sub-goals': [st('g-1.1', '提交开发申请', { who: '买手' }), st('g-1.2', '每周提醒转正'), st('g-1.3', '转正', { who: '买手' }), st('g-1.4', '冻结', { optional: true, between: null })] },
+    { id: 'g-2', name: '计划', addressed: 'flow', 'sub-goals': [st('g-2.1', '提交采购计划', { who: '计划员' }), st('g-2.2', '下单', { who: '计划员' })] },
+  ], { commands: [{ id: 'c-1', name: '提交开发申请', steps: call('起草稿') }, { id: 'c-2', name: '转正' }, { id: 'c-3', name: '冻结', 'exposed-to': ['乙'] }, { id: 'c-4', name: '提交采购计划', steps: call('起草稿') }, { id: 'c-5', name: '下单' }],
+    'scheduled-sys-jobs': [{ id: 'sj-1', name: '每周提醒转正', at: '每周一早上' }] },
+  [['g-1.1', 'c-1'], ['g-1.2', 'sj-1'], ['g-1.3', 'c-2'], ['g-1.4', 'c-3'], ['g-2.1', 'c-4'], ['g-2.2', 'c-5']])
+  put('b', '乙', [{ id: 'g-1', name: '安检', addressed: 'flow', 'sub-goals': [st('g-1.1', '起草稿'), st('g-1.2', '批', { who: '安检员' })] }],
+    { commands: [{ id: 'c-1', name: '起草稿', 'exposed-to': ['甲'] }, { id: 'c-2', name: '批', steps: [{ kind: '外部命令', ref: { topic: '甲', title: '冻结' } }] }] },
+    [['g-1.1', 'c-1'], ['g-1.2', 'c-2']])
+  const route = { title: '小路线', context: '小系统', items: ['a/g-1', 'b/g-1', 'a/g-2'], deps: [{ from: 'b/g-1.2', to: 'a/g-2.1', why: '计划要等安检批了' }] }
+  let got = null, err = ''
+  try { got = ganttHtml(W, route) } catch (x) { err = x.message }
+  check('有定时任务的路线、同一步被调用两次的路线出得了图', !!got, err)
+  const D2 = got ? JSON.parse(got.html.split('const D = ')[1].split(String.fromCharCode(10))[0]) : { items: [], edges: [] }
+  const a2 = {}; const w2 = x => { a2[x.key] = x; x.kids.forEach(w2) }; D2.items.forEach(w2)
+  check('定时任务办的一步摘得出来，带着什么时候办，页面上谁来办写系统', !!a2['a/g-1.2'] && a2['a/g-1.2'].kind === 'step' && a2['a/g-1.2'].at === '每周一早上' && html.includes("n.at ? '系统'") && html.includes('<dt>什么时候办</dt>'))
+  check('同一步被调用两次：头一次把它往后推，第二次只画线、不推，格子不多出来', got && D2.edges.some(x => x.from === 'a/g-1.1' && x.to === 'b/g-1.1' && !x.again) && D2.edges.some(x => x.from === 'a/g-2.1' && x.to === 'b/g-1.1' && x.again) && a2['b/g-1.1'].s === a2['a/g-1.1'].e && got.slots <= 6, got && got.slots)
+  check('可选的一步被依赖推到后面，不撑长它所在的业务事项', got && a2['a/g-1.4'].s >= a2['b/g-1.2'].e && a2['a/g-1'].e === a2['a/g-1.3'].e && a2['a/g-1'].s === a2['a/g-1.1'].s)
+  let loop = ''
+  try { ganttHtml(W, { ...route, deps: route.deps.concat({ from: 'a/g-2.2', to: 'b/g-1.2', why: '编一个圈' }) }) } catch (x) { loop = x.message }
+  check('依赖真绕成圈的报一句话，不把格子越拉越多', loop.includes('绕成了一个圈'), loop) }
+
 fs.rmSync(TMP, { recursive: true, force: true })
 if (fails.length) { console.log(fails.length + ' 处没过（共 ' + n + ' 处）：\n  ' + fails.join('\n  ')); process.exit(1) }
 console.log('全过，' + n + ' 处')

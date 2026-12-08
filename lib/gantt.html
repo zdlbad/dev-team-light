@@ -36,12 +36,13 @@ header p { margin: 0; color: var(--ink-2); max-width: 900px; }
 .key[hidden] { display: none; }
 .key i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; }
 .key svg { width: 34px; height: 10px; }
-/* 整页不滚：上方的标题、过程的卡片、图例留在原处，图在自己的框里滚；窗口矮到图的框不足 220 像素高时才整页滚 */
-body { height: 100vh; display: flex; flex-direction: column; }
-body > * { flex: none; }
-.wrap { margin: 0 24px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); overflow: auto; flex: 0 1 auto; min-height: 220px; }
+/* 整页滚：上方的标题、过程的卡片、图例跟着滚走，只有图顶的图头粘在窗口的顶上。图比窗口宽的时候整页横着滚，上方那几块和下面的说明留在窗口里不跟着横移 */
+body { --gut: 24px; width: max-content; min-width: 100%; }
+header, .bar, .phsay, .foot { position: sticky; left: 0; width: calc(100vw - 18px); }
+.phsay, .foot { left: var(--gut); width: calc(100vw - 18px - var(--gut) * 2); }
+.wrap { margin: 0 var(--gut); border: 1px solid var(--line); border-radius: 3px; background: var(--panel); width: max-content; min-width: calc(100vw - 18px - var(--gut) * 2); }
 .chart { position: relative; width: max-content; min-width: 100%; }
-/* 图顶的图头粘在框的顶上；经过的过程有几行，每一行的 top 写在行上 */
+/* 图顶的图头粘在窗口的顶上；经过的过程有几行，每一行的 top 写在行上 */
 .row.head, .row.ph { position: sticky; top: 0; z-index: 6; background: var(--panel); }
 .row.ph:hover { background: var(--panel); }
 .row.ph.last { box-shadow: 0 1px 0 var(--line); }
@@ -114,7 +115,8 @@ body.embed { background: transparent; }
 body.embed header, body.embed #mode { display: none; }
 body.embed .bar { padding: 0 0 8px; }
 body.embed .phsay { margin: 0 0 12px; }
-body.embed .wrap, body.embed .foot { margin-left: 0; margin-right: 0; }
+body.embed { --gut: 0px; }
+body.embed .foot { margin-left: 0; margin-right: 0; }
 body.embed .foot { padding-bottom: 8px; }
 </style>
 </head>
@@ -216,7 +218,7 @@ function draw() {
     const pos = 'left:' + (n.s * W + 6) + 'px;width:' + ((n.e - n.s) * W - 12) + 'px;'
     if (n.kind === 'step') {
       if (n.wait) h += '<div class="w" style="left:' + ((n.s - 1) * W + 6) + 'px;width:' + (W - 12) + 'px" title="' + esc(n.waitText) + '">' + esc(n.waitText) + '</div>'
-      const who = n.who.length ? n.who.join('、') : n.exposed.length ? '别的主题调用' : '系统'
+      const who = n.who.length ? n.who.join('、') : n.at ? '系统' : n.exposed.length ? '别的主题调用' : '系统'
       const r = role(n)
       h += '<div class="b step' + (n.opt ? ' opt' : '') + '" style="' + pos + 'border-color:var(--r' + r + ');border-left-color:var(--t' + c + ');background:var(--r' + r + '-bg)">' + esc(who) + '</div>'
     } else h += '<div class="b box' + (isOpen ? ' thin' : '') + '" style="' + pos + 'color:var(--t' + c + ');border-color:var(--t' + c + ')"><span>' + (isOpen ? '' : count(n) + ' 步') + '</span></div>'
@@ -256,6 +258,7 @@ function detail() {
   h += '<dt>树上的位置</dt><dd>' + esc(n.topicTitle) + '　' + esc(n.id) + '</dd>'
   if (n.desc) h += '<dt>目的</dt><dd>' + esc(n.desc) + '</dd>'
   if (n.kind === 'step') h += '<dt>谁来办</dt><dd>' + esc(n.who.join('、') || (n.exposed.length ? '只给「' + n.exposed.join('」「') + '」调用' : '系统')) + '</dd>'
+  if (n.at) h += '<dt>什么时候办</dt><dd>' + esc(n.at) + '（定时任务，系统到点自己办）</dd>'
   if (n.when) h += '<dt>什么时候走</dt><dd>' + esc(n.when) + '</dd>'
   if (n.opt) h += '<dt>可选的一步</dt><dd>不一定办，画在它可以办的那一格。</dd>'
   if (n.waitText) h += '<dt>办之前</dt><dd>' + esc(n.waitText) + '（系统外面的事）</dd>'
