@@ -225,6 +225,8 @@ const LIVE2 = (edit) => { const d = { CONTEXTS: ['样例系统'], OPEN: { '样�
 // 导出的一份（lib/export-page.js 给的数据带 EXPORT）：topic 给了就是只导一个主题的。WB2 是工作台里的：带 WB，右上角有「导出」
 const EXP = (topic = null) => LIVE2((d) => { d.EXPORT = { at: '2026-12-01 09:30', project: '一个项目', context: '样例系统', topic, title: topic ? '参与者档案与她名下的钱' : null } })
 const WB2 = () => LIVE2((d) => { d.WB = { project: '一个项目', pages: ['总览', '业务'], current: '业务', base: '/p', protos: [] } })
+// 左边栏的样式所有页面用同一份，在 lib/shell.css 里；页面里不再有 nav.biznav 的规则
+const SHELL_CSS = fs.readFileSync(require('path').join(__dirname, '..', '..', 'lib', 'shell.css'), 'utf8')
 const TOPBAR = "els.canvas.innerHTML += '<!--top:' + els.topbar.innerHTML + '--><!--bar:' + (els.expbar ? els.expbar.innerHTML : '') + '-->'"
 // 六个文件都还空着的主题：工作台把没写的键都补成空的
 const EMPTY = { CONTEXTS: ['样例系统'], OPEN: {}, BIZ: { '样例系统': { MAP: { topics: [{ id: 'g2', title: '空的主题', c: 1, x: 0, y: 0, does: [], concepts: [] }], edges: [] }, CONCEPTS: {}, FLOWS: [],
@@ -258,20 +260,20 @@ const cases = [
   ['#concepts/g2', (s) => s.includes('<svg') && s.includes('class="stub"') && s.includes('class="nd"')],
   ['#concepts/g2', (s) => s.includes('class="side"') && s.includes('出处：'), "selected = 'file'; render()"],
   ['#concepts/g1', (s) => s.includes('还没写')],
-  ['#聊天 app/map', (s) => s.includes('还没整理') && mlBiz(s).includes('<div class="tr off on" style="--d:0"><span class="tri"></span><a class="nm" data-go="x:none:聊天 app"><b>聊天 app</b></a><small>这个系统的业务还没有画</small></div>')],
+  ['#聊天 app/map', (s) => s.includes('还没整理') && mlBiz(s).includes('<div class="tr off on" style="--d:0"><span class="tri"></span><a class="nm" data-go="x:none:聊天 app"><b>聊天 app</b></a><small>这个业务模块的业务还没有画</small></div>')],
   // 共享内核：「业务」一栏里排在各系统后面的一行，点了画布上列出共用的概念、哪个上下文用了哪几个
   ['#共享内核/kernel', (s) => s.includes('只在这里写一遍') && s.includes('<h3 class="msh">共用的概念<small>4 个</small></h3>') && s.includes('照护伙伴') && s.includes('哪个上下文用了哪几个') && mlBiz(s).includes('<div class="tr on" style="--d:0"><span class="tri"></span><a class="nm" data-go="x:kernel"><b>共享内核</b></a>')],
   // 「业务」一栏的树根：一个上下文一行系统，一打开都展开着；共享内核排在各系统后面，「旧写法」那一组在最下面
   ['#map', (s) => { const b = mlBiz(s); return b.includes('data-tg="sys:样例系统" title="收起">▾</span>') && b.includes('data-tg="sys:排版系统" title="收起">▾</span>') && b.lastIndexOf('data-go="sys:') < b.indexOf('data-go="x:kernel"') && b.indexOf('data-go="x:kernel"') < b.indexOf('data-tg="x:oldg"') && !b.includes('上下文地图') && !b.includes('全局图') }],
   // 什么都没选：画布画上下文地图，标题下面一行灰字说这一页怎么用（只有这一屏上写），「业务」一栏没有一行亮着，「系统功能」「成员」两块说一句选中了才列
-  ['#cxmap', (s) => s.includes('<h2 class="ttl">上下文地图</h2>') && s.includes('<p class="howto">怎么用：左边栏的一棵树是业务本身') && s.includes('class="diagram cxmap"') && s.includes('class="kn"') && s.includes('协议已签') && s.includes('<td class="n">共享内核</td>') && !mlBiz(s).includes('class="tr on"') && !/class="tr off[^"]* on"/.test(mlBiz(s)) && mlFn(s).includes('选中一个系统、一个主题或者它下面的一级') && mlMem(s).includes('选中一个系统、一个主题或者它下面的一级')],
+  ['#cxmap', (s) => s.includes('<h2 class="ttl">上下文地图</h2>') && s.includes('<p class="howto">怎么用：左边栏的一棵树是业务本身') && s.includes('class="diagram cxmap"') && s.includes('class="kn"') && s.includes('协议已签') && s.includes('<td class="n">共享内核</td>') && !mlBiz(s).includes('class="tr on"') && !/class="tr off[^"]* on"/.test(mlBiz(s)) && mlFn(s).includes('选中一个业务模块、一个业务主题或者它下面的一级') && mlMem(s).includes('选中一个业务模块、一个业务主题或者它下面的一级')],
   ['#cxmap', (s) => s.includes('class="sp sel"') && s.includes('<tr class="sel" data-cx="care">'), "selected = 'care'; render()"],
   // 排版：画出来的矩形不出画布
   ['#map', inBounds],
   ['#concepts/g2', inBounds],
   // 没答的条数标在「业务」一栏那一行后面：只数新写法主题的待定。单开的样例里（这一段把 g2 换成了旧写法的主题）一条都没有；工作台注入 DATA.OPEN 时系统那一行照它算
   ['#map', (s) => !mlBiz(s).includes('<i class="bdg"')],
-  ['#map', (s) => mlBiz(s).includes('<i class="bdg" title="这个系统里还没答的待定 7 条">7</i>'), '', { OPEN: { '样例系统/module/g2': 7, '聊天 app/module/y': 5 } }],
+  ['#map', (s) => mlBiz(s).includes('<i class="bdg" title="这个业务模块里还没答的待定 7 条">7</i>'), '', { OPEN: { '样例系统/module/g2': 7, '聊天 app/module/y': 5 } }],
   // 「旧写法」那一组：只有旧写法才有的概念图（概念文件）、流程文件收在这里，默认收起，写着各有几份；选中的在它里面时展开着、那一行亮
   ['#map', (s) => mlBiz(s).includes('<span class="tri" data-tg="x:oldg" title="展开">▸</span><span class="nm" data-tg="x:oldg"><b>旧写法</b></span><small>概念图 3 份</small>') && !mlBiz(s).includes('x:concepts:') && !mlBiz(s).includes('流程文件') && !mlBiz(s).includes('x:old:样例系统/flow/')],
   // 地址直接指着一份概念图：画布上照旧画它；「旧写法」那一组里的行是新开一页的链接，不会亮，那一组也不自己展开
@@ -291,7 +293,7 @@ const cases = [
   ['#排版系统/concepts/p1', (s) => s.includes('<!--h1:样例系统/concepts/g5-->') && s.includes('<!--h2:共享内核/kernel-->') && s.includes('<!--h3:排版系统/concepts/p1-->'),
     "openStub({ cx: '样例系统', g: 'g5' }); els.canvas.innerHTML += '<!--h1:' + location.hash + '-->'; openStub({ cx: '共享内核', g: '共享内核' }); els.canvas.innerHTML += '<!--h2:' + location.hash + '-->'; openStub({ g: 'p1' }); els.canvas.innerHTML += '<!--h3:' + location.hash + '-->'"],
   // 没画业务的上下文：还没画
-  ['#聊天 app/map', (s) => s.includes('还没画') && mlBiz(s).includes('这个系统的业务还没有画')],
+  ['#聊天 app/map', (s) => s.includes('还没画') && mlBiz(s).includes('这个业务模块的业务还没有画')],
   // 地址里的主题号这个上下文没有：说一句，不抛错；旧的流程页的地址：说这一页不再画流程文件，不抛错
   ['#排版系统/concepts/g2', (s) => s.includes('排版系统 里没有主题 g2')],
   ['#排版系统/flow/01-老人注册', (s) => mainHtml(s).includes('流程文件（业务/流程/）是旧写法，这一页不再画它') && mainHtml(s).includes('排版系统 里没有流程文件 01-老人注册') && !mainHtml(s).includes('<iframe') && !mainHtml(s).includes('<svg')],
@@ -403,22 +405,22 @@ const cases = [
   // 主题那一级的画布：「每个人来这里做什么」后面接着两块（待定、留言），默认都收着；「业务目的及模型」（目的的树、约束一览）、事项视角、角色视角、主要流程速览、业务概述那几块没有了，它们的画法、地址参数也不留
   ['#样例系统/module/g2', (s) => { const m = shell(s), c = mlCanvas(s)
     return m.startsWith('<div class="ml" id="ml"><div class="cols">') && m.includes('<div class="cols"><div class="side2" id="col-side"><section class="col" id="col-fn"></section><section class="col" id="col-mem"></section></div><div id="canvas"></div></div>') && !m.includes('col-biz')
-      && html.includes('<div class="wrap">\n  <nav id="biznav" class="ml biznav"><section class="col" id="col-biz"></section></nav>\n  <main id="main"></main>') && /nav\.biznav\{[^}]*background:var\(--side\)/.test(html) && /nav\.biznav \.col \.tr\.on[^{]*\{background:var\(--side-on-bg\)/.test(html) && !/nav\.biznav\{[^}]*;width:/.test(html) && /nav\.biznav\{[^}]*overflow-x:hidden/.test(html)
+      && html.includes('<div class="wrap">\n  <nav id="biznav" class="ml biznav"><section class="col" id="col-biz"></section></nav>\n  <main id="main"></main>') && /nav\.biznav\{[^}]*background:var\(--side\)/.test(SHELL_CSS) && /nav\.biznav \.col \.tr\.on[^{]*\{background:var\(--side-on-bg\)/.test(SHELL_CSS) && !/nav\.biznav\{[^}]*;width:/.test(SHELL_CSS) && /nav\.biznav\{[^}]*overflow-x:hidden/.test(SHELL_CSS) && !html.includes('\nnav.biznav{')
       && !m.includes('<button') && !m.includes('class="top"') && !html.includes('.ml .top') && !html.includes('mact') && !m.includes('<h1') && !c.includes('<h1') && !c.includes('怎么用：')
-      && s.includes('<!--top:<b>') && /<span class="acts"><button class="tact" type="button" id="back" data-act="back"[^>]* disabled>← 后退<\/button><button class="tact" type="button" data-act="home"[^>]*>全局上下文地图<\/button><\/span><button class="theme"/.test(s)
+      && s.includes('<!--top:<b title=') && /<span class="acts"><button class="tact" type="button" id="back" data-act="back"[^>]* disabled>← 后退<\/button><button class="tact" type="button" data-act="home"[^>]*>全局上下文地图<\/button><\/span><button class="theme"/.test(s)
       && count(html, '<nav') === 1 && !html.includes('id="nav"') && !html.includes('Shell.nav(') && !html.includes('function navGroup')
       && ['asks', 'cms'].every((k) => c.includes('data-sec="' + k + '"')) && ['model', 'intro', 'tours', 'plan'].every((k) => !c.includes('data-sec="' + k + '"')) && count(c, 'class="sec open') === 0
-      && c.indexOf('<h3 class="msh">模块职责') < c.indexOf('<h3 class="msh">每个人来这里做什么') && c.indexOf('<h3 class="msh">每个人来这里做什么') < c.indexOf('<div class="pg"><div class="sec red" data-sec="asks"')
+      && c.indexOf('<h3 class="msh">主题职责') < c.indexOf('<h3 class="msh">每个人来这里做什么') && c.includes('<aside class="thd"><div class="pg"><div class="bk red"><div class="tab" data-sec-toggle="asks" title="点了展开"><b>待定</b><i class="bn">' + G2ASKS + '</i></div><div class="sec red" data-sec="asks"') && c.includes('<div class="bk"><div class="tab" data-sec-toggle="cms" title="点了展开"><b>留言</b></div>') && c.indexOf('<aside class="thd">') < c.indexOf('<h2 class="ttl">') && c.indexOf('data-sec="cms"') < c.indexOf('<h2 class="ttl">') && !c.includes('<h3 class="msh">主要业务事项')
       && c.includes('<span class="hint">' + G2ASKS + ' 条没答；核对的提醒 0 处</span>') && popup(s) === ''
       && ['业务目的及模型', '业务目的拆解', '约束一览', 'data-model-tab', 'data-goals-all', 'data-goal-fold', 'data-goal-node', 'modelView', 'goalTree', 'consView', 'goalOpen', "Q.get('mt')", "Q.get('goals')", "qList('root')"].every((t) => !html.includes(t)) }, TOPBAR],
-  // 一进主题页，多级页面选中的就是这个主题：业务一栏这个主题那一行亮着、下面列出三个业务事项，画布画主题那一级（负责的业务场景、模块职责、主要业务事项、每个人来这里做什么），标题下面有「＋留言」
+  // 一进主题页，多级页面选中的就是这个主题：业务一栏这个主题那一行亮着、下面列出三个业务事项，画布画主题那一级（负责的业务场景、主题职责、主要业务事项、每个人来这里做什么），标题下面有「＋留言」
   ['#样例系统/module/g2', (s) => mlBiz(s).includes('<div class="tr on" style="--d:1"><span class="tri" data-tg="theme:样例系统/g2" title="收起">▾</span><a class="nm" data-go="theme:样例系统/g2">参与者档案与她名下的钱</a>') && count(mlBiz(s), 'data-go="item:样例系统/g2/') === 3
-    && mlCanvas(s).includes('<h2 class="ttl">参与者档案与她名下的钱在做什么</h2><div class="mkl"><span class="cma" data-cm="topic"') && ['负责的业务场景', '模块职责', '主要业务事项', '每个人来这里做什么'].every((t) => mlCanvas(s).includes('<h3 class="msh">' + t)) && mlCanvas(s).includes(G2NEW.intro.scene) && !/undefined|NaN|\[object Object\]/.test(mlCanvas(s) + mlBiz(s) + mlFn(s) + mlMem(s))],
+    && mlCanvas(s).includes('<h2 class="ttl">参与者档案与她名下的钱在做什么</h2><div class="mkl"><span class="cma" data-cm="topic"') && ['负责的业务场景', '输入和数据落点', '主题职责', '每个人来这里做什么'].every((t) => mlCanvas(s).includes('<h3 class="msh">' + t)) && mlCanvas(s).includes(G2NEW.intro.scene) && !/undefined|NaN|\[object Object\]/.test(mlCanvas(s) + mlBiz(s) + mlFn(s) + mlMem(s))],
   // 业务一栏里，全局图上有、业务还没写的主题灰着写一句；旧写法的主题灰着、能点，点了在浏览器新开一页打开旧写法的只读页面
   ['#样例系统/module/g2', (s) => mlBiz(s).includes('<div class="tr off" style="--d:1"><span class="tri"></span><span class="nm">评估与分资金</span><small>这个主题的业务还没有写</small></div>') && mlBiz(s).includes('<div class="tr off" style="--d:1"><span class="tri"></span><a class="nm" href="旧写法.html#样例系统/module/g8" target="_blank" rel="noopener" title="旧写法：点了在浏览器新开一页，打开只读的旧页面">旧写法的一个主题</a><small>旧写法</small></div>'), '', undefined, undefined, OLDPRE],
   // 业务一栏：新写法的主题那一行后面带没答的条数；系统那一行后面是这个系统里没答的一共几条，只数新写法的主题；小字写全局图上有几个主题、写了几个
   ['#样例系统/module/g2', (s) => mlBiz(s).includes('data-go="theme:样例系统/g2">参与者档案与她名下的钱</a><small title="3 个业务事项 · 6 步">3 个业务事项 · 6 步</small><i class="bdg" title="还没答的待定 ' + G2ASKS + ' 条">' + G2ASKS + '</i>') && mlBiz(s).includes('<i class="bdg" title="还没答的待定 ' + G5NEW.asks.length + ' 条">' + G5NEW.asks.length + '</i>')
-    && mlBiz(s).includes('<small title="6 个主题 · 写了 2 个">6 个主题 · 写了 2 个</small><i class="bdg" title="这个系统里还没答的待定 ' + (G2ASKS + G5NEW.asks.length) + ' 条">' + (G2ASKS + G5NEW.asks.length) + '</i>'), '', undefined, undefined, OLDPRE],
+    && mlBiz(s).includes('<small title="6 个业务主题 · 写了 2 个">6 个业务主题 · 写了 2 个</small><i class="bdg" title="这个业务模块里还没答的待定 ' + (G2ASKS + G5NEW.asks.length) + ' 条">' + (G2ASKS + G5NEW.asks.length) + '</i>'), '', undefined, undefined, OLDPRE],
   // 两块都展开：待定一条一行，没答的各有按钮
   ['#样例系统/module/g2', (s) => { const m = mainHtml(s)
     return count(m, 'class="sec open') === 2 && count(secOf(s, 'asks'), 'data-ask-row=') === G2NEW.asks.length && count(secOf(s, 'asks'), 'class="akr akb"') === G2ASKS && !/undefined|\[object Object\]/.test(m) }, '', undefined, '?open=all'],
@@ -520,7 +522,7 @@ const cases = [
     && ['--lane1:', '--lane6:', '--lane-x:', '--hand:', '--band1:', '--opt:', '--alt:'].every((v) => count(html, v) >= 2) }, '', undefined],
   // ---- 导出的一份 ----
   // 顶上一条写明什么时候导出的、导的是哪一块；顶栏只留业务，没有「导出」；「业务」一栏只有导出的那个系统，没有共享内核、没有「旧写法」那一组；「全局上下文地图」回到这个系统那一级（导出的一份里没有上下文地图）
-  ['#样例系统/map', (s) => s.includes('<!--bar:<b>导出的一份快照</b>2026-12-01 09:30 导出　·　项目「一个项目」上下文「样例系统」的整个业务　·　只能看，不能答') && s.includes('<!--top:<b>一个项目</b><span class="on">业务</span><span class="acts"><button class="tact" type="button" id="back"') && !s.includes('<details class="acts"') && count(mlBiz(s), 'data-go="sys:') === 1 && !mlBiz(s).includes('x:kernel') && !mlBiz(s).includes('x:oldg'), TOPBAR, EXP()],
+  ['#样例系统/map', (s) => s.includes('<!--bar:<b>导出的一份快照</b>2026-12-01 09:30 导出　·　项目「一个项目」上下文「样例系统」的整个业务　·　只能看，不能答') && s.includes('<!--top:<b title="一个项目">致远</b><span class="on">业务</span><span class="acts"><button class="tact" type="button" id="back"') && !s.includes('<details class="acts"') && count(mlBiz(s), 'data-go="sys:') === 1 && !mlBiz(s).includes('x:kernel') && !mlBiz(s).includes('x:oldg'), TOPBAR, EXP()],
   ['#样例系统/module/g2', (s) => mainHtml(s).includes('<div class="cv"><h2 class="ttl">样例系统</h2>') && mainHtml(s).includes('<!--sel:sys:样例系统-->'), "fire(els.topbar.on.click, { target: at({ '[data-act]': { dataset: { act: 'home' } } }) }); els.canvas.innerHTML += '<!--sel:' + ML().state().SEL + '-->'", EXP()],
   // 待定看得到、不能答：没有答的按钮，写一句在这里答了不会存下来；硬调答的函数也不发给后端、不改数据；多级页面照样画
   ['#样例系统/module/g2', (s) => { const m = secOf(s, 'asks'); return m.includes('data-ask-row="ask-1"') && !s.includes('class="mbtn') && !m.includes('class="akr akb"') && m.includes('<p class="lock">这是导出的一份，只能看，不能在这里答：在这里答了不会存下来。') && !m.includes('点一个就是答了') && s.includes('<!--posted:null:0-->') && mlCanvas(s).includes('在做什么</h2>') && !mlCanvas(s).includes('class="cma"') },
@@ -538,8 +540,8 @@ const cases = [
   ['#样例系统/map', (s) => count(s.split('<!--menu:')[1], 'download>') === 1 && s.split('<!--menu:')[1].includes('导「样例系统」的整个业务'), "els.canvas.innerHTML += '<!--menu:' + els.expmenu.innerHTML + '-->'", WB2()],
   ['#样例系统/module/g8', (s) => count(s.split('<!--menu:')[1], 'download>') === 1, "els.canvas.innerHTML += '<!--menu:' + els.expmenu.innerHTML + '-->'", WB2()],
   // 单开这份小样（没有工作台）、已经是导出的一份：都没有「导出」
-  ['#样例系统/module/g2', (s) => !s.includes('<details class="acts"') && s.includes('<!--top:<b>'), TOPBAR],
-  ['#样例系统/module/g2', (s) => !s.includes('<details class="acts"') && s.includes('<!--top:<b>'), TOPBAR, EXP()],
+  ['#样例系统/module/g2', (s) => !s.includes('<details class="acts"') && s.includes('<!--top:<b title='), TOPBAR],
+  ['#样例系统/module/g2', (s) => !s.includes('<details class="acts"') && s.includes('<!--top:<b title='), TOPBAR, EXP()],
   // 工作台上答：发给后端的是主题号、上下文、待定号、答的话、这一版的记号
   ['#样例系统/module/g2', (s) => mainHtml(s).includes('<!--posted:{"module":"g2","context":"样例系统","ask":"ask-2","text":"是这个目的","sig":"s2"}-->'),
     "answerModule({ module: 'g2', ask: 'ask-2', opt: '是这个目的' }); els.canvas.innerHTML += '<!--posted:' + JSON.stringify(__posted) + '-->'", LIVE2()],
@@ -572,12 +574,12 @@ const cases = [
   ['#样例系统/concepts/g5', inBounds],
   // ---- 旧写法的主题（模块业务是一个主题一个文件）：这一页不读它的内容，在浏览器新开一页打开旁边旧写法的只读页面，上面说一句 ----
   ['#样例系统/module/g8', (s) => mainHtml(s).includes('<div class="cv">') && mainHtml(s).includes('这个主题还是旧写法') && mainHtml(s).includes('<a href="旧写法.html#样例系统/module/g8" target="_blank" rel="noopener">在浏览器新开一页，打开旧写法的只读页面</a>') && !mainHtml(s).includes('<iframe') && !html.includes('iframe') && !html.includes('oldFrame') && !mainHtml(s).includes('data-sec=') && popup(s) === ''
-    && mlBiz(s).includes('<div class="tr off" style="--d:1"><span class="tri"></span><a class="nm" href="旧写法.html#样例系统/module/g8" target="_blank" rel="noopener" title="旧写法：点了在浏览器新开一页，打开只读的旧页面">旧写法的一个主题</a><small>旧写法</small></div>') && mlFn(s).includes('选中一个系统、一个主题或者它下面的一级'), '', undefined, undefined, OLDPRE],
+    && mlBiz(s).includes('<div class="tr off" style="--d:1"><span class="tri"></span><a class="nm" href="旧写法.html#样例系统/module/g8" target="_blank" rel="noopener" title="旧写法：点了在浏览器新开一页，打开只读的旧页面">旧写法的一个主题</a><small>旧写法</small></div>') && mlFn(s).includes('选中一个业务模块、一个业务主题或者它下面的一级'), '', undefined, undefined, OLDPRE],
   // 工作台里旧写法那一页的地址是 <项目>/业务-旧写法
   ['#样例系统/module/g8', (s) => { const u = '/proj/' + encodeURIComponent('业务-旧写法') + '#样例系统/module/g8'; return mainHtml(s).includes('<a href="' + u + '" target="_blank"') && mlBiz(s).includes('<a class="nm" href="' + u + '" target="_blank" rel="noopener" title="旧写法：点了在浏览器新开一页，打开只读的旧页面">旧写法的一个主题</a>') },
     '', LIVE2((d) => { d.WB = { base: '/proj', project: '样板', pages: ['总览', '业务'] }; d.BIZ['样例系统'].MODULES.g8 = { topic: 'g8', title: '旧写法的一个主题', asks: [{ id: 'q-1', q: '旧的一条？' }] }; d.BIZ['样例系统'].MAP.topics.push({ id: 'g8', title: '旧写法的一个主题', c: 3, x: 2, y: 1, does: [], concepts: [] }) })],
   // 旧写法主题上的待定不算进没答的条数（页面上答不了）
-  ['#map', (s) => mlBiz(s).includes('<a class="nm" href="旧写法.html#样例系统/module/g8" target="_blank" rel="noopener" title="旧写法：点了在浏览器新开一页，打开只读的旧页面">旧写法的一个主题</a><small>旧写法</small></div>') && mlBiz(s).includes('<i class="bdg" title="这个系统里还没答的待定 ' + (G2ASKS + G5NEW.asks.length) + ' 条">'), "MODULES.g8.asks = [{ id: 'q-1', q: '旧的一条？' }]; render()", undefined, undefined, OLDPRE],
+  ['#map', (s) => mlBiz(s).includes('<a class="nm" href="旧写法.html#样例系统/module/g8" target="_blank" rel="noopener" title="旧写法：点了在浏览器新开一页，打开只读的旧页面">旧写法的一个主题</a><small>旧写法</small></div>') && mlBiz(s).includes('<i class="bdg" title="这个业务模块里还没答的待定 ' + (G2ASKS + G5NEW.asks.length) + ' 条">'), "MODULES.g8.asks = [{ id: 'q-1', q: '旧的一条？' }]; render()", undefined, undefined, OLDPRE],
   // 主题在全局图上、还没写业务；地址里的主题号这个上下文没有：各说一句
   ['#样例系统/module/g1', (s) => mainHtml(s).includes('这个主题的业务还没写')],
   ['#样例系统/module/g9', (s) => mainHtml(s).includes('样例系统 里没有主题 g9')],
@@ -678,7 +680,7 @@ const cases = [
     return c.includes('<h2 class="ttl">业务事项：服务投诉的受理</h2>') && c.includes('<p class="meta">事项四 · 只列了</p>') && c.includes('<p class="lead listed">这个业务事项只列了，还没有往下写。</p>') && c.includes('<li>每一次投诉都记下来</li><li>三天之内有人回电话</li>')
       && c.includes('原料《服务协议》第九条') && c.includes('class="decbar"') && !c.includes('class="fl') && !c.includes('class="band"') && !c.includes('class="pml"') && !c.includes('<h3 class="msh">业务数据落点') && !/undefined|NaN|\[object Object\]/.test(c + mlFn(s) + mlMem(s)) }, '', undefined, undefined, LISTEDPRE],
   // 主题那一级：主线里照样列它，两块都展开也画得出、不报缺
-  ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return m.includes('<b>服务投诉的受理</b><span>只列了</span>') && !/undefined|\[object Object\]/.test(m) }, '', undefined, '?open=all', LISTEDPRE],
+  ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return m.includes('<span class="tn">服务投诉的受理</span><span class="tch"><em>只列了</em>') && !/undefined|\[object Object\]/.test(m) }, '', undefined, '?open=all', LISTEDPRE],
   ['#样例系统/map', (s) => mainHtml(s).includes('<li><b>服务投诉的受理</b>　' + LISTED.desc + '</li>'), '', undefined, undefined, LISTEDPRE],
   // ---- 段的名字：没写 name 的老树照旧写段一、段二 ----
   ['#样例系统/module/g5/g-1', (s) => mlBiz(s).includes('>段一<span class="gap">') && mlBiz(s).includes('>段三<span class="gap">') && mlCanvas(s).includes('>段二</a>'), '', undefined, undefined, "SAMPLE_MODULES.g5.goals[0]['sub-goals'].forEach((k) => { delete k.name }); "],
@@ -756,11 +758,21 @@ for (const tid of ['g2', 'g5']) {
     nTheme++;
     const c = canvas(), intro = (t.raw.topic && t.raw.topic.intro) || {};
     ok('主题 ' + tid + '：标题「' + t.title + '在做什么」', c.includes('<h2 class="ttl">' + t.title + '在做什么</h2>'));
-    const at = ['负责的业务场景', '模块职责', '主要业务事项', '每个人来这里做什么'].map((x) => c.indexOf('<h3 class="msh">' + x));
-    ok('主题 ' + tid + '：四块小标题照这个顺序，模块职责紧跟在负责的业务场景后面', at.every((x) => x > 0) && at[0] < at[1] && at[1] < at[2] && at[2] < at[3], at.join());
-    ok('主题 ' + tid + '：负责的业务场景是 intro.scene，主要业务事项下面是 intro.line', c.includes(intro.scene) && c.includes(intro.line) && c.indexOf(intro.line) > at[2] && c.indexOf(intro.line) < at[3]);
-    ok('主题 ' + tid + '：每个人来这里做什么是一张表，一个角色一行，says 照句号拆成一条条', (intro.roles || []).length > 0 && (intro.roles || []).every((r) => c.includes('<tr><td class="n"><b>' + r.who + '</b></td><td><ul><li>' + r.says.split('。')[0] + '。</li>')) && c.split('<table class="tbl roles">')[1].split('</table>')[0].split('<tr><td').length - 1 === intro.roles.length);
-    ok('主题 ' + tid + '：模块职责一条一行', (intro.duty || []).every((d) => c.includes('<li>' + d + '</li>')) && c.indexOf(intro.duty[0]) > at[1] && c.indexOf(intro.duty[0]) < at[2]);
+    { // 输入和数据落点：在主题职责和主要业务事项之间；右边一个成员一张卡，左边是从外面交东西进来的命令
+      const io = c.indexOf('<h3 class="msh">输入和数据落点'), box = c.slice(io, c.indexOf('<h3 class="msh">主题职责'));
+      const own = t.members.flatMap((m) => [m.name, ...(m.children || []).map((x) => x.name)]).filter(Boolean);
+      const cmds = Object.values(t.fns).filter((x) => x.kind === '命令').map((x) => x.f);
+      const isIn = (f) => !(f.who || []).length || !(f.in || []).some((x) => own.some((nm) => String(x.name || '').includes(nm)));
+      ok('主题 ' + tid + '：「输入和数据落点」在负责的业务场景下面，它下面是并排的主题职责和每个人来这里做什么', (() => { const at = ['负责的业务场景', '输入和数据落点', '主题职责', '每个人来这里做什么'].map((x) => c.indexOf('<h3 class="msh">' + x)); return at.every((x, i) => x > 0 && (!i || x > at[i - 1])) && c.slice(at[1], at[2]).includes('<div class="two"><div>'); })());
+      ok('主题 ' + tid + '：数据落点一个成员一张卡，点了去成员', t.members.length > 0 && t.members.every((m) => box.includes('data-tf="mem:' + m.name + '"><a class="op" data-go="' + APP.K.mem(t, m.name) + '">打开</a><b>' + m.name + '</b>')));
+      ok('主题 ' + tid + '：输入只列从外面交东西进来的命令', cmds.some(isIn) && cmds.every((f) => box.includes('data-go="' + APP.K.fn(t, f.id) + '"') === isIn(f)), cmds.filter(isIn).map((f) => f.id).join());
+      ok('主题 ' + tid + '：中间的框写主题的名字', box.includes('<div class="tbox"><b>' + t.title + '</b>'));
+      ok('主题 ' + tid + '：中间的框下方一个业务事项一行，分了段的列段、没有分段的列步骤', t.items.every((it) => box.includes('data-tf="it:' + it.gid + '"') && (it.stages.length ? it.stages.every((S) => box.includes('data-go="' + APP.K.stage(t, S.gid) + '">' + S.label + '</a>')) : it.all.every((e) => box.includes('data-go="' + APP.K.step(t, e.gid) + '"')))));
+      ok('主题 ' + tid + '：每个输入记着它是哪几个业务事项的，有业务事项记着它落在哪几个成员上', cmds.filter(isIn).every((f) => box.includes('data-tf="in:' + f.id + '" data-its="' + t.items.filter((it) => it.all.some((e) => e.fid === f.id)).map((it) => it.gid).join(' ') + '"')) && t.items.some((it) => !box.includes('data-tf="it:' + it.gid + '" data-mems=""')));
+    }
+    ok('主题 ' + tid + '：负责的业务场景是 intro.scene；主要业务事项下面的那一段（intro.line）不画', c.includes(intro.scene) && !c.includes(intro.line));
+    ok('主题 ' + tid + '：每个人来这里做什么不用表格，一个角色一个名字，says 照句号拆成一条条', (intro.roles || []).length > 0 && (intro.roles || []).every((r) => c.includes('<div class="rl"><b>' + r.who + '</b><ul><li>' + r.says.split('。')[0] + '。</li>')) && c.split('<div class="rl">').length - 1 === intro.roles.length && !c.includes('tbl roles'));
+    ok('主题 ' + tid + '：主题职责一条一行', (intro.duty || []).every((d) => c.includes('<li>' + d + '</li>')) && c.indexOf(intro.duty[0]) > c.indexOf('<h3 class="msh">主题职责') && c.indexOf(intro.duty[0]) < c.indexOf('<h3 class="msh">每个人来这里做什么'));
   }
   for (const it of t.items) {
     if (open(APP.K.item(t, it.gid), '事项 ' + tid + ' ' + it.gid)) { nItem++; const c = canvas(); const story = c.indexOf('<p class="lead">'), lane = c.indexOf('class="sl fl"');
@@ -887,7 +899,7 @@ ok('点系统功能里的命令：画布画命令，业务那一栏还在那一�
 act('back');
 ok('后退：回到那一步', APP.state().SEL === 'step:样例系统/g5/g-1.2');
 act('home');
-ok('全局上下文地图：什么都不选，画布画上下文地图，业务一栏没有一行亮着，系统功能、成员两块空着说一句', APP.state().SEL === 'x:home' && canvas().includes('<h2 class="ttl">上下文地图</h2>') && canvas().includes('class="diagram cxmap"') && global.__ML.view() === 'cxmap' && location.hash === 'cxmap' && !biz().includes('class="tr on"') && fn().includes('选中一个系统、一个主题或者它下面的一级') && mem().includes('选中一个系统、一个主题或者它下面的一级'));
+ok('全局上下文地图：什么都不选，画布画上下文地图，业务一栏没有一行亮着，系统功能、成员两块空着说一句', APP.state().SEL === 'x:home' && canvas().includes('<h2 class="ttl">上下文地图</h2>') && canvas().includes('class="diagram cxmap"') && global.__ML.view() === 'cxmap' && location.hash === 'cxmap' && !biz().includes('class="tr on"') && fn().includes('选中一个业务模块、一个业务主题或者它下面的一级') && mem().includes('选中一个业务模块、一个业务主题或者它下面的一级'));
 act('back');
 ok('从什么都没选后退：回到刚才那一步', APP.state().SEL === 'step:样例系统/g5/g-1.2');
 // 样子：页头、系统功能和成员两块的标题条、圆点、开合
@@ -925,9 +937,9 @@ ok('g5 第一个事项的路线：交给下一个人照 nextOf 连（c-1 交给�
 APP.select(APP.K.item(g2, 'g-2'));
 ok('g2 各办各的事项：不分段 · 2 步，两步之间不连箭头', canvas().includes('不分段 · 2 步') && !canvas().includes('data-nx='));
 APP.select(APP.K.theme(g5));
-ok('g5 主题：主要业务事项把三段连成一串，前面写事项名；不分段的两个事项单列', /<div class="chain"><a class="cname" data-go="item:样例系统\/g5\/g-1">服务的记录、申报与扣款<\/a><div class="cboxes"><a class="cbx" data-go="stage:样例系统\/g5\/g-1.1">[\s\S]*?<span class="car">→<\/span><a class="cbx" data-go="stage:样例系统\/g5\/g-1.2">[\s\S]*?<span class="car">→<\/span><a class="cbx" data-go="stage:样例系统\/g5\/g-1.3">/.test(canvas()) && canvas().includes('不分段的事项'));
+ok('g5 主题：中间的框里分了段的事项把三段连成一串，中间是箭头；没有分段的列步骤', /data-tf="it:g-1"[^>]*>.*?<span class="tch">(<a data-go="stage:样例系统\/g5\/g-1\.\d">[^<]+<\/a>(<em>→<\/em>)?){3}<\/span>/.test(canvas()) && /data-tf="it:g-2"[^>]*>.*?<span class="tch"><a data-go="step:/.test(canvas()));
 APP.select(APP.K.theme(g2));
-ok('g2 主题：三个事项都不分段，主线写「这些事项都不分段」，三个框', canvas().includes('这些事项都不分段') && (canvas().match(/<a class="cbx" data-go="item:/g) || []).length === 3);
+ok('g2 主题：三个事项都不分段，中间的框里三行，都列步骤', (canvas().match(/data-tf="it:[^"]+"[^>]*>.*?<span class="tch"><a data-go="step:/g) || []).length === 3 && !canvas().includes('<em>→</em>'));
 
 // 地址里主题后面写一个号，一打开就选中那一样：在上面的断言里看过
 let thrown = false; try { APP.select('step:样例系统/g5/g-9') } catch { thrown = true }

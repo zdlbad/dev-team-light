@@ -19,8 +19,8 @@ const navClick = (tg, href) => { const ev = { defaultPrevented: false, preventDe
 const TRI = (key, open) => '<span class="tri" data-tg="1" data-key="' + key + '" data-open="' + (open ? 1 : 0) + '" title="' + (open ? '收起' : '展开') + '">' + (open ? '▾' : '▸') + '</span>'
 const DOT = (n) => `<i class="open" title="${n} 条没答">${n}</i>`
 // 主题、事项、段那一行：d 是第几层；on 是正在看的这一份，at 是正在看的那一串上别的行，这两种整行也是开关
-const ROW = ({ href, d, key, on, at, open, text, n, dc }) => '<a href="#' + href + '" class="sub tr' + (on ? ' on' : at ? ' at' : '') + '" style="padding-left:' + (14 + d * 12) + 'px"' + (on || at ? ' data-tg="1" data-key="' + key + '" data-open="' + (open ? 1 : 0) + '"' : '') + '>' + TRI(key, open) + '<span class="t">' + text + '</span>' + (n ? DOT(n) : '') + (dc ? '<span class="dc" title="已定几屏">' + dc + '</span>' : '') + '</a>'
-const SCR = (href, d, on, i, title, rest = '') => '<a href="#' + href + '" class="sub2 scr' + (on ? ' on' : '') + '" style="padding-left:' + (14 + d * 12 + 4) + 'px"><small>' + '①②③④'[i] + '</small>' + title + rest + '</a>'
+const ROW = ({ href, d, key, on, at, open, text, n, dc }) => '<a href="#' + href + '" class="sub tr' + (on ? ' on' : at ? ' at' : '') + '" style="padding-left:' + (18 + d * 12) + 'px"' + (on || at ? ' data-tg="1" data-key="' + key + '" data-open="' + (open ? 1 : 0) + '"' : '') + '>' + TRI(key, open) + '<span class="t">' + text + '</span>' + (n ? DOT(n) : '') + (dc ? '<span class="dc" title="已定几屏">' + dc + '</span>' : '') + '</a>'
+const SCR = (href, d, on, i, title, rest = '') => '<a href="#' + href + '" class="sub2 scr' + (on ? ' on' : '') + '" style="padding-left:' + (18 + d * 12 + 4) + 'px"><small>' + '①②③④'[i] + '</small>' + title + rest + '</a>'
 const R1 = '报销系统/r1', ITEM1 = '费用报销的提交与支付'
 const GATE = '<span class="badge">未定</span><button class="act">定下</button>';
 // 主区里点一下：sel 是 closest 要命中的选择器，go 是那个元素的 data-go
@@ -121,8 +121,8 @@ const cases = [
   ['没有分段的业务事项：页头到事项名为止；说明里讲整个当一段；左边栏不出段那一层，事项那一行就是这一份；两个视角', '#报销系统/r2/g-1/set', ({ main, nav }) => main.includes('<h1><span class="up">部门预算</span><span class="sep">›</span>部门预算的设立与占用 <span class="key">报销系统/r2/g-1</span><span class="cnt">已定 1/3 屏</span></h1>')
     && main.includes('；这个业务事项没有分段，整个当一段。') && main.includes('class="vw on" data-go="set">财务<small>1/2</small>') && main.includes('class="vw" data-go="budget">部门经理<small>0/1</small>')
     && nav.includes(ROW({ href: 'r2/g-1/set', d: 0, key: 'T:报销系统/r2', at: 1, open: 1, text: '部门预算' }) + ROW({ href: 'r2/g-1/set', d: 1, key: 'I:报销系统/r2/g-1', on: 1, open: 1, text: '部门预算的设立与占用', n: 1, dc: '1/3' })
-      + '<a href="#r2/g-1/set" class="sub2 vw on" style="padding-left:52px">' + TRI('V:报销系统/r2/g-1/财务', 1) + '财务</a>' + SCR('r2/g-1/set', 3, 1, 0, '设一个部门的年度预算', '<i title="已定 2026-12-07">✓ 12-07</i>'))
-    && nav.includes('<a href="#r2/g-1/budget" class="sub2 vw" style="padding-left:52px">' + TRI('V:报销系统/r2/g-1/部门经理', 1) + '部门经理</a>' + SCR('r2/g-1/budget', 3, 0, 0, '我部门的预算还剩多少', DOT(1)))
+      + '<a href="#r2/g-1/set" class="sub2 vw on" style="padding-left:56px">' + TRI('V:报销系统/r2/g-1/财务', 1) + '财务</a>' + SCR('r2/g-1/set', 3, 1, 0, '设一个部门的年度预算', '<i title="已定 2026-12-07">✓ 12-07</i>'))
+    && nav.includes('<a href="#r2/g-1/budget" class="sub2 vw" style="padding-left:56px">' + TRI('V:报销系统/r2/g-1/部门经理', 1) + '部门经理</a>' + SCR('r2/g-1/budget', 3, 0, 0, '我部门的预算还剩多少', DOT(1)))
     && nav.includes(ROW({ href: 'r1/g-1.1/fill', d: 0, key: 'T:' + R1, open: 0, text: '费用报销', n: 3 }))],
   ['视角切换：按「部门经理」进那个视角第一屏', '#报销系统/r2/g-1/list', ({ main }) => global.location.hash === '#报销系统/r2/g-1/budget' && main.includes('class="vw on" data-go="budget">部门经理') && main.includes('<h3>谁在用</h3><span class="who">部门经理</span>') && main.includes('class="step end">完') && count(main, /class="step( on)?" data-go=/g) === 1,
     click('[data-go]', 'budget') + '; window.handlers.hashchange()'],
@@ -149,7 +149,7 @@ const cases = [
   ['点没在看的段的三角：只展开它，不切过去，正在看的照旧展开', '', ({ nav }) => global.location.hash === '' && nav.includes(ROW({ href: 'r1/g-1.2/todo', d: 2, key: 'U:' + R1 + '/g-1.2', open: 1, text: '审核', n: 3, dc: '1/2' }) + SCR('r1/g-1.2/todo', 3, 0, 0, '我名下待审的报销单', DOT(1) + '<i title="已定 2026-12-08">✓ 12-08</i>'))
     && count(nav, /class="sub2 scr( on)?"/g) === 4,
     "navClick({ key: 'U:" + R1 + "/g-1.2', open: '0' })"],
-  ['视角那层也能折：折起财务，它的两屏不见，那行带它们没答的红点（没有就不带）；部门经理照旧', '#报销系统/r2/g-1/budget', ({ nav }) => nav.includes('<a href="#r2/g-1/set" class="sub2 vw" style="padding-left:52px">' + TRI('V:报销系统/r2/g-1/财务', 0) + '财务</a><a href="#r2/g-1/budget" class="sub2 vw on"')
+  ['视角那层也能折：折起财务，它的两屏不见，那行带它们没答的红点（没有就不带）；部门经理照旧', '#报销系统/r2/g-1/budget', ({ nav }) => nav.includes('<a href="#r2/g-1/set" class="sub2 vw" style="padding-left:56px">' + TRI('V:报销系统/r2/g-1/财务', 0) + '财务</a><a href="#r2/g-1/budget" class="sub2 vw on"')
     && !nav.includes('设一个部门的年度预算') && nav.includes('我部门的预算还剩多少'),
     "navClick({ key: 'V:报销系统/r2/g-1/财务', open: '1' })"],
   ['切段：点审核那行切过去，它自动展开，没动过的填单提交收起；手动开过的保持开', '', ({ nav, snap }) =>

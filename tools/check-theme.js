@@ -418,7 +418,7 @@ function check(dir) {
       if (!str(n.desc)) err('树4', fG, r.say + '没有写 desc。树上每一句都是一个业务目的，要有一句话。');
       if (isListed(r)) {
         warn('树11', fG, '业务事项「' + (str(n.name) ? n.name : brief(n.desc)) + '」只列了，还没有往下写。');
-        if (!str(n.scene)) warn('树11', fG, r.say + '只列了，也没有写 scene：先讲一个例子，谁遇到了什么事、疼在哪，最后写「因此要求：」');
+        if (!str(n.scene)) warn('树11', fG, r.say + '只列了，也没有写 scene：先讲这一块做什么、痛点，最后写「因此要求：」');
         continue;
       }
       if (r.kids.length) {

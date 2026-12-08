@@ -285,6 +285,7 @@ html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ml .cb:where(:not(.pg *)){padding:6px 0 40px}
 .ml .tri:where(:not(.pg *)){display:inline-block;width:12px;text-align:center;color:var(--m-ink-3);cursor:pointer;font-size:9px;user-select:none;flex:none}
 .ml .tri:hover:where(:not(.pg *)){color:var(--m-ink)}
+.ml .tr.sys0{cursor:pointer}
 .ml .tr:where(:not(.pg *)){display:flex;align-items:baseline;gap:4px;padding:2px 8px 2px calc(var(--d) * 12px + 6px);white-space:nowrap}
 .ml .tr .nm:where(:not(.pg *)){color:var(--m-ink);flex:0 1 auto;min-width:2.5em;overflow:hidden;text-overflow:ellipsis}
 .ml .tr .nm .gap:where(:not(.pg *)){display:inline-block;width:8px}
@@ -335,6 +336,57 @@ html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ml .pmc .story{margin:0;max-width:none}
 .ml .pma{flex:none;align-self:center;color:var(--m-ink-3);font-size:18px;font-style:normal}
 @media (max-width:900px){.ml .pml{flex-direction:column}.ml .pma{transform:rotate(90deg)}}
+/* 主题那一级的「输入和数据落点」：左边输入、中间主题的框、右边数据落点 */
+.ml .tio{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1.1fr) 34px minmax(0,1fr);align-items:stretch;max-width:1280px}
+.ml .tio .tcol h4{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--m-ink-3)}
+.ml .tio .tc{display:block;border:1px solid var(--m-line);border-left-width:3px;border-radius:3px;padding:8px 12px;margin-bottom:8px;font-size:13px;line-height:1.7;color:var(--m-ink-2);text-decoration:none}
+.ml .tio a.tc{cursor:pointer}.ml .tio a.tc:hover{background:var(--sel)}
+.ml .tio .tc b{display:block;color:var(--m-ink);font-weight:600}
+.ml .tio .tc small{display:block;color:var(--m-ink-3);font-size:12px}
+.ml .tio .tc .sv{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+.ml .tio .tc .sv i{font-style:normal;font-size:12px;padding:0 6px;border:1px solid var(--m-line);border-radius:3px}
+.ml .tio .tar{display:flex;align-items:center;justify-content:center;color:var(--m-ink-3);font-size:20px;font-style:normal}
+.ml .tio .tbox{border:2px solid var(--m-ink-3);border-radius:3px;background:var(--sel);padding:14px 16px;display:flex;flex-direction:column}
+.ml .tio{position:relative}
+.ml .tio .tis{margin-top:auto;padding-top:16px}
+.ml .tio .ti{border-top:1px solid var(--m-line);padding:8px 6px;border-radius:3px}
+.ml .tio .ti .tn{display:block;font-size:12px;color:var(--m-ink-2);font-weight:600}
+.ml .tio .ti .tch{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:5px}
+.ml .tio .ti .tch a{font-size:12px;line-height:1.6;padding:1px 8px;border:1px solid var(--m-line);border-radius:3px;background:var(--bg);color:var(--m-ink);cursor:pointer}
+.ml .tio .ti .tch a:hover{border-color:var(--m-ink-3)}
+.ml .tio .ti .tch em{font-style:normal;color:var(--m-ink-3);font-size:12px}
+.ml .tio .op{float:right;margin-left:8px;font-size:12px;font-weight:400;color:var(--m-ink-3);cursor:pointer}
+.ml .tio .op:hover{color:var(--m-cmd);text-decoration:underline}
+.ml .tio [data-tf]{cursor:pointer;transition:opacity .12s}
+.ml .tio .tc[data-tf]:hover,.ml .tio .ti[data-tf]:hover{outline:1px solid var(--m-ink-3)}
+.ml .tio.foc [data-tf]:not(.on),.ml .tio.foc .tar{opacity:.3}
+.ml .tio.foc [data-tf].on{outline:2px solid var(--m-cmd)}
+.ml .tio svg.tiow{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.ml .tio svg.tiow path{fill:none;stroke:var(--m-cmd);stroke-width:1.6}
+.ml .tio svg.tiow .th{fill:var(--m-cmd);stroke:none}
+/* 主题那一级的「待定」「留言」：一个不占高度、粘在画布顶上的壳，里面是贴在画布右边的两条竖着的书签。点开一条，它的那一块是盖在画布右边的抽屉，自己能滚；这条书签挪到抽屉的左边，原来的位置留白 */
+.ml .thd{position:sticky;top:0;height:0;z-index:20;--dw:min(460px,calc(100vw - 160px))}
+.ml .cv:has(>.thd){padding-right:48px}
+.ml .thd>.pg{position:absolute;right:-48px;top:-6px;margin:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.ml .thd .tab{writing-mode:vertical-rl;display:flex;align-items:center;gap:6px;padding:12px 7px;border:1px solid var(--m-line);border-right:0;border-left:3px solid var(--m-ink-3);border-radius:3px 0 0 3px;background:var(--canvas);cursor:pointer;letter-spacing:2px;font-size:13px;position:relative;z-index:2}
+.ml .thd .tab:hover{background:var(--sel)}
+.ml .thd .bk.red .tab{border-left-color:var(--m-bad)}
+.ml .thd .tab .bn{writing-mode:horizontal-tb;letter-spacing:0;font-style:normal;font-size:11px;line-height:16px;min-width:16px;text-align:center;padding:0 3px;border-radius:3px;background:var(--m-ink-3);color:#fff}
+.ml .thd .bk.red .tab .bn{background:var(--m-bad)}
+.ml .thd .bk.open .tab{transform:translateX(calc(-36px - var(--dw)));background:var(--sel)}
+.ml .thd .bk:not(.open) .sec{display:none}
+.ml .thd .sec{margin:0}
+.ml .thd .bk.open .sec{position:absolute;right:36px;top:0;width:var(--dw);box-sizing:border-box;max-height:var(--cvh,80vh);overflow:auto;background:var(--canvas);border:1px solid var(--m-line);border-radius:0 3px 3px 0;padding:0 14px 12px;box-shadow:-6px 0 18px rgba(0,0,0,.18)}
+.ml .thd .bk.open~.bk.open .sec{top:calc(var(--cvh,80vh) / 2 + 8px)}
+.ml .thd .bk.open:has(~ .bk.open) .sec,.ml .thd .bk.open~.bk.open .sec{max-height:calc(var(--cvh,80vh) / 2)}
+/* 主题那一级并排的两张卡片：主题职责、每个人来这里做什么 */
+.ml .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch;max-width:1280px;margin-top:18px}
+.ml .two>div{border:1px solid var(--m-line);border-radius:3px;padding:0 16px 12px}
+@media (max-width:900px){.ml .two{grid-template-columns:1fr}}
+.ml .tio .tbox b{font-size:16px;color:var(--m-ink)}
+.ml .tio .tbox p{margin:6px 0 0;font-size:13px;line-height:1.7;color:var(--m-ink-2)}
+.ml .tio .tbox small{display:block;margin-top:8px;color:var(--m-ink-3);font-size:12px}
+@media (max-width:900px){.ml .tio{grid-template-columns:1fr}.ml .tio .tar{transform:rotate(90deg);height:30px}}
 .ml .msh small:where(:not(.pg *)){font-weight:400;color:var(--m-ink-3);font-size:12px;margin-left:8px}
 .ml .story:where(:not(.pg *)){margin:0 0 8px;font-size:13.5px;line-height:1.85;max-width:1040px}
 .ml ul.story:where(:not(.pg *)){padding-left:20px}
@@ -398,17 +450,9 @@ html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ml .lead:where(:not(.pg *)){margin:6px 0 14px;font-size:14.5px;line-height:2;max-width:1040px;color:var(--m-ink)}
 .ml ul.lead:where(:not(.pg *)){padding-left:22px;margin-top:-6px}
 .ml .lead b:where(:not(.pg *)){font-weight:700}
-.ml .chain:where(:not(.pg *)){display:flex;align-items:flex-start;gap:10px;margin:0 0 10px}
-.ml .chain .cname:where(:not(.pg *)){flex:none;width:150px;font-weight:700;font-size:13px;line-height:1.5;padding-top:6px;color:var(--m-ink)}
-.ml .cboxes:where(:not(.pg *)){display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 0;min-width:0}
-.ml .cbx:where(:not(.pg *)){display:block;width:200px;border:1px solid var(--box2-line);background:var(--box2);border-radius:3px;padding:5px 10px;font-size:12px;line-height:1.55;color:var(--m-ink)}
-.ml .cbx b:where(:not(.pg *)){display:block;color:var(--m-accent);font-size:12px}
-.ml .cbx span:where(:not(.pg *)){color:var(--m-ink-2)}
-.ml a.cbx:hover:where(:not(.pg *)){border-color:var(--m-accent);text-decoration:none}
-.ml .car:where(:not(.pg *)){flex:none;align-self:center;color:var(--m-ink-3);padding:0 6px;font-size:14px}
-.ml .tbl.roles:where(:not(.pg *)){max-width:1040px;font-size:13.5px;margin-top:0}
-.ml .tbl.roles td.n:where(:not(.pg *)){color:var(--m-ink)}
-.ml .tbl.roles ul:where(:not(.pg *)){margin:0;padding-left:18px;line-height:1.9}
+.ml .rl{margin:0 0 10px;font-size:13.5px}
+.ml .rl b{color:var(--m-ink)}
+.ml .rl ul{margin:2px 0 0;padding-left:18px;line-height:1.9;color:var(--m-ink-2)}
 .ml ul.duty:where(:not(.pg *)){margin:0;padding-left:20px;font-size:13.5px;line-height:1.9;color:var(--m-ink-2);max-width:1040px}
 .ml .band:where(:not(.pg *)){margin:8px 4px 10px 0;border:1px solid var(--m-line);border-radius:3px;padding:0 0 8px;background:rgba(127,140,170,.07)}
 .ml .bh:where(:not(.pg *)){position:relative;z-index:1;padding:5px 10px;font-size:12.5px;border-bottom:1px dashed var(--m-line);margin-bottom:4px}
@@ -579,31 +623,13 @@ main.mlmain{padding:0;overflow:hidden;display:flex}
 /* 画布里放页面别处内容的那一层（全局图、上下文地图、树、待定、留言、概念图）：照页面自己的样子，多级页面的规矩不落进来 */
 .ml .pg{color:var(--ink);font-size:13.5px;line-height:1.6;margin-top:18px}
 .ml .pg .diagram{margin:0 0 12px}
-/* 左边栏：位置、宽度、底色、滚动照框架的左边栏（lib/shell.css 的 nav），字号、鼠标停上去和选中的样子跟别的页的左边栏一致；树上的小三角、后面的灰字、条数照旧 */
-nav.biznav{display:block;flex:none;min-width:0;overflow-x:hidden;padding:8px 0 24px;background:var(--side);color:var(--side-ink);font-size:12.5px;line-height:1.5}
-nav.biznav .col{width:auto;overflow:visible;background:transparent;border-right:0;font-size:12.5px}
-nav.biznav .col .ch{position:static;background:transparent;border-bottom:0;padding:6px 18px 4px;color:var(--side-ink-3);font-size:11.5px}
-nav.biznav .col .ch b{color:var(--side-ink-2);font-size:11.5px;letter-spacing:.3px}
-nav.biznav .col .cb{padding:2px 0 0}
-nav.biznav .col .tr{margin:1px 0;border-radius:0;padding-top:4px;padding-bottom:4px}
-nav.biznav .col .tr:has(a.nm):hover{background:var(--side-hover)}
-nav.biznav .col .tr .nm{color:var(--side-ink-2)}nav.biznav .col .tr .nm b{color:var(--side-ink)}
-nav.biznav .col .tr small,nav.biznav .col .tr .tri{color:var(--side-ink-3)}
-nav.biznav .col .tr.on,nav.biznav .col .tr.off.on{background:var(--side-on-bg);box-shadow:inset 3px 0 0 var(--accent)}
-nav.biznav .col .tr.on .nm,nav.biznav .col .tr.on .nm b{color:var(--side-on-ink);font-weight:600}
-nav.biznav .col .tr.off .nm,nav.biznav .col .tr.off .nm b,nav.biznav .col .tr.cap .nm,nav.biznav .col .tr.br .nm{color:var(--side-ink-3)}
-nav.biznav .col .tr.off.on .nm,nav.biznav .col .tr.off.on .nm b{color:var(--side-on-ink)}
-nav.biznav .col .tr.oldg{margin-top:12px;padding-top:4px;border-top:0;position:relative}
-nav.biznav .col .tr.oldg::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:var(--side-line)}
-nav.biznav .col i.bdg{background:var(--bad)}
+/* 左边栏的样式在 lib/shell.css 里（nav.biznav 开头的那一组），所有页面的左边栏用同一份 */
 .ml .cv p.howto{margin:0 0 12px;color:var(--m-ink-3);font-size:12px;line-height:1.6}
 /* 做不做和先后。左边栏事项那一行后面的标记：「做」的写第几（强调色的框），「再看」「还没定」（虚框）是灰框，「不做」的只有灰字、整行灰掉 */
 .ml .col i.dcs{flex:none;font-style:normal;font-size:10.5px;line-height:15px;padding:0 5px;border-radius:3px;margin-left:4px;border:1px solid var(--side-ink-3);color:var(--side-ink-2);white-space:nowrap;box-sizing:border-box}
 .ml .col i.dcs.do{border-color:var(--accent);color:var(--accent-ink)}
 .ml .col i.dcs.un{border-style:dashed;color:var(--side-ink-3)}
 .ml .col i.dcs.no{border-color:transparent;color:var(--side-ink-3)}
-nav.biznav .col .tr.no .nm,nav.biznav .col .tr.no .nm b{color:var(--side-ink-3)}
-nav.biznav .col .tr.no.on .nm,nav.biznav .col .tr.no.on .nm b{color:var(--side-on-ink)}
 /* 三个按钮、先后、为什么：上下文地图下面那张表和事项画布最上面一行用同一套。按下的那一个是实心的强调色；「不做」还没写为什么的，那一格是警示的边 */
 .dbtn{font:inherit;font-size:12px;line-height:1.5;padding:1px 9px;margin:0 4px 2px 0;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--ink-2);cursor:pointer}
 .dbtn:hover:not(:disabled){border-color:var(--accent)}
@@ -690,7 +716,7 @@ const post = (action, body) => fetch('api/' + action, { method: 'POST', headers:
 //    工作台照旧把它放在 FLOWS 里，只为「业务」一栏最下面「旧写法」那一组留一行，点了在新的浏览器页签里打开旁边旧写法的只读页面；主题照新结构改写时，它的内容并进主题的六个文件
 
 // 4. 模块业务/<主题>/（一个主题一个文件夹，页面上叫「业务」）：这个主题自己的业务逻辑，换一家公司来用也不变。文件夹里固定六个文件，各管顶层的几个键：
-//      主题.json          title、note、summary、intro（负责的业务场景 scene、模块职责 duty、主要业务事项 line、每个人来这里做什么 roles）
+//      主题.json          title、note、summary、intro（负责的业务场景 scene、主题职责 duty、主要业务事项 line、每个人来这里做什么 roles）
 //      问题空间解构.json  goals：目的的树。最上面一层的一句是一个业务事项（name、scene、plan）；下面的一句可以写 scene（故事）、plan（路线 route，画在「业务方案」那张卡片里；终态 end，画在「业务数据落点」那张卡片里）、
 //                         stage（它是一段，另写 name：段的短名字，页面上段写这个名字；没写 name 的老树照旧叫段一、段二）、optional 和 between（可选的一步、插在哪两步之间）、who（谁来办：一个角色，或者几个角色各办各的写成一列，页面画在第一个角色的泳道里）、when（只在哪种情形下）、made（推出来的、设计的）；
 //                         有子目的的写怎么拆（expl）和 sub-goals，最下面的写停在哪（stop）；约束（constraints）挂在节点上。路线、谁来办都写在树上，没有流程文件
@@ -1754,7 +1780,7 @@ function drawStates(w, stage = null, maxW = availW()) {
 // 一个上下文算一个系统（没有业务的带 none: true）；HOOKS 是页面给它的几样：mark(T, key) 一处旁边的待定、留言的小记号；moved(选中的, 业务一栏的) 选中换了，页面跟着记地址；
 // extra(键) 页面给的一级（键以 x: 开头）：{ html() 画布上画什么, up: [要展开的上面几级], cls?: 画布那一层多带的类 }，没有这一样交回 null；
 // offRow(系统, 全局图上的主题) 没有文件夹的主题那一行：{ why 后面写什么, key? 能点的话点了选中哪一样, href? 点了在浏览器新开一页打开的地址, tip? 鼠标停上去说的话 }；badge(T)、sysBadge(系统) 主题、系统那一行后面的条数；
-// bizTail({ row, OPEN, CTX }) 业务一栏最下面页面自己的几行；sysMore(系统)、themeMore(T) 系统、主题两级画布后面接着画的；memTools(T, 成员名) 成员画布上看图的几个标签
+// bizTail({ row, OPEN, CTX }) 业务一栏最下面页面自己的几行；sysMore(系统)、themeMore(T) 系统、主题两级画布后面接着画的；themeSide(T) 主题那一级画布右边的抽屉里画的；memTools(T, 成员名) 成员画布上看图的几个标签
 function makeML(D, HOOKS) {
 'use strict';
 HOOKS = HOOKS || {};
@@ -2130,11 +2156,14 @@ function stageRows(T, S, d, h) {
   entryRows(T, S.entries, d + 1, h);
 }
 function renderBiz() {
-  const h = ['<div class="ch"><b>业务</b>系统 › 主题 › 业务事项 › 段 › 步骤（谁来做什么）</div><div class="cb">'];
-  for (const s of D.systems) {
+  const h = ['<div class="cb">'];
+  // 树根上的一行是整个系统，名字取项目的名字，点这一行收起或者展开；它下面一个上下文是一个业务模块
+  const sysShut = OPEN.has('x:sys-shut');
+  h.push('<div class="tr sys0" style="--d:0" data-tg="x:sys-shut"><span class="tri" title="' + (sysShut ? '展开' : '收起') + '">' + (sysShut ? '▸' : '▾') + '</span><span class="nm"><b>' + esc(PROJECT.name) + '</b></span><small>系统 · ' + D.systems.length + ' 个业务模块</small></div><div class="under">');
+  for (const s of sysShut ? [] : D.systems) {
     const k = K.sys(s);
-    if (s.none) { const nk = 'x:none:' + s.name, can = valid(nk); h.push('<div class="tr off' + (can && CTX === nk ? ' on' : '') + '" style="--d:0"><span class="tri"></span>' + (can ? '<a class="nm" data-go="' + esc(nk) + '"><b>' + esc(s.name) + '</b></a>' : '<span class="nm"><b>' + esc(s.name) + '</b></span>') + '<small>这个系统的业务还没有画</small></div>'); continue; }
-    h.push(row(0, k, true, '<b>' + esc(s.name) + '</b>', (s.topics.length > s.idx.length ? s.topics.length + ' 个主题 · 写了 ' + s.idx.length + ' 个' : s.idx.length + ' 个主题'), '', HOOKS.sysBadge ? HOOKS.sysBadge(s) : ''));
+    if (s.none) { const nk = 'x:none:' + s.name, can = valid(nk); h.push('<div class="tr off' + (can && CTX === nk ? ' on' : '') + '" style="--d:0"><span class="tri"></span>' + (can ? '<a class="nm" data-go="' + esc(nk) + '"><b>' + esc(s.name) + '</b></a>' : '<span class="nm"><b>' + esc(s.name) + '</b></span>') + '<small>这个业务模块的业务还没有画</small></div>'); continue; }
+    h.push(row(0, k, true, '<b>' + esc(s.name) + '</b>', (s.topics.length > s.idx.length ? s.topics.length + ' 个业务主题 · 写了 ' + s.idx.length + ' 个' : s.idx.length + ' 个业务主题'), '', HOOKS.sysBadge ? HOOKS.sysBadge(s) : ''));
     if (!OPEN.has(k)) continue;
     const order = [...(s.topics || []).map((tp) => ({ tp, T: s.idx.find((x) => x.id === tp.id) })), ...s.idx.filter((T) => !(s.topics || []).some((tp) => tp.id === T.id)).map((T) => ({ tp: null, T }))];
     for (const { tp, T } of order) {
@@ -2153,6 +2182,8 @@ function renderBiz() {
       }
     }
   }
+  if (HOOKS.bizTail && !sysShut) h.push(HOOKS.bizTail({ row, OPEN, CTX, part: 'kernel' }));
+  h.push('</div>');
   if (HOOKS.bizTail) h.push(HOOKS.bizTail({ row, OPEN, CTX }));
   h.push('</div>');
   $('col-biz').innerHTML = h.join('');
@@ -2174,7 +2205,7 @@ function renderFn() {
       h.push('<a class="fi' + (SEL === k ? ' on' : '') + '" data-go="' + esc(k) + '" title="' + esc(x.id + ' ' + F.f.name + (x.why ? '（' + x.why + '）' : '')) + '"><i class="dot ' + DOT[F.kind] + '"></i><span class="nm">' + esc(F.f.name) + '</span><small>' + F.kind + '</small></a>');
     }
   }
-  if (!g.groups.length) h.push('<div class="empty">' + (g.kind === 'x' ? '选中一个系统、一个主题或者它下面的一级，这里列出它用到的系统功能' : '这一级下面没有用到系统功能') + '</div>');
+  if (!g.groups.length) h.push('<div class="empty">' + (g.kind === 'x' ? '选中一个业务模块、一个业务主题或者它下面的一级，这里列出它用到的系统功能' : '这一级下面没有用到系统功能') + '</div>');
   h.push('</div>');
   $('col-fn').innerHTML = h.join('');
   const ms = membersFor(CTX, g);
@@ -2190,7 +2221,7 @@ function renderFn() {
     if (!open) continue;
     for (const b of x.behs) { const k = K.beh(x.T, b); const B = x.T.behs[b]; m.push('<a class="bi' + (SEL === k ? ' on' : '') + '" data-go="' + esc(k) + '" title="' + esc(b + ' ' + B.b.name) + '"><span class="nm">' + esc(B.b.name) + '</span>' + (B.b.kind === '公式的计算' ? '<small>公式</small>' : '') + '</a>'); }
   }
-  if (!ms.length) m.push('<div class="empty">' + (g.kind === 'x' ? '选中一个系统、一个主题或者它下面的一级，这里列出它调用到的成员和行为' : '这一级下面没有调用到成员') + '</div>');
+  if (!ms.length) m.push('<div class="empty">' + (g.kind === 'x' ? '选中一个业务模块、一个业务主题或者它下面的一级，这里列出它调用到的成员和行为' : '这一级下面没有调用到成员') + '</div>');
   m.push('</div>');
   $('col-mem').innerHTML = m.join('');
 }
@@ -2209,11 +2240,13 @@ const sec = (title, body, small) => '<div class="msec"><h3 class="msh">' + esc(t
 const tagRow = (label, body) => '<div class="tagrow"><span class="tg">' + esc(label) + '</span><div class="tv">' + body + '</div></div>';
 const otag = (t, k) => (k ? '<a class="ot2" data-go="' + esc(k) + '">' + esc(t) + '</a>' : '<span class="ot2">' + esc(t) + '</span>');
 const madeTag = (n) => (n && n.made ? ' <span class="mmk">' + esc(n.made) + '</span>' : '');
+// 一段场景：写了换行的一段一段分开画
+const leadPs = (t) => String(t).split(/\n+/).map((x) => x.trim()).filter(Boolean).map((x) => '<p class="lead">' + esc(x) + '</p>').join('');
 function storyScene(s) {
   const i = (s || '').indexOf('因此要求：');
-  if (i < 0) return '<p class="lead">' + esc(s || '没有写故事。') + '</p>';
+  if (i < 0) return leadPs(s || '没有写故事。');
   const pain = s.slice(0, i), req = s.slice(i + 5).split(/[；;]/).map((x) => x.replace(/。$/, '').trim()).filter(Boolean);
-  return '<p class="lead">' + esc(pain) + '</p><p class="lead"><b>因此要求</b></p><ul class="lead">' + req.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  return leadPs(pain) + '<p class="lead"><b>因此要求</b></p><ul class="lead">' + req.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
 }
 
 // ================= 泳道图：顶上一排胶囊，往下是虚线的生命线，一小步一条灰横条，横条下面是箭头 =================
@@ -2365,28 +2398,84 @@ function canvasSys(s) {
     return '<div class="mcard go" data-go="' + esc(K.theme(T)) + '"><b>' + esc(T.title) + '</b><div class="cs">' + T.items.length + ' 个业务事项 · ' + T.stepCount + ' 步</div><p>' + esc((T.raw.topic && T.raw.topic.summary) || '') + '</p><ul>'
       + T.items.map((it) => '<li><b>' + esc(it.node.name || '') + '</b>　' + esc(it.node.desc) + '</li>').join('') + '</ul></div>';
   }).join('');
-  return '<h2 class="ttl">' + esc(s.name) + '</h2><p class="meta">系统（上下文）</p>'
+  return '<h2 class="ttl">' + esc(s.name) + '</h2><p class="meta">业务模块（上下文）</p>'
     + '<p class="lead">' + esc(s.background || '全局图里没有写背景。') + '</p>'
-    + sec('主题', '<div class="cards">' + cards + '</div>', '点一个主题往下看')
+    + sec('业务主题', '<div class="cards">' + cards + '</div>', '点一个主题往下看')
     + (HOOKS.sysMore ? HOOKS.sysMore(s) : '');
 }
+// 主题那一级的「输入和数据落点」。输入：从外面交东西进来的命令，就是输入里没有这个主题自己的成员的命令，和没有写谁来办、由别的主题来调用的命令
+const themeInputs = (T) => {
+  const own = T.members.flatMap((m) => [m.name, ...(m.children || []).map((c) => c.name)]).filter(Boolean);
+  const mine = (x) => own.some((nm) => String((x && x.name) || '').includes(nm));
+  return Object.values(T.fns).filter((x) => x.kind === '命令').map((x) => x.f).filter((f) => !(f.who || []).length || !(f.in || []).some(mine));
+};
+// 一个业务事项用到的系统功能落在哪几个成员上：它每一步的命令、接着办的响应调用到的行为所在的成员
+const itemMems = (T, it) => uniq(behsOfFns(T, uniq(it.all.flatMap((e) => fnsOfEntry(T, e).map((x) => x.id)))).map((b) => T.behs[b].member).filter(Boolean));
+const themeIO = (T) => {
+  const tp = T.raw.topic || {};
+  const op = (k) => '<a class="op" data-go="' + esc(k) + '">打开</a>';
+  // 一个输入是哪几个业务事项的：树上哪一步办的是这条命令，就是那一步所在的业务事项的
+  const ins = themeInputs(T).map((f) => '<div class="tc" data-tf="in:' + esc(f.id) + '" data-its="' + esc(T.items.filter((it) => it.all.some((e) => e.fid === f.id)).map((it) => it.gid).join(' ')) + '">' + op(K.fn(T, f.id)) + '<b>' + esc(f.name) + '</b><small>' + esc((f.who || []).length ? '谁交来：' + f.who.join('、') : '别的主题来调用') + '</small>'
+    + ((f.in || []).length ? '<small>带来：' + esc(f.in.map((x) => x.name).join('、')) + '</small>' : '') + '</div>').join('');
+  const outs = T.members.map((m) => { const st = (m.attrs || []).filter((a) => a.class === '状态').flatMap((a) => a.values || []);
+    return '<div class="tc" data-tf="mem:' + esc(m.name) + '">' + op(K.mem(T, m.name)) + '<b>' + esc(m.name) + '</b>' + esc(String(m.note || '').split('。')[0] + (m.note ? '。' : '')) + (st.length ? '<span class="sv">' + st.map((v) => '<i>' + esc(v) + '</i>').join('') + '</span>' : '') + '</div>'; }).join('');
+  // 框的下方：一个业务事项一行，分了段的列它的段，没有分段的列它的步骤
+  const tis = T.items.map((it) => '<div class="ti" data-tf="it:' + esc(it.gid) + '" data-mems="' + esc(itemMems(T, it).join('|')) + '">' + op(K.item(T, it.gid)) + '<span class="tn">' + esc(it.node.name || it.node.desc) + '</span><span class="tch">'
+    + (it.listed ? '<em>只列了</em>' : it.stages.length ? it.stages.map((S) => '<a data-go="' + esc(K.stage(T, S.gid)) + '">' + esc(S.label) + '</a>').join('<em>→</em>')
+      : it.all.map((e) => '<a data-go="' + esc(K.step(T, e.gid)) + '">' + esc(stepLabel(e) + ' ' + fnName(T, e.fid)) + '</a>').join('')) + '</span></div>').join('');
+  return '<div class="tio"><div class="tcol"><h4>输入</h4>' + (ins || '<p class="mut">没有从外面交进来的。</p>') + '</div><i class="tar">→</i>'
+    + '<div class="tbox"><b>' + esc(T.title) + '</b><p>' + esc(tp.summary || '') + '</p><small>' + T.items.length + ' 个业务事项 · ' + T.stepCount + ' 步</small><div class="tis">' + tis + '</div></div>'
+    + '<i class="tar">→</i><div class="tcol"><h4>数据落点</h4>' + (outs || '<p class="mut">还没有成员。</p>') + '</div></div>';
+};
+// 聚焦：鼠标停在一个输入上，它所在的业务事项和这些业务事项的数据落点亮着；停在一个业务事项上，它的输入和数据落点亮着；停在一个成员上，落在它上面的业务事项和这些业务事项的输入亮着。鼠标移出这张图回到原样；在没有鼠标的屏上，点一样聚焦，点空白的地方回到原样
+function tioFocus(tio, tf) {
+  const all = [...tio.querySelectorAll('[data-tf]')], its = all.filter((el) => el.dataset.tf.startsWith('it:'));
+  const old = tio.querySelector('svg.tiow'); if (old) old.remove();
+  all.forEach((el) => el.classList.remove('on'));
+  if (!tf) { tio.classList.remove('foc'); tio.dataset.foc = ''; return; }
+  const gid = (el) => el.dataset.tf.slice(3), mems = (el) => (el.dataset.mems || '').split('|').filter(Boolean);
+  const me = all.find((el) => el.dataset.tf === tf); if (!me) return;
+  const kind = tf.slice(0, tf.indexOf(':')), id = tf.slice(tf.indexOf(':') + 1);
+  const on = kind === 'it' ? [me] : kind === 'in' ? its.filter((el) => (me.dataset.its || '').split(' ').includes(gid(el))) : its.filter((el) => mems(el).includes(id));
+  const pairs = [];
+  for (const it of on) {
+    for (const el of all) {
+      const t = el.dataset.tf;
+      if (t.startsWith('in:') && (el.dataset.its || '').split(' ').includes(gid(it)) && (kind !== 'in' || el === me)) pairs.push([el, it]);
+      if (t.startsWith('mem:') && mems(it).includes(t.slice(4)) && (kind !== 'mem' || el === me)) pairs.push([it, el]);
+    }
+  }
+  tio.classList.add('foc'); tio.dataset.foc = tf; me.classList.add('on'); on.forEach((el) => el.classList.add('on')); pairs.forEach(([a, b]) => { a.classList.add('on'); b.classList.add('on'); });
+  // 三列并排的时候才画线；窄到上下叠着就只亮不画
+  const R = tio.getBoundingClientRect(), ps = [];
+  for (const [a, b] of pairs) {
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); if (ra.right > rb.left) continue;
+    const x1 = ra.right - R.left + 2, y1 = (ra.top + ra.bottom) / 2 - R.top, x2 = rb.left - R.left - 3, y2 = (rb.top + rb.bottom) / 2 - R.top, dx = Math.max(20, (x2 - x1) / 2);
+    ps.push('<path d="M' + x1 + ',' + y1 + ' C' + (x1 + dx) + ',' + y1 + ' ' + (x2 - dx) + ',' + y2 + ' ' + x2 + ',' + y2 + '" marker-end="url(#tioa)"/>');
+  }
+  if (ps.length) tio.insertAdjacentHTML('beforeend', '<svg class="tiow" width="' + R.width + '" height="' + R.height + '"><defs><marker id="tioa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="th"/></marker></defs>' + ps.join('') + '</svg>');
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('mouseover', (ev) => { const el = ev.target && ev.target.closest && ev.target.closest('.tio [data-tf]'); if (!el) return; const tio = el.closest('.tio'); if (tio.dataset.foc !== el.dataset.tf) tioFocus(tio, el.dataset.tf); });
+  document.addEventListener('mouseout', (ev) => { const tio = ev.target && ev.target.closest && ev.target.closest('.tio'); if (tio && !(ev.relatedTarget && tio.contains(ev.relatedTarget))) tioFocus(tio, ''); });
+}
+// 排版变了（窗口变宽变窄）线就对不上了：照原来聚焦的那一样重画
+if (typeof window !== 'undefined' && window.addEventListener && typeof document !== 'undefined' && document.querySelectorAll) window.addEventListener('resize', () => document.querySelectorAll('.tio.foc').forEach((tio) => { const tf = tio.dataset.foc; tio.dataset.foc = ''; tioFocus(tio, tf); }));
 function canvasTheme(T) {
   const tp = T.raw.topic || {}, intro = tp.intro || {};
-  const staged = T.items.filter((it) => it.stages.length), flat = T.items.filter((it) => !it.stages.length);
-  const chains = staged.map((it) => '<div class="chain"><a class="cname" data-go="' + esc(K.item(T, it.gid)) + '">' + esc(it.node.name || it.node.desc) + '</a><div class="cboxes">'
-    + flatStages(it).map((S) => '<a class="cbx" data-go="' + esc(K.stage(T, S.gid)) + '"><b>' + esc(S.label) + '</b><span>' + esc(S.node.desc) + '</span></a>').join('<span class="car">→</span>') + '</div></div>').join('')
-    + (flat.length ? '<div class="chain"><span class="cname">' + (staged.length ? '不分段的事项' : '这些事项都不分段') + '</span><div class="cboxes">'
-      + flat.map((it) => '<a class="cbx" data-go="' + esc(K.item(T, it.gid)) + '"><b>' + esc(it.node.name || '（没有写名字）') + '</b><span>' + esc(itemSmall(it)) + '</span></a>').join('<span class="car"> </span>') + '</div></div>' : '');
-  // 每个人来这里做什么：一个角色一行的表，says 照句号拆成一条条
+  // 每个人来这里做什么：一个角色一个名字，下面是 says 照句号拆成的一条条
   const says = (t) => String(t || '').split('。').map((x) => x.trim()).filter(Boolean).map((x) => '<li>' + esc(x) + '。</li>').join('');
-  const roles = (intro.roles || []).map((r) => '<tr><td class="n"><b>' + esc(r.who) + '</b></td><td><ul>' + says(r.says) + '</ul></td></tr>').join('');
-  return crumb([[T.sys.name, K.sys(T.sys)], [T.title, null]]) + '<h2 class="ttl">' + esc(T.title) + '在做什么</h2>' + MKL(T, 'topic') + '<p class="meta">' + esc(tp.summary || '') + '</p>'
+  const roles = (intro.roles || []).map((r) => '<div class="rl"><b>' + esc(r.who) + '</b><ul>' + says(r.says) + '</ul></div>').join('');
+  const main = crumb([[T.sys.name, K.sys(T.sys)], [T.title, null]]) + '<h2 class="ttl">' + esc(T.title) + '在做什么</h2>' + MKL(T, 'topic') + '<p class="meta">' + esc(tp.summary || '') + '</p>'
     + (tp.note ? '<p class="meta">' + esc(tp.note) + '</p>' : '')
-    + sec('负责的业务场景', '<p class="lead">' + esc(intro.scene || '没有写。') + '</p>')
-    + sec('模块职责', '<ul class="duty">' + (intro.duty || []).map((d) => '<li>' + esc(d) + '</li>').join('') + '</ul>')
-    + sec('主要业务事项', chains + '<p class="lead">' + esc(intro.line || '没有写。') + '</p>')
-    + sec('每个人来这里做什么', roles ? '<table class="tbl roles"><tr><th>谁</th><th>来这里做什么</th></tr>' + roles + '</table>' : '<p class="mut">没有写。</p>')
+    + sec('负责的业务场景', leadPs(intro.scene || '没有写。'))
+    + sec('输入和数据落点', themeIO(T), '左边是从外面交到这个主题手上的，右边是它留下的数据；鼠标停在一样上，看它连着哪个业务事项、落在哪几样数据上，点「打开」去看它')
+    + '<div class="two"><div>' + sec('主题职责', '<ul class="duty">' + (intro.duty || []).map((d) => '<li>' + esc(d) + '</li>').join('') + '</ul>') + '</div><div>'
+    + sec('每个人来这里做什么', roles || '<p class="mut">没有写。</p>') + '</div></div>'
     + (HOOKS.themeMore ? HOOKS.themeMore(T) : '');
+  // 「待定」「留言」是画布右边竖着的两条书签，不占画布的地方：点一条，它的抽屉盖在画布右边展开
+  const side = HOOKS.themeSide ? HOOKS.themeSide(T) : '';
+  return (side ? '<aside class="thd"><div class="pg">' + side + '</div></aside>' : '') + main;
 }
 // 业务事项、段的画布上图上面的三张卡片，从左到右：业务目的（这一句自己）》业务方案（plan.route）》业务数据落点（plan.end）。没有落点的（只有一步的段）只有前两张
 const purposeCards = (n, route, end) => '<div class="pml">' + [['业务目的', '<p class="story">' + esc(n.desc) + madeTag(n) + ' <span class="gid">' + esc(n.id) + '</span></p>'], ['业务方案', route], ...(end == null ? [] : [['业务数据落点', '<p class="story">' + esc(end) + '</p>']])]
@@ -2634,6 +2723,7 @@ function renderCanvas() {
     else if (p.kind === 'mem') h = canvasMem(T, p.id);
   }
   const c = $('canvas'); if (!c) return; c.innerHTML = '<div class="cv' + (p.kind === 'x' && p.x.cls ? ' ' + p.x.cls : '') + '">' + h + '</div>'; c.scrollTop = SEL === DRAWN ? KEEP : 0; DRAWN = SEL; KEEP = 0;
+  if (c.style && c.style.setProperty && c.clientHeight) c.style.setProperty('--cvh', (c.clientHeight - 28) + 'px');
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawWires);
 }
 // 从左到右的图上的线：页面排好以后量各个框的位置，画进一层 SVG；node 里没有排版，不画
@@ -2729,6 +2819,7 @@ function click(ev) {
   const t = ev.target; if (!t || !t.closest) return false;
   const tg = t.closest('[data-tg]'); if (tg) { ev.preventDefault && ev.preventDefault(); toggle(tg.dataset.tg); return true; }
   const go = t.closest('[data-go]'); if (go) { ev.preventDefault && ev.preventDefault(); HI = ''; select(go.dataset.go); return true; }
+  const tio = t.closest('.tio'); if (tio) { const tf = t.closest('[data-tf]'); tioFocus(tio, tf ? tf.dataset.tf : ''); return true; }
   return false;
 }
 // 连线是照画出来以后每个框实际的位置量的，所以排版一变就要重画：窗口变宽变窄；画布变宽变窄（旁边的两栏收起、展开，画布出了竖的滚动条）；一张图自己的大小变了、里面的格子换了行（字体后来才装好也是这一种）。
@@ -2773,13 +2864,14 @@ function ML() {
     offRow: (s, tp) => { const m = BIZ[s.name]?.MODULES?.[tp.id]; return m && !m.folder ? (EXPORT ? { why: '旧写法，没有导出' } : { why: '旧写法', href: oldHref(s.name, 'module/' + tp.id), tip: OLD_TIP }) : { why: '这个主题的业务还没有写' } },
     // 主题那一行后面：没答的待定几条（红）、没处理的留言几条（空心）；系统那一行后面：这个系统里没答的待定一共几条
     badge: (T) => { const v = 'module/' + T.id, n = openOf(T.ctx, v), c = cmOf(T.ctx, v); return (n ? `<i class="bdg" title="还没答的待定 ${n} 条">${n}</i>` : '') + (c ? `<i class="cmn" title="还没处理的留言 ${c} 条">${c}</i>` : '') },
-    sysBadge: (s) => { const n = openCx(s.name); return n ? `<i class="bdg" title="这个系统里还没答的待定 ${n} 条">${n}</i>` : '' },
+    sysBadge: (s) => { const n = openCx(s.name); return n ? `<i class="bdg" title="这个业务模块里还没答的待定 ${n} 条">${n}</i>` : '' },
     bizTail, extra,
     // 事项那一行后面的做不做和先后、事项画布最上面那一行：照做不做和先后的表（导出的一份没有这份数据，都不画）
     itemMark: (T, it) => decMark(decRowOf(T.ctx, T.id, it.gid)),
     itemTop: (T, it) => decBar(decRowOf(T.ctx, T.id, it.gid)),
     sysMore: (s) => `<div class="msec"><h3 class="msh">全局图<small>主题之间主要的业务交流；点一个主题往下看</small></h3><div class="pg" style="margin-top:0">${(BIZ[s.name]?.MAP?.topics ?? []).length ? `<div class="diagram">${drawTop(BIZ[s.name].MAP)}</div>` : '<p class="sub">全局图还没画。</p>'}</div></div>`,
-    themeMore: (T) => { const th = themeOf(T.ctx, T.id); return th ? `<div class="pg">${th.more()}</div>` : '' },
+    themeMore: (T) => { const th = themeOf(T.ctx, T.id); return th ? `<div class="pg">${th.more('tail')}</div>` : '' },
+    themeSide: (T) => { const th = themeOf(T.ctx, T.id); return th ? th.more('side') : '' },
     // 「全局上下文地图」回到哪：什么都没选（画上下文地图）；导出的一份没有上下文地图，回到导出的那个主题或者那个系统
     homeKey: ML_HOME,
     // 选中的换了：页面跟着记下现在在哪个上下文、哪一页，地址跟着变
@@ -2789,9 +2881,11 @@ function ML() {
 const topicKey = (cx, id) => (BIZ[cx]?.MODULES?.[id]?.folder ? 'theme:' + cx + '/' + id : null)
 const OLD_TIP = '旧写法：点了在浏览器新开一页，打开只读的旧页面'
 // 「业务」一栏最下面页面自己的几行：共享内核（最后一行）；「旧写法」一组，默认收起，里面是只有旧写法才有的两样：概念图（概念文件）、流程文件，每一行点了在浏览器新开一页打开旧写法的只读页面
-function bizTail({ row, OPEN }) {
+function bizTail({ row, OPEN, part }) {
   if (EXPORT) return ''
-  let h = CONTEXTS.includes('共享内核') ? row(0, 'x:kernel', false, '<b>共享内核</b>', '共用的概念 ' + PROJECT.kernel.concepts.length + ' 个') : ''
+  // 共享内核那一行属于系统，放在系统下面的最后（part 是 kernel）；别的几组在系统外面
+  if (part === 'kernel') return CONTEXTS.includes('共享内核') ? row(0, 'x:kernel', false, '<b>共享内核</b>', '共用的概念 ' + PROJECT.kernel.concepts.length + ' 个') : ''
+  let h = ''
   const olds = CONTEXTS.filter((cx) => BIZ[cx]).map((cx) => { const b = BIZ[cx]
     return { cx, concepts: (b.MAP?.topics ?? []).filter((t) => b.CONCEPTS?.[t.id]).map((t) => ({ t, subs: b.CONCEPTS[t.id].subs ?? [] })), flows: b.FLOWS ?? [] } }).filter((o) => o.concepts.length || o.flows.length)
   // 「路线甘特图」一组：存着的路线（业务/路线/ 下一份一行），默认展开，点一行在浏览器新开一页，工作台照现在的树出图。单开这一页的时候没有工作台，不列
@@ -2823,7 +2917,7 @@ function extra(k) {
   if (kind === 'kernel') return CONTEXTS.includes('共享内核') && !EXPORT ? { up: [], html: kernelHtml } : null
   const j = arg.indexOf('/'), cx = j < 0 ? arg : arg.slice(0, j), v = j < 0 ? '' : arg.slice(j + 1)
   if (!CONTEXTS.includes(cx) || cx === '共享内核') return null
-  if (kind === 'none') return BIZ[cx] ? null : { up: [], html: () => `<h2 class="ttl">${esc(cx)}</h2><p class="meta">系统（上下文）</p><p class="lead">还没画。这个上下文的业务还没整理；业务的每一步都带着在哪个上下文做，产物落 上下文/${esc(cx)}/业务/。</p>` }
+  if (kind === 'none') return BIZ[cx] ? null : { up: [], html: () => `<h2 class="ttl">${esc(cx)}</h2><p class="meta">业务模块（上下文）</p><p class="lead">还没画。这个上下文的业务还没整理；业务的每一步都带着在哪个上下文做，产物落 上下文/${esc(cx)}/业务/。</p>` }
   if (!BIZ[cx] || !v) return null
   const up = ['sys:' + cx]
   if (kind === 'concepts') return { up, html: () => conceptsHtml(cx, v) }
@@ -3061,17 +3155,21 @@ const refText = (ref) => (typeof ref === 'string' ? fullName(ref) : ref?.topic ?
 const brief = (s, n = 44) => { const t = String(s ?? ''); if (t.length <= n) return t; const k = t.slice(0, n).search(/[：；。][^：；。]*$/); return (k > 14 ? t.slice(0, k) : t.slice(0, n - 1)) + '…' }
 const stepWhere = (r) => `${FEAT[r.in] ? FEAT[r.in].type + '「' + FEAT[r.in].o.name + '」' : SVC[r.in] ? '领域服务「' + SVC[r.in].name + '」' : '行为「' + fullName(r.in) + '」'}第 ${r.step} 步`
 
-// ---------- 主题那一级画布后面接着画的两块：待定、留言。每块能收起，默认收着 ----------
-function more() {
+// ---------- 主题那一级的两块：「待定」「留言」是画布右边竖着的两条书签（part 是 side），点一条，它的抽屉盖在画布右边展开；正在改这个主题的那一句提醒接在画布后面（part 是 tail）。两块默认都收着 ----------
+const isOpen = (k) => !!secOpen[k]
+function more(part) {
   const sec = (k, title, hint, body, cls = '') => {
-    const open = !!secOpen[k]
-    return `<div class="sec${open ? ' open' : ''}${cls}" data-sec="${k}"><div class="sh" data-sec-toggle="${k}"><span class="tri">${open ? '▾' : '▸'}</span><b>${title}</b><span class="hint">${hint}</span>${open ? '<span class="fold">▾ 收起</span>' : ''}</div>${open ? `<div class="sb">${body()}</div>` : ''}</div>`
+    const open = isOpen(k)
+    return `<div class="sec${open ? ' open' : ''}${cls}" data-sec="${k}"><div class="sh" data-sec-toggle="${k}"><span class="tri">${open ? '▾' : '▸'}</span><b>${title}</b><span class="hint">${hint}</span></div>${open ? `<div class="sb">${body()}</div>` : ''}</div>`
   }
   const hot = flash ?? {}, rem = reminders(), nOpen = ASKS.filter((a) => !a.answer).length
+  if (part === 'tail') return (J.locked ? `<p class="lock">${esc(J.locked.role)}正在改这个主题（${esc(J.locked.step)}）。等它交回再答待定：现在答的会被它写回去时盖掉。</p>` : '')
   flash = null
-  return (J.locked ? `<p class="lock">${esc(J.locked.role)}正在改这个主题（${esc(J.locked.step)}）。等它交回再答待定：现在答的会被它写回去时盖掉。</p>` : '')
-    + sec('asks', '待定', `${nOpen ? nOpen + ' 条没答' : ASKS.length ? ASKS.length + ' 条都答了' : '没有待定'}；核对的提醒 ${rem.length} 处`, () => `${asksView(hot.ask)}<div class="lab2">核对的提醒</div>${rem.length ? `<ul class="rem">${rem.map((x) => `<li>${x}</li>`).join('')}</ul>` : '<p class="none">页面自己算的这两样（约束在 mapping 里对上了没有、有没有测试）没有要提醒的。全的核对跑检查工具（tools/check.js）。</p>'}`, nOpen ? ' red' : '')
-    + sec('cms', '留言', (() => { const all = J.comments ?? [], n = all.filter(cmOpen).length; return n ? n + ' 条没处理' : all.length ? all.length + ' 条都处理了' : '没有留言' })(), cmsView)
+  const cmN = (J.comments ?? []).filter(cmOpen).length
+  // 一条书签：一直画着的竖签（带条数，点了展开或者收起）和它的那一块
+  const bk = (k, title, n, cls, html) => `<div class="bk${isOpen(k) ? ' open' : ''}${cls}"><div class="tab" data-sec-toggle="${k}" title="${isOpen(k) ? '点了收起' : '点了展开'}"><b>${title}</b>${n ? `<i class="bn">${n}</i>` : ''}</div>${html}</div>`
+  return bk('asks', '待定', nOpen, nOpen ? ' red' : '', sec('asks', '待定', `${nOpen ? nOpen + ' 条没答' : ASKS.length ? ASKS.length + ' 条都答了' : '没有待定'}；核对的提醒 ${rem.length} 处`, () => `${asksView(hot.ask)}<div class="lab2">核对的提醒</div>${rem.length ? `<ul class="rem">${rem.map((x) => `<li>${x}</li>`).join('')}</ul>` : '<p class="none">页面自己算的这两样（约束在 mapping 里对上了没有、有没有测试）没有要提醒的。全的核对跑检查工具（tools/check.js）。</p>'}`, nOpen ? ' red' : ''))
+    + bk('cms', '留言', cmN, '', sec('cms', '留言', (() => { const all = J.comments ?? []; return cmN ? cmN + ' 条没处理' : all.length ? all.length + ' 条都处理了' : '没有留言' })(), cmsView))
 }
 // 这个主题的东西变了（展开收起、换页签、留了一条言……）：把多级页面重画一遍，画布滚到哪里照旧
 function render() { const ml = ML(); ml.keep(); ml.render() }
@@ -3109,7 +3207,7 @@ function cmRow(c, withAbout) {
 }
 function cmsView() {
   const all = J.comments ?? [], open = all.filter(cmOpen), done = all.filter((c) => !cmOpen(c)).sort((a, b) => String(b.done.at ?? '').localeCompare(String(a.done.at ?? '')))
-  return `<p class="tip">留言是你指着页面上的一处留给业务建模角色的话，写在主题文件夹的 留言.json 里。能留言的地方：主题、业务事项、段、步骤（这三样都是树上的一句目的）、一个成员、成员的一栏、一条命令或者查询或者响应、一个行为、其中的一步、一条命令守着的约束，都在画布上那一级里。${EXPORT ? '' : '点那一处的「＋留言」：画布每一级的标题下面一直有；一步、成员的一栏、守着的约束，要把鼠标移到那一行才显出来。'}留过言的地方旁边有「留言」的小记号，点了看这一处的留言。角色处理完回一句改了什么；没处理的全留着，处理过的留最近 100 条。</p>${EXPORT ? '<p class="lock">这是导出的一份，只能看，不能在这里留言。</p>' : ''}`
+  return `${EXPORT ? '<p class="lock">这是导出的一份，只能看，不能在这里留言。</p>' : ''}`
     + (all.length ? open.map((c) => cmRow(c, true)).join('') + (done.length ? `<div class="lab2">处理过的</div>${done.map((c) => cmRow(c, true)).join('')}` : '') : '<p class="none">没有留言。</p>')
 }
 // 留言的小窗口：指着哪一处、这一处已有的留言、一个写字的框
@@ -3162,7 +3260,7 @@ function asksView(hot) {
       + (opts.length ? `<div class="akr"><i>选项</i><ol>${opts.map((o) => `<li${isLean(o) ? ' class="ln"' : ''}>${esc(o)}${isLean(o) ? `<span class="akl">偏向${a.lean !== o ? '：' + esc(a.lean) : ''}</span>` : ''}</li>`).join('')}</ol></div>` : '')
       + (a.answer ? `<div class="akr"><i>答了</i><span><b>${esc(a.answer)}</b>${a.answeredAt ? '　' + esc(a.answeredAt) : ''}</span></div>` : EXPORT ? '<div class="akr"><i>答</i><span class="none">还没答</span></div>' : `<div class="akr akb"><i>答</i><span>${opts.map((o, i) => btn(a, o, i === 0)).join('')}${btn(a, '另说', false, true)}</span></div>`) + '</div>'
   }
-  return `<p class="tip">待定写在主题文件夹的第六个文件 待定.json 里，一条一问：问的话、它问的是哪一样、偏向、选项。点「问的是」后面那一样，目的在画布上选中它所在的那一级（业务事项、段或者步骤），约束照它挂着的那一句目的选，属性和成员在画布上画出那个成员，一步在画布上画出那条命令、那个行为或者领域服务。被问着的那一样旁边有一个「待定」的小记号，点了回到这里。${EXPORT ? '' : '没答的一条最下面是答的按钮，点一个就是答了。'}</p>${EXPORT ? '<p class="lock">这是导出的一份，只能看，不能在这里答：在这里答了不会存下来。要答，到工作台的业务页上答。</p>' : ''}${ASKS.map(one).join('')}`
+  return `${EXPORT ? '<p class="lock">这是导出的一份，只能看，不能在这里答：在这里答了不会存下来。要答，到工作台的业务页上答。</p>' : ''}${ASKS.map(one).join('')}`
 }
 // 核对的提醒：和 生成并核对整个主题.js 同样两条办法，页面自己算
 function reminders() {
@@ -3310,7 +3408,7 @@ function click(e) {
     if ((n = hit('[data-ml-go]'))) return (toML(n.dataset.mlGo, n.dataset.mlHi ?? ''), true)
     // 多级页面自己的点击：开合、选中一样、后退、全局上下文地图
     if (ML().click(e)) return true
-    if ((n = hit('[data-sec-toggle]'))) { secOpen[n.dataset.secToggle] = !secOpen[n.dataset.secToggle]; return (render(), true) }
+    if ((n = hit('[data-sec-toggle]'))) { { const k = n.dataset.secToggle, on = !isOpen(k); if (on && (k === 'asks' || k === 'cms')) secOpen[k === 'asks' ? 'cms' : 'asks'] = false; secOpen[k] = on } return (render(), true) }
     if (t.id === 'pop') { wins = wins.slice(0, -1); drawPop(); return true }
     return false
   })()
@@ -3549,7 +3647,7 @@ const LEG = {
 }
 // 整页分两块，和工作台别的页一样：左边栏（页面里写死的 #biznav）只放「业务」这一棵树；右侧展示区域左边是一条竖条，「系统功能」在上、「成员」在下，右边是画布。「后退」「全局上下文地图」在顶栏右上角；怎么用的那一句话只在什么都没选的那一屏上写。
 // 右侧的骨架只画一次，里面的内容由多级页面画
-const ML_HINT = '怎么用：左边栏的一棵树是业务本身（系统 › 主题 › 业务事项 › 段 › 步骤），可以同时展开几路，小三角只管开合，点名字才选中；它右边上下叠着的两块是系统之内（上面系统功能，下面成员）。选中哪一级，画布画哪一级。'
+const ML_HINT = '怎么用：左边栏的一棵树是业务本身（系统 › 业务模块 › 业务主题 › 业务事项 › 段 › 步骤），可以同时展开几路，小三角只管开合，点名字才选中；它右边上下叠着的两块是系统之内（上面系统功能，下面成员）。选中哪一级，画布画哪一级。'
 let shellDrawn = false
 function drawShell() {
   if (shellDrawn) return
@@ -3573,7 +3671,7 @@ const xHead = (cx, parts, title, meta) => `<div class="crumb">${ML().valid('sys:
 // 什么都没选：上下文地图，和各上下文到哪一步
 function homeHtml() {
   return `<h2 class="ttl">上下文地图</h2><p class="meta">${esc(PROJECT.name)} · ${PROJECT.contexts.length} 个上下文 + 共享内核</p><p class="howto">${ML_HINT}</p>
-    <p class="lead">项目下面一层是上下文，各有自己的业务、模型、代码；左边「业务」一栏里一个上下文是一行系统。上下文之间只靠事件和查询来往，线上写的就是谁把什么给谁；几个上下文都用的概念放共享内核，各自引它。</p>
+    <p class="lead">项目下面一层是上下文，各有自己的业务、模型、代码；左边「业务」一栏里一个上下文是一个业务模块。上下文之间只靠事件和查询来往，线上写的就是谁把什么给谁；几个上下文都用的概念放共享内核，各自引它。</p>
     <div class="pg"><div class="diagram cxmap">${drawCxMap()}</div>
     <div class="legend"><span><span class="sw" style="background:#fdf6d5;border-color:#b45309"></span>事件：箭头从发的指向听的</span><span><span class="sw dash" style="background:#fdeee0;border-color:#c2410c"></span>查询：箭头从问的指向答的</span></div>
     <div class="diagram cxmap" style="margin-top:12px;padding:14px 18px"><div class="cap">各上下文到哪一步 · 从各自文件夹里数出来；事项一格是做完的 / 定了做的业务事项</div>${cxTable()}</div>${decTable()}</div>`

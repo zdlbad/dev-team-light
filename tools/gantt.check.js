@@ -30,7 +30,7 @@ const all = {}
 const walk = x => { all[x.key] = x; x.kids.forEach(walk) }
 D.items.forEach(walk)
 const edge = (from, to, kind) => D.edges.some(e => e.from === from && e.to === to && e.kind === kind)
-check('经过的过程：样板的路线写了三个，交给了页面；页面画讲解的卡片、顶上的横带，属于一个过程的行左边铺它的颜色', (D.phases || []).length === 3 && D.phases.every(x => x.name && x.say && x.items.length) && html.includes('class="phsay"') && html.includes('class="row ph"') && html.includes('PHOF[n.key]'))
+check('经过的过程：样板的路线写了三个，交给了页面；页面画讲解的卡片、顶上的横带，属于一个过程的行左边铺它的颜色', (D.phases || []).length === 3 && D.phases.every(x => x.name && x.say && x.items.length) && html.includes('class="phsay"') && html.includes('class="row ph') && html.includes('PHOF[n.key]'))
 check('点一个过程或者一个主题，属于它的亮着；和点框的高亮同一时刻只留一样', html.includes("closest('[data-ph], [data-topic]')") && html.includes('picked = null   //') && html.includes('picked = picked === k ? null : k; FOCUS = null'))
 check('路线里的六项都在', D.items.length === 6, D.items.map(x => x.key))
 check('只取一步的那一项是一步', all['g2/g-2.1'] && all['g2/g-2.1'].kind === 'step')

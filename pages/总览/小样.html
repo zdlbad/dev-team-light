@@ -345,7 +345,7 @@ function stageChips(p, mockup) {
 
 // 左边栏：框架画上下文那一层；这页交最上面「所有项目」一行、每个上下文行右边的小字，和展开后下面的三行（在干、等你答、定了做的段做完几个）
 Shell.init({ contexts: CONTEXTS, page: {
-  top: () => [{ act: 'projects', text: '所有项目', href: '#' + encodeURIComponent('所有项目'), badge: `${PROJECTS.length} 个项目`, on: view === 'projects' }],
+  top: () => [{ above: true, act: 'projects', text: '所有项目', href: '#' + encodeURIComponent('所有项目'), badge: `${PROJECTS.length} 个项目`, on: view === 'projects' }],
   pickTop: () => { view = 'projects'; setHash('所有项目'); render() },
   badge: (cx) => { const n = SCENE.waiting.filter((q) => q.context === cx && !answered[q.id]).length; return n ? `${n} 等你答` : '' },
   items: (cx) => {

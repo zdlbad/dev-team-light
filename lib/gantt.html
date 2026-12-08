@@ -36,8 +36,15 @@ header p { margin: 0; color: var(--ink-2); max-width: 900px; }
 .key[hidden] { display: none; }
 .key i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; }
 .key svg { width: 34px; height: 10px; }
-.wrap { margin: 0 24px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); overflow-x: auto; }
-.chart { position: relative; }
+/* 整页不滚：上方的标题、过程的卡片、图例留在原处，图在自己的框里滚；窗口矮到图的框不足 220 像素高时才整页滚 */
+body { height: 100vh; display: flex; flex-direction: column; }
+body > * { flex: none; }
+.wrap { margin: 0 24px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); overflow: auto; flex: 0 1 auto; min-height: 220px; }
+.chart { position: relative; width: max-content; min-width: 100%; }
+/* 图顶的图头粘在框的顶上；经过的过程有几行，每一行的 top 写在行上 */
+.row.head, .row.ph { position: sticky; top: 0; z-index: 6; background: var(--panel); }
+.row.ph:hover { background: var(--panel); }
+.row.ph.last { box-shadow: 0 1px 0 var(--line); }
 .row { display: flex; height: 34px; border-top: 1px solid var(--line); cursor: pointer; }
 .row.head { height: 30px; border-top: 0; cursor: default; color: var(--ink-3); font-size: 12px; }
 .row:hover:not(.head), .row.on { background: var(--accent-bg); }
@@ -101,7 +108,7 @@ svg.lines path.dim { opacity: .18; }
 .detail dd { margin: 0; }
 .detail ul { margin: 0; padding-left: 18px; }
 .detail .tag { font-size: 11px; padding: 0 6px; border-radius: 3px; border: 1px solid var(--line); color: var(--ink-2); margin-right: 6px; }
-.foot { color: var(--ink-3); font-size: 12px; margin: 8px 24px 0; }
+.foot { color: var(--ink-3); font-size: 12px; margin: 8px 24px 0; padding-bottom: 10px; }
 /* 嵌在业务页画布里的时候（地址带 embed=1）：不要标题、不要自己的明暗按钮，明暗跟着外面的页面 */
 body.embed { background: transparent; }
 body.embed header, body.embed #mode { display: none; }
@@ -187,7 +194,7 @@ function draw() {
   for (let i = 0; i < D.slots; i++) h += '<span style="left:' + (i * W) + 'px;width:' + W + 'px">' + (i === 0 ? '先' : i === D.slots - 1 ? '后' : '·') + '</span>'
   h += '</div></div>'
   PHL.forEach((line, l) => {
-    h += '<div class="row ph"><div class="name">' + (l === 0 ? '经过的过程' : '') + '</div><div class="track" style="width:' + (D.slots * W + 24) + 'px">'
+    h += '<div class="row ph' + (l === PHL.length - 1 ? ' last' : '') + '" style="top:' + (HEAD + l * H) + 'px"><div class="name">' + (l === 0 ? '经过的过程' : '') + '</div><div class="track" style="width:' + (D.slots * W + 24) + 'px">'
     for (const p of line) h += '<div class="phb' + (FOCUS && !(FOCUS.kind === 'ph' && FOCUS.no === p.no) ? ' off' : '') + (FOCUS && FOCUS.kind === 'ph' && FOCUS.no === p.no ? ' sel' : '') + '" data-ph="' + p.no + '" title="' + esc(p.say) + '" style="--pc:var(--p' + p.c + ');top:6px;left:' + (p.s * W + 6) + 'px;width:' + ((p.e - p.s) * W - 12) + 'px"><i>' + CIRC[p.no - 1] + '</i>' + esc(p.name) + '</div>'
     h += '</div></div>'
   })

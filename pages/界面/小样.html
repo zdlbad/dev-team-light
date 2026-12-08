@@ -386,7 +386,7 @@ function crossOf(to, here) {
 const navOpen = {}
 let navAt = []   // 上一次画左边栏时正在看的那一串，切换时才去打开新的
 const tri = (key, open) => `<span class="tri" data-tg="1" data-key="${esc(key)}" data-open="${open ? 1 : 0}" title="${open ? '收起' : '展开'}">${open ? '▾' : '▸'}</span>`
-const PAD = (d) => 14 + d * 12   // 第几层缩进多少
+const PAD = (d) => 18 + d * 12   // 第几层缩进多少
 // 主题、事项、派活的单位那一行：三角、名字（可折行）、红点、已定几屏。on 是正在看的这一份（亮），at 是正在看的那一串上别的行（加粗）
 function rowOf({ href, d, key, open, on, at, text, n, dc }) {
   const self = on || at ? ` data-tg="1" data-key="${esc(key)}" data-open="${open ? 1 : 0}"` : ''

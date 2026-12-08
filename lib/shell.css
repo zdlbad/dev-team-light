@@ -43,7 +43,7 @@ a { color: var(--accent-ink); }
 
 /* 顶栏：一条深色的实底；当前页字变白、下面一条线 */
 .topbar { flex: none; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 14px; background: var(--top-bg); color: var(--top-ink); font-size: 13px; }
-.topbar b { margin-right: 16px; font-size: 14px; font-weight: 700; color: var(--top-ink); }
+.topbar b { margin-right: 16px; font-size: 14px; font-weight: 700; letter-spacing: 2px; white-space: nowrap; color: var(--top-ink); }
 .topbar a, .topbar span { padding: 10px 12px; color: var(--top-ink-2); text-decoration: none; }
 .topbar a:hover { background: var(--top-hover); color: var(--top-ink); }
 .topbar a.on, .topbar span.on { color: var(--top-ink); font-weight: 600; box-shadow: inset 0 -3px 0 var(--top-on); }
@@ -77,38 +77,67 @@ nav i, .topbar i, i.open { font-style: normal; }
 
 /* 左边栏 + 主区：之间一条线，主区直接铺满 */
 .wrap { flex: 1; min-height: 0; display: flex; align-items: stretch; background: var(--bg); }
-nav { width: 280px; flex: none; min-height: 0; overflow: auto; border-right: 1px solid var(--side-line); background: var(--side); color: var(--side-ink); padding: 4px 0 24px; font-size: 13px; scrollbar-color: color-mix(in srgb, var(--side-ink-3) 45%, transparent) transparent; }
+nav { width: 310px; flex: none; min-height: 0; overflow: auto; border-right: 1px solid var(--side-line); background: var(--side); color: var(--side-ink); padding: 4px 0 24px; font-size: var(--nr-fs); line-height: var(--nr-lh);
+  /* 左边栏的行：所有页面同一套尺寸。字号、行高、上下的空、小三角和名字之间的空、每一层缩进多少、最外一层从哪开始 */
+  --nr-fs: 12.5px; --nr-lh: 1.5; --nr-py: 4px; --nr-gap: 4px; --nr-step: 12px; --nr-base: 6px; scrollbar-color: color-mix(in srgb, var(--side-ink-3) 45%, transparent) transparent; }
 main { flex: 1; min-width: 0; overflow: auto; padding: 20px 28px; background: var(--bg); }
 
 /* —— 3. 左边栏的行：三种行同一套尺寸，都是平的；当前所在的那一页换底色、左边一道强调色 —— */
-nav .cx, nav .cx.proj { display: flex; align-items: center; gap: 6px; margin: 1px 0; padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--side-ink); cursor: pointer; text-decoration: none; background: transparent; }
+nav .cx, nav .cx.proj { display: flex; align-items: baseline; gap: var(--nr-gap); margin: 1px 0; padding: var(--nr-py) 8px var(--nr-py) var(--nr-base); font-size: var(--nr-fs); font-weight: 600; color: var(--side-ink); cursor: pointer; text-decoration: none; background: transparent; }
 nav .cx:hover { background: var(--side-hover); }
+/* 最上面一行是整个系统；它下面的业务模块往里缩一格。这两行的间距、字号、缩进照业务页左边栏的树 */
+nav .sys0, nav .under > .cx, nav .under > .cx.proj { display: flex; align-items: baseline; gap: var(--nr-gap); margin: 1px 0; padding: var(--nr-py) 8px var(--nr-py) var(--nr-base); font-size: var(--nr-fs); line-height: var(--nr-lh); color: var(--side-ink); cursor: pointer; white-space: nowrap; }
+nav .sys0:hover { background: var(--side-hover); }
+nav .sys0 .tri, nav .under > .cx .tri { display: inline-block; width: 12px; text-align: center; color: var(--side-ink-3); font-size: 9px; flex: none; }
+nav .sys0 small, nav .under > .cx small { margin-left: 0; font-size: 11px; font-weight: 400; color: var(--side-ink-3); overflow: hidden; text-overflow: ellipsis; }
+nav .under { margin-left: var(--nr-step); }
+/* 没有小三角的行，名字和有小三角的行对齐：多让出一个小三角加一个空（16 像素） */
+nav a.cx.proj, nav .under > a.cx.proj { padding-left: calc(var(--nr-base) + 16px); }
+nav > .sys0:first-child { margin-top: 5px; }
 nav > .cx:first-child { margin-top: 4px; }
 nav .cx .tri, nav .gn .tri, nav a.sub .tri { display: inline-block; width: 12px; color: var(--side-ink-3); font-size: 10px; font-weight: 400; }
 nav .cx small { margin-left: auto; font-weight: 400; color: var(--side-ink-3); font-size: 11px; }
 /* 上下文那一行：展开了、是当前的，也只加粗，不换底色 */
 nav div.cx.on { background: transparent; color: var(--side-ink); }
 /* 项目级的链接（上下文地图、全局结构、总览、全项目）和上下文之间一条细线 */
-nav .cx.proj + div.cx { position: relative; margin-top: 11px; }
-nav .cx.proj + div.cx::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; height: 1px; background: var(--side-line); pointer-events: none; }
 /* 组名 */
-nav .gn { padding: 10px 18px 4px; font-size: 11.5px; letter-spacing: .3px; color: var(--side-ink-3); font-weight: 600; }
+nav .gn { padding: 6px 8px 2px calc(var(--nr-step) + var(--nr-base) + 16px); font-size: 11.5px; letter-spacing: .3px; color: var(--side-ink-3); font-weight: 600; }
 nav .gn.fold { padding: 6px 10px; }
 nav .gn.fold:hover { background: var(--side-hover); color: var(--side-ink-2); }
 nav .gb .gn.fold { padding-left: 24px; }
 /* 条目 */
-nav a.sub, nav a.sub2 { display: block; margin: 1px 0; padding: 5px 16px 5px 22px; color: var(--side-ink-2); text-decoration: none; font-size: 12.5px; }
-nav a.sub2 { padding-left: 38px; }
+nav a.sub, nav a.sub2 { display: block; margin: 1px 0; padding: var(--nr-py) 8px var(--nr-py) calc(var(--nr-step) + var(--nr-base) + 16px); color: var(--side-ink-2); text-decoration: none; font-size: var(--nr-fs); }
+nav a.sub2 { padding-left: calc(var(--nr-step) * 2 + var(--nr-base) + 16px); }
 nav .gb .gb a.sub { padding-left: 38px; }
 nav a.sub:hover, nav a.sub2:hover { background: var(--side-hover); color: var(--side-ink); }
 nav a.sub.on, nav a.sub2.on, nav a.cx.proj.on { background: var(--side-on-bg); color: var(--side-on-ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
 nav a.sub2 small { color: var(--side-ink-3); margin-right: 5px; font-size: 10px; }
-nav .tn { padding: 3px 16px 3px 30px; font-size: 12.5px; color: var(--side-ink-2); display: flex; align-items: center; gap: 8px; }
+nav .tn { padding: 3px 8px 3px calc(var(--nr-step) + var(--nr-base) + 16px); font-size: var(--nr-fs); color: var(--side-ink-2); display: flex; align-items: center; gap: 8px; }
 nav .tn.clip { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 nav .tn b { font-weight: 600; color: var(--side-ink); }
 nav .tn .id, nav .tn.none { color: var(--side-ink-3); }
 nav .tn .bar { flex: 1; height: 5px; border-radius: 2px; background: var(--area); overflow: hidden; max-width: 80px; }
 nav .tn .bar i { display: block; height: 100%; background: var(--data-line); }
+/* 业务页的左边栏（一棵自己画的树，行是 .tr，第几层写在 --d 上）：尺寸照上面的变量，鼠标停上去和选中的样子和别的行一样 */
+nav.biznav{display:block;flex:none;min-width:0;overflow-x:hidden;padding:4px 0 24px;background:var(--side);color:var(--side-ink);font-size:12.5px;line-height:1.5}
+nav.biznav .col{width:auto;overflow:visible;background:transparent;border-right:0;font-size:12.5px}
+nav.biznav .col .ch{position:static;background:transparent;border-bottom:0;padding:6px 18px 4px;color:var(--side-ink-3);font-size:11.5px}
+nav.biznav .col .ch b{color:var(--side-ink-2);font-size:11.5px;letter-spacing:.3px}
+nav.biznav .col .cb{padding:2px 0 0}
+nav.biznav .col .tr{margin:1px 0;border-radius:0;gap:var(--nr-gap);padding:var(--nr-py) 8px var(--nr-py) calc(var(--d) * var(--nr-step) + var(--nr-base));font-size:var(--nr-fs);line-height:var(--nr-lh)}
+nav.biznav .col .tr.sys0{margin-top:5px}
+nav.biznav .col .tr:has(a.nm):hover{background:var(--side-hover)}
+nav.biznav .col .tr .nm{color:var(--side-ink-2)}nav.biznav .col .tr .nm b{color:var(--side-ink)}
+nav.biznav .col .tr small,nav.biznav .col .tr .tri{color:var(--side-ink-3)}
+nav.biznav .col .tr.on,nav.biznav .col .tr.off.on{background:var(--side-on-bg);box-shadow:inset 3px 0 0 var(--accent)}
+nav.biznav .col .tr.on .nm,nav.biznav .col .tr.on .nm b{color:var(--side-on-ink);font-weight:600}
+nav.biznav .col .tr.off .nm,nav.biznav .col .tr.off .nm b,nav.biznav .col .tr.cap .nm,nav.biznav .col .tr.br .nm{color:var(--side-ink-3)}
+nav.biznav .col .tr.off.on .nm,nav.biznav .col .tr.off.on .nm b{color:var(--side-on-ink)}
+nav.biznav .col .tr.oldg{margin-top:12px;padding-top:4px;border-top:0;position:relative}
+nav.biznav .col .tr.oldg::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:var(--side-line)}
+nav.biznav .col i.bdg{background:var(--bad)}
+nav.biznav .col .tr.no .nm,nav.biznav .col .tr.no .nm b{color:var(--side-ink-3)}
+nav.biznav .col .tr.no.on .nm,nav.biznav .col .tr.no.on .nm b{color:var(--side-on-ink)}
 nav .open, nav a.sub .open, nav .gn .open { background: var(--bad) !important; color: #fff !important; font-variant-numeric: tabular-nums; }
 
 /* —— 4. 各页共用的组件 —— */

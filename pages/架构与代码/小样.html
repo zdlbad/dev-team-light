@@ -254,7 +254,7 @@ const hashOf = (...xs) => '#' + xs.map(encodeURIComponent).join('/')
 
 Shell.init({ contexts: CONTEXTS, page: {
   top: () => [{ href: '#全局结构', text: '全局结构', on: view === 'global' }],
-  badge: (c) => (TARGET[c] ? TARGET[c].themes.length + ' 个主题' : c === '共享内核' ? '共用的概念' : ''),
+  badge: (c) => (TARGET[c] ? TARGET[c].themes.length + ' 个业务主题' : c === '共享内核' ? '共用的概念' : ''),
   items: (c) => {
     if (c === '共享内核') return Shell.line('共享内核没有代码，只有概念', true)
     const ts = (TARGET[c]?.themes ?? []).map((t) => Shell.link(hashOf(c, t.id), t.title, view === 'topic' && c === cx && t.id === topic)).join('') || Shell.line('还没有照新写法写的主题', true)
