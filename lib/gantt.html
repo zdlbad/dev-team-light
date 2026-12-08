@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>路线甘特图</title>
+<style>
+:root {
+  --bg: #f7f6f3; --panel: #ffffff; --ink: #1d1d1b; --ink-2: #55534e; --ink-3: #8a877f; --line: #dedbd3; --accent: #2563eb; --accent-bg: #e8efff;
+  --t0: #2563eb; --t1: #0f8a5f; --t2: #b45309; --t3: #7c3aed;
+  --r0: #c2410c; --r0-bg: #ffe3d1; --r1: #0e7490; --r1-bg: #d3f1f7; --r2: #a21caf; --r2-bg: #f8dcfb; --r3: #4d7c0f; --r3-bg: #e4f3c9; --r4: #b91c5c; --r4-bg: #fddbe8; --r5: #4338ca; --r5-bg: #e0e0ff;
+  --rx: #6b6962; --rx-bg: #ecebe6; --wait: #b8b5ad;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --bg: #18181a; --panel: #222225; --ink: #ecebe7; --ink-2: #b5b2ab; --ink-3: #85827b; --line: #3a3a3e; --accent: #7aa2ff; --accent-bg: #26314d;
+  --t0: #7aa2ff; --t1: #4ade80; --t2: #f0a94e; --t3: #b79cff;
+  --r0: #fb923c; --r0-bg: #4a2a16; --r1: #38bdf8; --r1-bg: #123a4a; --r2: #e879f9; --r2-bg: #46204c; --r3: #a3e635; --r3-bg: #2c3d14; --r4: #fb7185; --r4-bg: #4a1c28; --r5: #a5b4fc; --r5-bg: #2b2d5c;
+  --rx: #a09d96; --rx-bg: #333336; --wait: #5a5a60;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #18181a; --panel: #222225; --ink: #ecebe7; --ink-2: #b5b2ab; --ink-3: #85827b; --line: #3a3a3e; --accent: #7aa2ff; --accent-bg: #26314d;
+  --t0: #7aa2ff; --t1: #4ade80; --t2: #f0a94e; --t3: #b79cff;
+  --r0: #fb923c; --r0-bg: #4a2a16; --r1: #38bdf8; --r1-bg: #123a4a; --r2: #e879f9; --r2-bg: #46204c; --r3: #a3e635; --r3-bg: #2c3d14; --r4: #fb7185; --r4-bg: #4a1c28; --r5: #a5b4fc; --r5-bg: #2b2d5c;
+  --rx: #a09d96; --rx-bg: #333336; --wait: #5a5a60;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+header { padding: 18px 24px 10px; }
+h1 { margin: 0 0 4px; font-size: 20px; }
+header p { margin: 0; color: var(--ink-2); max-width: 900px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 8px 24px 12px; font-size: 12px; color: var(--ink-2); }
+.bar button { font: inherit; padding: 3px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.key { display: inline-flex; align-items: center; gap: 5px; }
+.key[hidden] { display: none; }
+.key i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; }
+.key svg { width: 34px; height: 10px; }
+.wrap { margin: 0 24px; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); overflow-x: auto; }
+.chart { position: relative; }
+.row { display: flex; height: 34px; border-top: 1px solid var(--line); cursor: pointer; }
+.row.head { height: 30px; border-top: 0; cursor: default; color: var(--ink-3); font-size: 12px; }
+.row:hover:not(.head), .row.on { background: var(--accent-bg); }
+.name { flex: none; width: 380px; padding: 0 10px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; border-right: 1px solid var(--line); position: sticky; left: 0; background: inherit; z-index: 3; }
+.row:not(:hover):not(.on) .name { background: var(--panel); }
+.name .tri { width: 12px; flex: none; color: var(--ink-3); font-size: 10px; }
+.name b { font-weight: 600; }
+.name .t { overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.name .tell { flex: none; font-size: 11px; color: var(--accent); cursor: pointer; }
+.b, .w { cursor: pointer; }
+.row.dim .b, .row.dim .w { opacity: .18; }
+.row.dim .name > * { opacity: .5; }
+body.embed .name .t { cursor: pointer; }
+body.embed .name .t:hover { text-decoration: underline; }
+.name small { color: var(--ink-3); font-size: 11px; flex: none; }
+.chip { flex: none; font-size: 11px; padding: 0 6px; border-radius: 3px; border: 1px solid var(--line); color: var(--ink-2); }
+.track { position: relative; flex: none; }
+.row.head .track span { position: absolute; top: 5px; text-align: center; }
+.b { position: absolute; top: 6px; height: 22px; border-radius: 3px; border: 1px solid; font-size: 12px; line-height: 20px; padding: 0 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b.thin { top: 13px; height: 8px; padding: 0; }
+.b.box { background: color-mix(in srgb, currentColor 22%, transparent); }
+.b.box span { color: var(--ink); }
+.b.step { border-left-width: 5px; color: var(--ink); }
+.b.opt { border-style: dashed; background: transparent !important; }
+.w { position: absolute; top: 6px; height: 22px; border-radius: 3px; font-size: 11px; line-height: 22px; padding: 0 6px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--wait) 5px 6px); border: 1px dashed var(--wait); }
+/* 经过的过程：标题下面的一串讲解，和图顶上跟格子对齐的横带 */
+.phsay { display: flex; align-items: stretch; gap: 8px; margin: 0 24px 14px; flex-wrap: wrap; }
+:root { --p0: #8b5cf6; --p1: #d97706; --p2: #db2777; --p3: #0d9488; --p4: #64748b; }
+.phsay .c { flex: 1 1 300px; max-width: 760px; border: 1px solid var(--line); border-radius: 3px; padding: 12px 16px; background: var(--panel); font-size: 13px; line-height: 1.8; color: var(--ink-2); border-top: 3px solid var(--pc); }
+.phsay .c b { display: block; color: var(--ink); font-size: 13px; }
+.phsay .c b i { font-style: normal; color: var(--pc); margin-right: 6px; }
+.phsay .ar { align-self: center; color: var(--ink-3); }
+.row.ph .name { color: var(--ink-2); font-size: 12px; }
+.row.ph .track { position: relative; }
+.phb { position: absolute; height: 22px; box-sizing: border-box; border: 1px solid var(--pc); border-radius: 3px; background: color-mix(in srgb, var(--pc) 18%, var(--panel)); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 20px; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phb i { font-style: normal; color: var(--pc); margin-right: 5px; }
+svg.lines path.guide { stroke: var(--pc); stroke-width: 1; stroke-dasharray: 2 4; opacity: .55; }
+[data-ph], [data-topic] { cursor: pointer; }
+.phb.off { opacity: .3; }
+.phb.sel, .phsay .c.sel, .key.sel { outline: 2px solid var(--pc, var(--accent)); outline-offset: 2px; border-radius: 3px; }
+svg.lines.faint path:not(.guide) { opacity: .25; }
+svg.lines { position: absolute; top: 0; pointer-events: none; z-index: 2; }
+svg.lines path { fill: none; stroke: var(--ink-3); stroke-width: 1.4; }
+/* 路线上的先后是细线；树上记着的依赖（要调用别的主题的命令）是粗的深色线 */
+svg.lines path.seq { stroke-width: 1; }
+svg.lines path.tree { stroke: var(--ink-2); stroke-width: 2.2; }
+svg.lines path.judged { stroke-dasharray: 5 4; }
+svg.lines path.call { stroke-dasharray: 1.5 3; }
+svg.lines path.hot { stroke: var(--accent); stroke-width: 2.2; }
+svg.lines path.dim { opacity: .18; }
+.detail { position: fixed; right: 24px; bottom: 24px; z-index: 20; width: 520px; max-width: calc(100vw - 32px); max-height: 70vh; display: none; flex-direction: column; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); box-shadow: 0 10px 32px rgba(0,0,0,.28); }
+.detail.show { display: flex; }
+.detail .grip { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--line); cursor: move; user-select: none; }
+.detail .grip h2 { flex: 1; margin: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail .grip button { font: inherit; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; padding: 2px 8px; border-radius: 3px; }
+.detail .grip button:hover { background: var(--accent-bg); }
+.detail .body { overflow: auto; padding: 12px 16px 16px; }
+.detail dl { margin: 0; display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; }
+.detail dt { color: var(--ink-3); }
+.detail dd { margin: 0; }
+.detail ul { margin: 0; padding-left: 18px; }
+.detail .tag { font-size: 11px; padding: 0 6px; border-radius: 3px; border: 1px solid var(--line); color: var(--ink-2); margin-right: 6px; }
+.foot { color: var(--ink-3); font-size: 12px; margin: 8px 24px 0; }
+/* 嵌在业务页画布里的时候（地址带 embed=1）：不要标题、不要自己的明暗按钮，明暗跟着外面的页面 */
+body.embed { background: transparent; }
+body.embed header, body.embed #mode { display: none; }
+body.embed .bar { padding: 0 0 8px; }
+body.embed .phsay { margin: 0 0 12px; }
+body.embed .wrap, body.embed .foot { margin-left: 0; margin-right: 0; }
+body.embed .foot { padding-bottom: 8px; }
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><p id="say"></p></header>
+<div class="bar">
+  <button id="open">全部展开</button><button id="shut">全部收起</button><button id="mode">切换明暗</button>
+  <span id="themes"></span><span id="roles"></span>
+  <span class="key" data-has="seq"><svg><path d="M0 5H34" stroke="currentColor" stroke-width="1"/></svg>路线上的先后</span>
+  <span class="key" data-has="tree"><svg><path d="M0 5H34" stroke="currentColor" stroke-width="2.4"/></svg>依赖：要调用别的主题的命令</span>
+  <span class="key" data-has="judged"><svg><path d="M0 5H34" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4"/></svg>业务建模照场景判断的依赖</span>
+  <span class="key" data-has="call"><svg><path d="M0 5H34" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.5 3"/></svg>办的时候去查</span>
+  <span class="key" data-has="opt"><i style="border:1px dashed var(--ink-3)"></i>可选的一步</span>
+  <span class="key" data-has="wait"><i style="background:repeating-linear-gradient(135deg,transparent 0 5px,var(--wait) 5px 6px);border:1px dashed var(--wait)"></i>等系统外面</span>
+</div>
+<div class="wrap"><div class="chart" id="chart"></div></div>
+<p class="foot" id="dates"></p>
+<div class="detail" id="detail"></div>
+<script>
+const D = /*DATA*/null
+const H = 34, HEAD = 30, NAME = 380
+// 一格的宽：平常 104；格子少、窗口里放得下的时候放宽，最宽 220，图不缩在左边一小块
+const W = Math.max(104, Math.min(220, Math.floor((window.innerWidth - NAME - 90) / (D.slots || 1))))
+const EMBED = new URLSearchParams(location.search).has('embed') && window.parent !== window
+if (EMBED) {
+  document.body.classList.add('embed')
+  const sync = () => { try { const m = window.parent.document.documentElement.getAttribute('data-theme'); m ? document.documentElement.setAttribute('data-theme', m) : document.documentElement.removeAttribute('data-theme') } catch (e) {} }
+  sync(); try { new MutationObserver(sync).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }) } catch (e) {}
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const color = t => D.topics.findIndex(x => x.id === t) % 4
+const all = {}, parent = {}
+const index = (n, p) => { all[n.key] = n; parent[n.key] = p; n.kids.forEach(c => index(c, n)) }
+D.items.forEach(n => index(n, null))
+const open = new Set(Object.keys(all))
+let picked = null   // 亮着的那一行
+let told = null     // 小窗口里讲的那一行
+// 步骤的横条照谁来办分颜色，左边的一道是主题的颜色；没有人办的（系统办的、只给别的主题调用的）是灰的
+const roles = [...new Set(Object.values(all).filter(n => n.kind === 'step' && n.who.length).map(n => n.who[0]))]
+const role = n => n.who.length ? roles.indexOf(n.who[0]) % 6 : 'x'
+
+const PHS = (D.phases || []).map((p, i) => { const ns = p.items.map(k => all[k]).filter(Boolean); return { ...p, no: i + 1, s: Math.min(...ns.map(n => n.s - (n.wait || 0))), e: Math.max(...ns.map(n => n.e)) } })
+const PHL = []; for (const p of PHS) { let l = 0; while ((PHL[l] || []).some(q => q.s < p.e && p.s < q.e)) l++; (PHL[l] = PHL[l] || []).push(p); p.line = l }
+const PH = PHL.length * H   // 过程的横带一共占多高，下面的行和线都往下让这么多
+const CIRC = '①②③④⑤⑥⑦⑧⑨'
+// 每一样属于哪个过程：写在过程里的那几样和它们下面的每一样
+const PHOF = {}; for (const p of PHS) { p.c = (p.no - 1) % 5; const mark = n => { PHOF[n.key] = p; n.kids.forEach(mark) }; p.items.forEach(k => all[k] && mark(all[k])) }
+let FOCUS = null   // { kind: 'ph', no } 或者 { kind: 't', id }
+const lit = n => !FOCUS || (FOCUS.kind === 't' ? n.topic === FOCUS.id : (PHOF[n.key] && PHOF[n.key].no === FOCUS.no) || n.kids.some(lit))
+function rows() {
+  const out = []
+  const walk = (n, depth) => {
+    if (n.kind !== 'group') out.push({ n, depth })
+    if (n.kind === 'group' || (n.kind !== 'step' && open.has(n.key))) n.kids.forEach(c => walk(c, n.kind === 'group' ? depth : depth + 1))
+  }
+  D.items.forEach(n => walk(n, 0))
+  return out
+}
+function shown(key, at) { // 这一样现在画在哪一行：自己没有画出来的，算在画出来的上一层
+  let n = all[key]
+  while (n && !(n.key in at)) n = parent[n.key]
+  return n
+}
+// 亮着的那一行涉及到的：它自己、它下面的每一样、线另一头的那几样，和包着这些的上面几层。没有亮着的就是 null
+function related() {
+  const p = all[picked]; if (!p) return null
+  const set = new Set(), add = k => { for (let n = all[k]; n; n = parent[n.key]) set.add(n.key) }
+  const down = n => { set.add(n.key); n.kids.forEach(down) }
+  add(p.key); down(p)
+  for (const e of D.edges) { if (inside(e.from, p)) add(e.to); if (inside(e.to, p)) add(e.from) }
+  return set
+}
+function draw() {
+  const rs = rows(), at = {}, rel = related()
+  rs.forEach((r, i) => at[r.n.key] = i)
+  let h = '<div class="row head"><div class="name">事项、段、步骤</div><div class="track" style="width:' + (D.slots * W + 24) + 'px">'
+  for (let i = 0; i < D.slots; i++) h += '<span style="left:' + (i * W) + 'px;width:' + W + 'px">' + (i === 0 ? '先' : i === D.slots - 1 ? '后' : '·') + '</span>'
+  h += '</div></div>'
+  PHL.forEach((line, l) => {
+    h += '<div class="row ph"><div class="name">' + (l === 0 ? '经过的过程' : '') + '</div><div class="track" style="width:' + (D.slots * W + 24) + 'px">'
+    for (const p of line) h += '<div class="phb' + (FOCUS && !(FOCUS.kind === 'ph' && FOCUS.no === p.no) ? ' off' : '') + (FOCUS && FOCUS.kind === 'ph' && FOCUS.no === p.no ? ' sel' : '') + '" data-ph="' + p.no + '" title="' + esc(p.say) + '" style="--pc:var(--p' + p.c + ');top:6px;left:' + (p.s * W + 6) + 'px;width:' + ((p.e - p.s) * W - 12) + 'px"><i>' + CIRC[p.no - 1] + '</i>' + esc(p.name) + '</div>'
+    h += '</div></div>'
+  })
+  for (const { n, depth } of rs) {
+    const c = color(n.topic), isOpen = open.has(n.key), box = n.kind !== 'step'
+    const label = n.kind === 'step' ? n.name : n.kind === 'item' ? n.name : (n.name || n.desc)
+    h += '<div class="row' + (picked === n.key ? ' on' : '') + ((rel && !rel.has(n.key)) || !lit(n) ? ' dim' : '') + '" data-k="' + n.key + '"><div class="name" style="padding-left:' + (10 + depth * 18) + 'px' + (PHOF[n.key] ? ';box-shadow:inset 5px 0 0 var(--p' + PHOF[n.key].c + ');background:color-mix(in srgb, var(--p' + PHOF[n.key].c + ') 15%, var(--panel))' : '') + '">'
+    h += '<span class="tri">' + (box ? (isOpen ? '▼' : '▶') : '') + '</span>'
+    if (n.stageName && !n.picked) h += '<small>段</small>'
+    if (n.kind === 'branch') h += '<small>分路</small>'
+    h += '<span class="t" title="' + esc(label) + '">' + (n.kind === 'step' ? (n.stageName ? '<b>' + esc(n.stageName) + '</b>　' : '') + esc(label) : '<b>' + esc(label) + '</b>') + '</span>'
+    if (n.picked && n.kind !== 'item') h += '<small>' + esc(n.itemName) + '</small>'
+    if (n.kind === 'item' || n.picked) h += '<span class="chip" data-topic="' + esc(n.topic) + '" style="border-color:var(--t' + c + ');color:var(--t' + c + ')">' + esc(n.topicTitle) + '</span>'
+    if (n.ownWhen && n.kind === 'step') h += '<span class="chip" title="' + esc(n.when) + '">分路</span>'
+    if (n.opt && n.kind === 'step') h += '<span class="chip" title="不一定办的一步，画在它可以办的那一格">可选</span>'
+    if (n.example) h += '<small>举例 ' + esc(n.example) + '</small>'
+    if (EMBED) h += '<span class="tell">说明</span>'
+    h += '</div><div class="track" style="width:' + (D.slots * W + 24) + 'px">'
+    const pos = 'left:' + (n.s * W + 6) + 'px;width:' + ((n.e - n.s) * W - 12) + 'px;'
+    if (n.kind === 'step') {
+      if (n.wait) h += '<div class="w" style="left:' + ((n.s - 1) * W + 6) + 'px;width:' + (W - 12) + 'px" title="' + esc(n.waitText) + '">' + esc(n.waitText) + '</div>'
+      const who = n.who.length ? n.who.join('、') : n.exposed.length ? '别的主题调用' : '系统'
+      const r = role(n)
+      h += '<div class="b step' + (n.opt ? ' opt' : '') + '" style="' + pos + 'border-color:var(--r' + r + ');border-left-color:var(--t' + c + ');background:var(--r' + r + '-bg)">' + esc(who) + '</div>'
+    } else h += '<div class="b box' + (isOpen ? ' thin' : '') + '" style="' + pos + 'color:var(--t' + c + ');border-color:var(--t' + c + ')"><span>' + (isOpen ? '' : count(n) + ' 步') + '</span></div>'
+    h += '</div></div>'
+  }
+  // 依赖的线：从前一样的右边到后一样的左边
+  let svg = '<svg class="lines' + (FOCUS ? ' faint' : '') + '" style="left:' + NAME + 'px" width="' + (D.slots * W + 24) + '" height="' + (HEAD + PH + rs.length * H) + '"><defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--ink-3);stroke:none"/></marker></defs>'
+  const seen = new Set()
+  for (const e of D.edges) {
+    const a = shown(e.from, at), b = shown(e.to, at)
+    if (!a || !b || a === b) continue
+    const id = a.key + '>' + b.key + e.kind; if (seen.has(id)) continue; seen.add(id)
+    const y1 = HEAD + PH + at[a.key] * H + H / 2, y2 = HEAD + PH + at[b.key] * H + H / 2
+    let d
+    if (e.kind === 'call') { const x = a.s * W + W / 2; d = 'M' + x + ' ' + (y1 + (y2 > y1 ? 11 : -11)) + 'V' + (y2 + (y2 > y1 ? -13 : 13)) }
+    else { const x1 = a.e * W - 6, x2 = (b.s - (b.wait || 0)) * W + 6, mx = x1 + 2; d = 'M' + x1 + ' ' + y1 + 'H' + mx + 'V' + y2 + 'H' + x2 }
+    const hot = picked && (inside(e.from, all[picked]) || inside(e.to, all[picked]) || a.key === picked || b.key === picked)
+    svg += '<path class="' + e.kind + (picked ? (hot ? ' hot' : ' dim') : '') + '" d="' + d + '" marker-end="url(#ar)"/>'
+  }
+  for (const p of PHS) for (const x of [p.s * W + 2, p.e * W - 2]) svg += '<path class="guide" style="--pc:var(--p' + p.c + ')" d="M' + x + ' ' + HEAD + 'V' + (HEAD + PH + rs.length * H) + '"/>'
+  document.getElementById('chart').innerHTML = h + svg + '</svg>'
+  detail()
+  for (const el of document.querySelectorAll('.key[data-topic], .phsay [data-ph]')) el.classList.toggle('sel', !!FOCUS && (FOCUS.kind === 't' ? el.dataset.topic === FOCUS.id : +el.dataset.ph === FOCUS.no))
+}
+function count(n) { return n.kind === 'step' ? 1 : n.kids.reduce((a, c) => a + count(c), 0) }
+function inside(key, n) { for (let k = all[key]; k; k = parent[k.key]) if (k === n) return true; return false }
+function label(n) { return (n.kind === 'step' ? n.name : n.name || n.desc) + '（' + n.topicTitle + '）' }
+function detail() {
+  const el = document.getElementById('detail')
+  const n = all[told]
+  el.classList.toggle('show', !!n)
+  if (!n) return
+  const tagOf = k => '<span class="tag">' + ({ tree: '依赖', seq: '路线上的先后', judged: '判断的依赖', call: '去查' }[k]) + '</span>'
+  const inn = D.edges.filter(e => inside(e.to, n) && !inside(e.from, n)), out = D.edges.filter(e => inside(e.from, n) && !inside(e.to, n))
+  const list = (es, side) => es.length ? '<ul>' + es.map(e => '<li>' + tagOf(e.kind) + esc(label(all[e[side]])) + '：' + esc(e.why) + '</li>').join('') + '</ul>' : '没有'
+  let h = '<div class="grip"><h2>' + esc(n.kind === 'step' ? n.name : n.name || n.desc) + '</h2><button data-close title="关上">✕</button></div><div class="body"><dl>'
+  h += '<dt>树上的位置</dt><dd>' + esc(n.topicTitle) + '　' + esc(n.id) + '</dd>'
+  if (n.desc) h += '<dt>目的</dt><dd>' + esc(n.desc) + '</dd>'
+  if (n.kind === 'step') h += '<dt>谁来办</dt><dd>' + esc(n.who.join('、') || (n.exposed.length ? '只给「' + n.exposed.join('」「') + '」调用' : '系统')) + '</dd>'
+  if (n.when) h += '<dt>什么时候走</dt><dd>' + esc(n.when) + '</dd>'
+  if (n.opt) h += '<dt>可选的一步</dt><dd>不一定办，画在它可以办的那一格。</dd>'
+  if (n.waitText) h += '<dt>办之前</dt><dd>' + esc(n.waitText) + '（系统外面的事）</dd>'
+  if (n.example) h += '<dt>举例的日子</dt><dd>' + esc(n.example) + '</dd>'
+  if (n.scene) h += '<dt>场景</dt><dd>' + esc(n.scene) + '</dd>'
+  if (n.route) h += '<dt>办法</dt><dd>' + esc(n.route) + '</dd>'
+  h += '<dt>它等谁</dt><dd>' + list(inn, 'from') + '</dd><dt>谁等它</dt><dd>' + list(out, 'to') + '</dd>'
+  if (n.outside && n.outside.length) h += '<dt>路线以外</dt><dd>用到' + esc(n.outside.join('、')) + '，不在这条路线里。</dd>'
+  el.innerHTML = h + '</dl></div>'
+}
+// 图例只列这张图上真有的那几种
+{
+  const steps = Object.values(all).filter(n => n.kind === 'step')
+  const has = { seq: D.edges.some(e => e.kind === 'seq'), tree: D.edges.some(e => e.kind === 'tree'), judged: D.edges.some(e => e.kind === 'judged'), call: D.edges.some(e => e.kind === 'call'), opt: steps.some(n => n.opt), wait: steps.some(n => n.waitText) }
+  for (const el of document.querySelectorAll('.key[data-has]')) el.hidden = !has[el.dataset.has]
+}
+document.getElementById('title').textContent = D.title
+document.getElementById('say').textContent = D.say
+if (PHS.length) document.querySelector('header').insertAdjacentHTML('afterend', '<div class="phsay">' + PHS.map(p => '<div class="c" data-ph="' + p.no + '" style="--pc:var(--p' + p.c + ')"><b><i>' + CIRC[p.no - 1] + '</i>' + esc(p.name) + '</b>' + esc(p.say) + '</div>').join('<span class="ar">→</span>') + '</div>')
+document.getElementById('dates').textContent = (PHS.length ? '点顶上的一个过程，或者点一个主题' : '点一个主题') + '，属于它的步骤亮着、别的变淡，再点一次取消。横着是先后，一格是一步，不是一天；并排的是可以同时走的。' + '点图上的一个框，这一行和连着它的线亮起来。' + (EMBED ? '点左边的名字，转到那一段或者那一步；点名字后面的「说明」' : '点左边的名字') + '，在一个可以拖动的小窗口里看它等谁、谁等它，和树上讲它的那几句。' + (D.dates || '')
+document.getElementById('themes').innerHTML = D.topics.map((t, i) => '<span class="key" data-topic="' + esc(t.id) + '" style="margin-right:10px"><i style="width:5px;border-radius:2px;background:var(--t' + (i % 4) + ')"></i>' + esc(t.title) + '</span>').join('')
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-ph], [data-topic]'); if (!el) return
+  ev.stopPropagation()
+  const f = el.dataset.ph ? { kind: 'ph', no: +el.dataset.ph } : { kind: 't', id: el.dataset.topic }
+  FOCUS = FOCUS && FOCUS.kind === f.kind && FOCUS.no === f.no && FOCUS.id === f.id ? null : f
+  picked = null   // 同一时刻只亮一样：点了过程或者主题，原来点框亮着的取消
+  draw()
+}, true)
+document.getElementById('chart').addEventListener('click', ev => {
+  const r = ev.target.closest('.row[data-k]'); if (!r) return
+  const k = r.dataset.k
+  // 嵌在业务页里的时候，点名字是让业务页选中这一样
+  if (EMBED && ev.target.closest('.name .t')) return window.parent.postMessage({ gantt: 1, go: { cx: new URLSearchParams(location.search).get('cx'), topic: all[k].topic, id: all[k].id } }, '*')
+  if (ev.target.closest('.tri') && all[k].kind !== 'step') { open.has(k) ? open.delete(k) : open.add(k) } else if (ev.target.closest('.name .t, .name .tell')) { told = told === k ? null : k; picked = k; FOCUS = null }   // 点名字（嵌着的时候点「说明」）：开小窗口
+  else if (ev.target.closest('.b, .w')) { picked = picked === k ? null : k; FOCUS = null }   // 点框：只亮，不开小窗口
+  else return
+  draw()
+})
+// 小窗口：按住上面那一条可以拖动，拖到哪里下一次还开在哪里
+{
+  const el = document.getElementById('detail'); let drag = null
+  el.addEventListener('click', ev => { if (ev.target.closest('[data-close]')) { told = null; draw() } })
+  el.addEventListener('pointerdown', ev => {
+    if (!ev.target.closest('.grip') || ev.target.closest('button')) return
+    const r = el.getBoundingClientRect(); drag = { dx: ev.clientX - r.left, dy: ev.clientY - r.top }; el.setPointerCapture(ev.pointerId)
+  })
+  el.addEventListener('pointermove', ev => {
+    if (!drag) return
+    const x = Math.min(Math.max(0, ev.clientX - drag.dx), innerWidth - 80), y = Math.min(Math.max(0, ev.clientY - drag.dy), innerHeight - 40)
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto'
+  })
+  el.addEventListener('pointerup', () => { drag = null })
+}
+document.getElementById('roles').innerHTML = roles.map((r, i) => '<span class="key" style="margin-right:10px"><i style="background:var(--r' + (i % 6) + '-bg);border:1px solid var(--r' + (i % 6) + ')"></i>' + esc(r) + '</span>').join('') + '<span class="key"><i style="background:var(--rx-bg);border:1px solid var(--rx)"></i>系统或者别的主题</span>'
+// 明暗：先跟着系统，点了以后照点的，记在这个浏览器里
+{
+  const rootEl = document.documentElement
+  try { const m = localStorage.getItem('gantt-theme'); if (m && !EMBED) rootEl.dataset.theme = m } catch (e) {}
+  document.getElementById('mode').onclick = () => {
+    const now = rootEl.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    rootEl.dataset.theme = now === 'dark' ? 'light' : 'dark'
+    try { localStorage.setItem('gantt-theme', rootEl.dataset.theme) } catch (e) {}
+  }
+}
+document.getElementById('open').onclick = () => { Object.values(all).forEach(n => open.add(n.key)); draw() }
+document.getElementById('shut').onclick = () => { open.clear(); draw() }
+draw()
+</script>
+</body>
+</html>

@@ -419,7 +419,7 @@ const THEME_CASES2 = [
   ['事件没有命令发出：去掉 c-2 里发出 e-1 的那一步', '事1', 'g2', (d) => { const c = feat(d, 'c-2'); c.steps = c.steps.filter((s) => !(s.kind === '发出事件' && s.ref === 'e-1')) }],
   ['事件的 by 写成了行为（by 写发出它的命令）：e-1 的 by 改成 b-2', '事1', 'g2', (d) => { ev(d, 'e-1').by = 'b-2' }],
   ['几条命令都发出的事件，by 的一列里有一条不发出它：e-1 的 by 加上 c-2', '事1', 'g5', (d) => { ev(d, 'e-1').by.push('c-2') }],
-  // 路线、速览：都写在树上
+  // 路线：都写在树上
   ['路线上的一步没有写谁来办：去掉 g-1.1 的 who', '路1', 'g2', (d) => { delete goal(d, 'g-1.1').who }],
   ['路线上的人不在命令许的人里：g-1.1 的 who 改成「财务」', '路1', 'g2', (d) => { goal(d, 'g-1.1').who = '财务' }],
   ['who 的一列里有一个不在命令许的角色里：g-2.1 的 who 写成 [照护伙伴, 财务]，c-5 只许照护伙伴', '路1', 'g5', (d) => { goal(d, 'g-2.1').who = ['照护伙伴', '财务'] }],
@@ -438,18 +438,10 @@ const THEME_CASES2 = [
   ['between 只有一项：加一步可选的查询，between 写成 [g-1.2]', '路5', 'g2', (d) => { addOptional(d); goal(d, 'g-1.3').between = ['g-1.2'] }],
   ['不是可选的一步写了 between：g-1.2 写上 between', '路5', 'g2', (d) => { goal(d, 'g-1.2').between = ['g-1.1', null] }],
   ['optional 不是 true：g-2.3 的 optional 写成「是」', '路6', 'g2', (d) => { goal(d, 'g-2.3').optional = '是' }],
-  ['速览在一个分路的地方没有选：第一条速览的 picks 清空', '览1', 'g5', (d) => { goal(d, 'g-1').tours[0].picks = [] }],
-  ['速览在一个分路的地方选了两条：第一条速览两条路都选', '览1', 'g5', (d) => { goal(d, 'g-1').tours[0].picks = ['g-1.1.1', 'g-1.1.2'] }],
-  ['速览的 picks 写了不是一条路的目的：第一条速览的 picks 加 g-1.2', '览1', 'g5', (d) => { goal(d, 'g-1').tours[0].picks.push('g-1.2') }],
-  ['速览的 holds 写了不带条件的东西：第一条速览的 holds 加 g-1.2', '览2', 'g5', (d) => { goal(d, 'g-1').tours[0].holds.push('g-1.2') }],
-  ['速览的 picks 不是数组：第一条写成一个号', '览3', 'g5', (d) => { goal(d, 'g-1').tours[0].picks = 'g-1.1.1' }],
-  ['速览没有标题：去掉第一条速览的 title', '览3', 'g2', (d) => { delete goal(d, 'g-1').tours[0].title }],
-  ['速览写在了第二层：把 g-1 的 tours 挪到 g-1.1 上', '览3', 'g5', (d) => { goal(d, 'g-1.1').tours = goal(d, 'g-1').tours; delete goal(d, 'g-1').tours }],
-  ['tours 不是数组：g-1 的 tours 写成一个对象', '览3', 'g2', (d) => { goal(d, 'g-1').tours = goal(d, 'g-1').tours[0] }],
-  ['速览写了 holds 没有写 case（只提醒）：去掉第一条速览的 case', '览4', 'g5', (d) => { delete goal(d, 'g-1').tours[0].case }, '提醒'],
   ['留言没有写那句话：加一份 留言.json，里面一条没有 text', '留1', 'g2', (d) => { d['留言.json'] = { comments: [{ id: 'cm-1', about: { goal: 'g-1' }, at: '2026-12-02 10:00' }] } }],
   ['留言指着的那一处找不到了（只提醒）：加一条指着 g-99 的留言', '留2', 'g2', (d) => { d['留言.json'] = { comments: [{ id: 'cm-1', about: { goal: 'g-99' }, text: '这一句要改。', at: '2026-12-02 10:00' }] } }, '提醒'],
   ['树最上面一层的目的没有写名字（只提醒）：g-1 去掉 name', '树6', 'g2', (d) => { delete goal(d, 'g-1').name }, '提醒'],
+  ['树上还写着速览（只提醒）：g-1 写上 tours', '树12', 'g5', (d) => { goal(d, 'g-1').tours = [{ title: '一次服务从记录到扣款', note: '照护伙伴记下，财务申报，审核通过以后扣款。', picks: ['g-1.1.1'] }] }, '提醒'],
   // 成员
   ['属性的分类不是定好的：参与者档案的「建档日期」写成「普通属性」', '成1', 'g2', (d) => { attr(d, '参与者档案', '建档日期').class = '普通属性' }],
   ['装着的东西的 kind 写成「子成员」：参与者档案的批到的分级和路径', '成2', 'g2', (d) => { kid(d, '参与者档案', '批到的分级和路径').kind = '子成员' }],
@@ -507,14 +499,14 @@ for (const [what, code, t, mutate, level] of THEME_CASES2) {
   const res = checkT(d)
   check('新写法的主题（g5）：只给别的主题调用的命令排在路线上、不写 who，不报路1、路2', !res.errs.some((e) => ['路1', '路2'].includes(e.code)), res.errs.map((e) => e.text).join('\n'))
 }
-// 路线上一句 none 下面只剩一条路（另一句停在值上）：不是分路，不要 when，速览也不在那里选
+// 路线上一句 none 下面只剩一条路（另一句停在值上）：不是分路，不要 when
 {
   const d = loadS('g5'), fork = goal(d, 'g-1.1'), way2 = goal(d, 'g-1.1.2')
   fork['sub-goals'] = fork['sub-goals'].filter((k) => k !== way2)
   fork['sub-goals'].push({ id: 'g-1.1.3', desc: '每一次服务记下的数量查得到。', stop: '一个成员的属性记得下：记在服务记录上。', made: '推出来的' })
   delete goal(d, 'g-1.1.1').when
   const res = checkT(d)
-  check('新写法的主题（g5）：路线上一句 none 下面只剩一条路，不报路4，速览不要在那里选', !res.errs.some((e) => e.code === '路4' || (e.code === '览1' && e.msg.includes('g-1.1（'))), res.errs.map((e) => e.text).join('\n'))
+  check('新写法的主题（g5）：路线上一句 none 下面只剩一条路，不报路4', !res.errs.some((e) => e.code === '路4'), res.errs.map((e) => e.text).join('\n'))
 }
 // tools/check-theme.js 查的每一条，至少有一种改坏了能查出来的测试。「脚本」那一条是核对脚本自己出错时才报的，靠改坏数据测不到，不算在里面
 {

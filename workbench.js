@@ -10,6 +10,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { pageData, codeText, applyAction, prototypes } = require('./lib/project.js')
 const { exportBusiness } = require('./lib/export-page.js')
+const { ganttHtml } = require('./lib/gantt.js')
 
 const args = process.argv.slice(2)
 const flagAt = (f) => args.indexOf(f)
@@ -84,6 +85,16 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && segs.length === 2 && segs[1] === '谁在干什么') return redirect(res, `/${encodeURIComponent(proj)}/${encodeURIComponent('总览')}${url.search}`)
     if (req.method === 'GET' && segs.length === 2 && segs[1] === OLD_BIZ) return send(res, 200, renderPage('业务', url.searchParams.get('view'), path.join(__dirname, 'pages', '业务', '旧写法.html')))
     if (req.method === 'GET' && segs.length === 2 && (segs[1] === '' || PAGES[segs[1]])) return send(res, 200, renderPage(segs[1] || '总览', url.searchParams.get('view')))
+    // 业务页左边栏最下面的「路线甘特图」：/<目录名>/路线?cx=<上下文>&file=<路线文件的名字>，照现在的树现出一张图。和 tools/gantt.js 是同一个函数
+    if (req.method === 'GET' && segs.length === 2 && segs[1] === '路线') {
+      // 带 item=<主题>/<号> 的不读路线文件：只画这一个业务事项或者这一段，业务页选中事项、段的时候画布上嵌的就是它
+      const item = url.searchParams.get('item')
+      if (item) { try { return send(res, 200, ganttHtml(PROJECTS[proj], { title: item, context: url.searchParams.get('cx') ?? '', items: [item] }).html) } catch (e) { return send(res, 400, '出不了图：' + e.message, text) } }
+      const file = url.searchParams.get('file') ?? '', cx = url.searchParams.get('cx') ?? ''
+      const p = path.join(PROJECTS[proj], '上下文', cx, '业务', '路线', file + '.json')
+      if (!cx || !file || /[\\/]/.test(cx + file) || (cx + file).includes('..') || !fs.existsSync(p)) return send(res, 404, '没有这条路线：' + cx + ' ' + file, text)
+      try { return send(res, 200, ganttHtml(PROJECTS[proj], JSON.parse(fs.readFileSync(p, 'utf8'))).html) } catch (e) { return send(res, 400, '这条路线出不了图：' + e.message, text) }
+    }
     // 业务页右上角的「导出」：/<目录名>/导出/业务?cx=<上下文>[&topic=<主题>]，回一个自带全部内容的 html，浏览器存成文件。和 tools/export-page.js 是同一个函数
     if (req.method === 'GET' && segs.length === 3 && segs[1] === '导出' && segs[2] === '业务') {
       let made

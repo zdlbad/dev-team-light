@@ -29,7 +29,7 @@ const STEP_KINDS = ['调用行为', '用查询', '规则的检查', '外部查�
 const SERVICE_STEP_KINDS = ['调用行为', '用公式', '规则的检查', '用查询', '计算']; // 「计算」只在领域服务里许：这项领域服务自己照交进来的几样东西算出一个值
 const ADDRESSED = ['none', 'flow', 'feature', 'service'];
 const MADE = ['推出来的', '设计的']; // 问题那一边（目的、方案、约束）的 made 只写这两个值；答案那一边的 made 照旧写 true
-const OLD_FILES = { '目的.json': '改名叫 问题空间解构.json', '流程.json': '路线、谁来办、速览都写到 问题空间解构.json 的树上，这个文件拿掉' };
+const OLD_FILES = { '目的.json': '改名叫 问题空间解构.json', '流程.json': '路线、谁来办都写到 问题空间解构.json 的树上，这个文件拿掉' };
 const CLASSES = ['标识', '状态', '业务属性', '外部成员索引', '业务概念', '审计'];
 const WAYS = ['拦下', '修回来', '不提供行为'];
 const NO_BEHAVIOR = '不提供会破坏它的行为';
@@ -39,10 +39,9 @@ const ID_RE = { commands: /^c-\d+$/, queries: /^q-\d+$/, handlers: /^h-\d+$/ };
 const ID_SAY = { commands: 'c-1', queries: 'q-1', handlers: 'h-1' };
 // 每一种记录认得的键；不在里面的给提醒
 const KEYS = {
-  goal: ['id', 'desc', 'name', 'addressed', 'scene', 'plan', 'who', 'note', 'when', 'optional', 'between', 'stage', 'tours', 'sub-goals', 'stop', 'constraints', 'source', 'made'],
+  goal: ['id', 'desc', 'name', 'addressed', 'scene', 'plan', 'who', 'note', 'when', 'optional', 'between', 'stage', 'sub-goals', 'stop', 'constraints', 'source', 'made'],
   plan: ['end', 'route', 'made'],
   constraint: ['id', 'desc', 'why', 'source', 'made'],
-  tour: ['title', 'note', 'case', 'picks', 'holds'],
   commands: ['id', 'name', 'who', 'exposed-to', 'in', 'steps', 'returns', 'tests', 'note', 'made'],
   queries: ['id', 'name', 'who', 'exposed-to', 'in', 'steps', 'returns', 'tests', 'note', 'made'],
   handlers: ['id', 'name', 'listen', 'steps', 'tests', 'note', 'made'],
@@ -84,6 +83,7 @@ const CHECKS = [
   ['树6', '补', '提醒', '树最上面一层的每一句目的是一个业务事项，写了名字（name）'],
   ['树10', '补', '提醒', '写 stage: true 的一句（一段）写了名字（name）：两到六个字，说这一段办成的那件事，不超过八个字；同一个事项下面几段的名字不重'],
   ['树11', '补', '提醒', '只列了的业务事项（最上面一层的一句，写了 name、desc、scene，addressed、plan、sub-goals、stop 一样都没有写）：提醒一句它还没有往下写，树1、树2、答1 不查它；没有写 scene 的也提醒'],
+  ['树12', '补', '提醒', '树上不再写速览（tours）：还写着的，把这一样删掉'],
   ['树9', '补', '错', '问题那一边的 made（目的上、plan 上、约束上）只写「推出来的」或者「设计的」'],
   ['树5', '补', '提醒', '步骤下面的子目的只是：最下面的目的、停在外部调用的目的、对着响应的那一句、领域服务回答的目的（对着领域服务的）'],
   ['答1', '搬', '错', '写 none、flow 的目的在 mapping 里没有条目，别的每个目的正好一条；条目指着的目的在树上有'],
@@ -140,10 +140,6 @@ const CHECKS = [
   ['路5', '补', '错', 'between 只写在可选的一步上，是两项，不是两项都是 null；不是 null 的那一项是同一层路线上的一步'],
   ['路6', '补', '错', 'optional 写了就是 true'],
   ['路7', '补', '错', 'stage 写了就是 true；写 stage 的那一句挂在事项（树最上面一层）下面，或者挂在另一段下面'],
-  ['览1', '搬', '错', '速览的 picks 每一个是这个事项里一个分路下面的一条路；走到的每个分路的地方正好选一条'],
-  ['览2', '搬', '错', '速览的 holds 里写的是这个事项里写了 when 的目的号，或者命令里带条件才发出的事件号'],
-  ['览3', '补', '错', '速览（tours）只写在树最上面一层的目的上，是一个数组；每条有标题，picks 是数组，holds 写了是数组'],
-  ['览4', '补', '提醒', '速览写了 holds 的，也写了 case（这条速览走的是哪种情况）'],
   ['成1', '补', '错', '成员有名字，attrs、behaviors 是数组；属性有名字，分类是标识、状态、业务属性、外部成员索引、业务概念、审计里的一种'],
   ['成2', '搬', '错', '装着的东西的 kind 只有实体、值对象；many 只能写 true 或者不写'],
   ['成3', '搬', '错', '根成员上分类是审计的那一栏，有同名的装着的东西的（操作日志），那一样是值对象、一组的；没有同名的是成员自身的审计属性，不查'],
@@ -241,7 +237,7 @@ function check(dir) {
   if (at.title && !str(doc.title)) err('文3', F('title'), 'title 是空的，要写主题的名字。');
   if (isObj(doc.intro)) for (const k of Object.keys(doc.intro)) if (!KEYS.intro.includes(k)) warn('文5', F('intro'), 'intro 里有一个不认识的键「' + k + '」。intro 里只认 ' + KEYS.intro.join('、') + '。');
 
-  const unk = (o, kind, file, what) => { for (const k of Object.keys(o)) if (k !== 'doubt' && !KEYS[kind].includes(k)) warn('文5', file, what + '上有一个不认识的键「' + k + '」。这一种记录只认 ' + KEYS[kind].join('、') + '。'); };
+  const unk = (o, kind, file, what) => { for (const k of Object.keys(o)) if (k !== 'doubt' && !(kind === 'goal' && k === 'tours') && !KEYS[kind].includes(k)) warn('文5', file, what + '上有一个不认识的键「' + k + '」。这一种记录只认 ' + KEYS[kind].join('、') + '。'); };
 
   // ---------- 把东西排成表 ----------
   const fG = F('goals'), fA = F('commands'), fM = F('members'), fP = F('mapping');
@@ -414,6 +410,7 @@ function check(dir) {
   group('树的形状', () => {
     for (const r of order) {
       const n = r.n;
+      if ('tours' in n) warn('树12', fG, r.say + '还写着 tours（速览）。速览不用写了，把这一样删掉：路线和谁来办在树上，举的例子讲在业务事项的场景里。');
       if (!r.parent && !str(n.name)) warn('树6', fG, r.say + '在树的最上面一层，是一个业务事项，没有写名字（name）。name 用这块业务里正规的叫法说这件事是什么，比如「费用报销的提交与支付」。');
       if ('made' in n && !MADE.includes(n.made)) err('树9', fG, r.say + '的 made 写的是 ' + JSON.stringify(n.made) + '。目的上的 made 只写「推出来的」（照常理补的事实）或者「设计的」（替人做的业务取舍）；有人讲过的不写 made，写 source。');
       if (isObj(n.plan) && 'made' in n.plan && !MADE.includes(n.plan.made)) err('树9', fG, r.say + '的 plan 里 made 写的是 ' + JSON.stringify(n.plan.made) + '。方案上的 made 只写「推出来的」或者「设计的」。');
@@ -801,7 +798,7 @@ function check(dir) {
   // ---------- 路线：先后、分路、可选的一步、谁来办，都写在树上 ----------
   // 排在路线上的：flow 下面不是可选的子目的（路线的一步），和路线上一句 none 的目的下面不是可选的子目的。
   // 分路：排在路线上的一句 none 的目的，下面不算可选的一步、不算停在值上或者公式上的那几句，剩下两句以上的；剩下的那几句是它的几条路。
-  // 只剩一句的不是分路，是一条线带着几句一直要成立的，不写 when，速览也不在那里选。用一个动作的一步：写 feature 的一句，或者停在「一条查询办得成」的一句。
+  // 只剩一句的不是分路，是一条线带着几句一直要成立的，不写 when。用一个动作的一步：写 feature 的一句，或者停在「一条查询办得成」的一句。
   const onRoute = (r) => { const p = r.parent; if (!p || r.n.optional === true) return false; const pa = adOf(p); return pa === 'flow' || (pa === 'none' && onRoute(p)); };
   const waysOf = (r) => r.kids.filter(k => k.n.optional !== true && !(!k.kids.length && ['v', 'f'].includes(stopKey(k))));
   const isFork = (r) => adOf(r) === 'none' && onRoute(r) && waysOf(r).length >= 2;
@@ -851,41 +848,6 @@ function check(dir) {
       else if (Array.isArray(n.who) && new Set(n.who).size !== n.who.length) err('路1', fG, r.say + '的 who 写的是 ' + JSON.stringify(n.who) + '，同一个角色写了不止一次。');
       else if (nw.some(x => !who.includes(x))) { for (const x of nw) if (!who.includes(x)) err('路1', fG, r.say + '写的是「' + x + '」来办，可 ' + f.say + (who.length ? ' 许的角色是 ' + who.join('、') : ' 没有写许哪几个角色') + '。who 写的每一个角色都要在那条' + TYPE_NAME[f.type] + '许的角色里。'); }
       else if (where && !nw.length) err('路1', fG, r.say + where + '，用了 ' + f.say + '，没有写 who（照规矩由谁来办：通常写一个角色，同一步有几个角色各办各的写成一列）。');
-    }
-  });
-
-  // ---------- 速览：挂在它讲的那个事项上 ----------
-  group('速览', () => {
-    const cond = new Set();
-    for (const f of featList) if (f.type === 'commands') for (const { s } of typed(f)) if (s.kind === '发出事件' && str(s.when)) cond.add(s.ref);
-    const solid = (x) => (isFork(x) ? waysOf(x) : x.kids.filter(k => k.n.optional !== true));
-    for (const r of order) {
-      if (!('tours' in r.n)) continue;
-      if (r.parent) { err('览3', fG, r.say + '写了 tours。速览挂在它讲的那个业务事项上，只写在树最上面一层的目的上。'); continue; }
-      if (!Array.isArray(r.n.tours)) { err('览3', fG, r.say + '的 tours 该是一个数组，一种情形一项。'); continue; }
-      const inItem = []; (function w(x) { inItem.push(x); x.kids.forEach(w); })(r);
-      const branches = new Set(inItem.filter(isFork).flatMap(x => solid(x).map(k => k.id)));
-      const condGoals = new Set(inItem.filter(x => str(x.n.when)).map(x => x.id));
-      r.n.tours.forEach((t, i) => {
-        const say = r.id + ' 的速览 ' + (i + 1) + '「' + brief(t && t.title, 22) + '」';
-        if (!isObj(t)) { err('文3', fG, say + '不是一个对象。'); return; }
-        unk(t, 'tour', fG, say);
-        if (!str(t.title)) err('览3', fG, say + '没有标题。');
-        if (!Array.isArray(t.picks)) err('览3', fG, say + '的 picks 该是一个数组，里面是每个分路的地方选中的那条路的目的号；没有分路的写成空的一列。');
-        if ('holds' in t && !Array.isArray(t.holds)) err('览3', fG, say + '的 holds 该是一个数组。');
-        const picks = arr(t.picks);
-        for (const p of picks) if (!branches.has(p)) err('览1', fG, say + '的 picks 里写的 ' + p + ' 不是这个事项里的一条路。picks 写的是分路的地方选中的那条路的目的号。');
-        (function w(x) {
-          if (isFork(x)) {
-            const ch = solid(x).filter(k => picks.includes(k.id));
-            if (ch.length !== 1) err('览1', fG, say + '在分路 ' + x.id + '（' + solid(x).map(k => k.id).join('／') + '）上' + (ch.length ? '选了 ' + ch.length + ' 条' : '没有选') + '。走到的每个分路的地方要正好选一条。');
-            ch.forEach(w); return;
-          }
-          solid(x).forEach(w);
-        })(r);
-        for (const h of arr(t.holds)) if (!condGoals.has(h) && !cond.has(h)) err('览2', fG, say + '的 holds 里写的 ' + h + ' 不对。holds 里只能写这种情况下成立的、带条件的东西：这个事项里写了 when 的步骤的目的号，或者命令里写了 when 才发出的事件号。');
-        if (arr(t.holds).length && !str(t.case)) warn('览4', fG, say + '写了 holds，没有写 case（一句话说这条速览走的是哪种情况）。');
-      });
     }
   });
 
@@ -1055,7 +1017,7 @@ function check(dir) {
   // ---------- 数 ----------
   const sentences = new Set(consList.map(c => c.c.desc));
   const counts = {
-    目的: order.length, 约束的句子: sentences.size, 约束的处数: consList.length, 速览: order.filter(r => !r.parent).reduce((k, r) => k + arr(r.n.tours).length, 0),
+    目的: order.length, 约束的句子: sentences.size, 约束的处数: consList.length,
     命令: doc.commands.length, 查询: doc.queries.length, 响应: doc.handlers.length, 定时任务: doc['scheduled-sys-jobs'].length,
     成员: doc.members.length, 领域服务: svcList.length, 行为: behList.filter(r => r.b.kind !== '公式的计算').length, 公式: behList.filter(r => r.b.kind === '公式的计算').length,
     事件: doc.events.length, 测试: testList.length, 待定: doc.asks.length, 答了的待定: doc.asks.filter(a => str(a.answer)).length,
@@ -1067,7 +1029,7 @@ function report(dir) {
   const { counts, errs, warns } = check(dir);
   const out = [];
   out.push('核对的文件夹：' + dir);
-  if (counts) out.push('数：目的 ' + counts.目的 + '；约束 ' + counts.约束的句子 + ' 句 ' + counts.约束的处数 + ' 处；速览 ' + counts.速览 + '；命令 ' + counts.命令 + '；查询 ' + counts.查询 + '；响应 ' + counts.响应 + '；定时任务 ' + counts.定时任务 + '；成员 ' + counts.成员 + '；领域服务 ' + counts.领域服务 + '；行为 ' + counts.行为 + '；公式 ' + counts.公式 + '；事件 ' + counts.事件 + '；测试 ' + counts.测试 + '；待定 ' + counts.待定 + ' 条' + (counts.答了的待定 ? '（答了 ' + counts.答了的待定 + ' 条）' : ''));
+  if (counts) out.push('数：目的 ' + counts.目的 + '；约束 ' + counts.约束的句子 + ' 句 ' + counts.约束的处数 + ' 处；命令 ' + counts.命令 + '；查询 ' + counts.查询 + '；响应 ' + counts.响应 + '；定时任务 ' + counts.定时任务 + '；成员 ' + counts.成员 + '；领域服务 ' + counts.领域服务 + '；行为 ' + counts.行为 + '；公式 ' + counts.公式 + '；事件 ' + counts.事件 + '；测试 ' + counts.测试 + '；待定 ' + counts.待定 + ' 条' + (counts.答了的待定 ? '（答了 ' + counts.答了的待定 + ' 条）' : ''));
   out.push(errs.length ? '错 ' + errs.length + ' 条：' : '错：没有。');
   for (const e of errs) out.push('  ' + e.text);
   out.push(warns.length ? '提醒 ' + warns.length + ' 条：' : '提醒：没有。');

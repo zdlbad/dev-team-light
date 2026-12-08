@@ -1,0 +1,85 @@
+// 路线甘特图（lib/gantt.js、lib/gantt.html、tools/gantt.js）的检查：拿样板的那条路线出一次图，看摘得对不对、排得对不对；再看几种写错的路线文件报不报错。
+// 用法：node tools/gantt.check.js   （全过退出码 0；有不过的列出来、退出码 1）
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const { spawnSync } = require('node:child_process')
+const ROOT = path.join(__dirname, '..')
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'gantt-check-'))
+const fails = []
+let n = 0
+const check = (name, ok, detail) => { n++; if (!ok) fails.push(name + (detail ? '\n    ' + JSON.stringify(detail).slice(0, 300) : '')) }
+const sample = path.join(ROOT, 'sample')
+const routeFile = path.join(sample, '上下文', '样例系统', '业务', '路线', '一位老人从建档到收到月结单.json')
+const run = (file, out) => spawnSync(process.execPath, [path.join(ROOT, 'tools', 'gantt.js'), sample, file, out], { encoding: 'utf8' })
+
+const out = path.join(TMP, '图.html')
+const r = run(routeFile, out)
+check('样板的路线出得了图', r.status === 0, r.stderr)
+const html = r.status === 0 ? fs.readFileSync(out, 'utf8') : ''
+check('页面不引外面的文件', !/<script[^>]+src=|<link[^>]+href=|url\((?!#)/.test(html))
+const m = html.match(/const D = (\{.*\})\n/)
+const D = m ? JSON.parse(m[1]) : { items: [], edges: [] }
+check('数据写进了页面', !!m)
+check('点一个框，它涉及到的亮着、别的变淡', html.includes('function related()') && html.includes("((rel && !rel.has(n.key)) || !lit(n) ? ' dim' : '')"))
+check('图例只列图上真有的：四项都能照有没有藏起来', ['judged', 'call', 'opt', 'wait'].every(k => html.includes('data-has="' + k + '"')) && html.includes('el.hidden = !has[el.dataset.has]'))
+// 嵌在业务页里的时候，点左边的名字把那一样的主题和号传给业务页，业务页照它选中
+check('嵌着的时候点名字把主题和号传出去', html.includes("ev.target.closest('.name .t')") && html.includes('topic: all[k].topic, id: all[k].id'))
+check('业务页收到以后照号选中', fs.readFileSync(path.join(ROOT, 'pages', '业务', '小样.html'), 'utf8').includes('ganttShut(); pick(ev.data.go.cx, ev.data.go.topic, ev.data.go.id)'))
+const all = {}
+const walk = x => { all[x.key] = x; x.kids.forEach(walk) }
+D.items.forEach(walk)
+const edge = (from, to, kind) => D.edges.some(e => e.from === from && e.to === to && e.kind === kind)
+check('经过的过程：样板的路线写了三个，交给了页面；页面画讲解的卡片、顶上的横带，属于一个过程的行左边铺它的颜色', (D.phases || []).length === 3 && D.phases.every(x => x.name && x.say && x.items.length) && html.includes('class="phsay"') && html.includes('class="row ph"') && html.includes('PHOF[n.key]'))
+check('点一个过程或者一个主题，属于它的亮着；和点框的高亮同一时刻只留一样', html.includes("closest('[data-ph], [data-topic]')") && html.includes('picked = null   //') && html.includes('picked = picked === k ? null : k; FOCUS = null'))
+check('路线里的六项都在', D.items.length === 6, D.items.map(x => x.key))
+check('只取一步的那一项是一步', all['g2/g-2.1'] && all['g2/g-2.1'].kind === 'step')
+check('段带着名字', all['g5/g-1.1'] && all['g5/g-1.1'].stageName === '记录服务' && all['g5/g-1.2'].stageName === '申报')
+check('响应听了事件以后调用别的主题，摘成树上记着的依赖', edge('g5/g-1.3.1', 'g2/g-2.1', 'tree'))
+check('命令里调用别的主题的命令，摘成树上记着的依赖', edge('g2/g-2.1', 'g5/g-1.3.2', 'tree'))
+check('命令里查别的主题，摘成去查', edge('g2/g-2.1', 'g5/g-1.3.3', 'call'))
+check('路线文件里写的依赖是判断的', edge('g2/g-1', 'g5/g-1', 'judged'))
+check('路线以外用到的东西记在那一步上', (all['g2/g-3.2'].outside || []).length === 1)
+const s = k => all[k].s, e = k => all[k].e
+check('有先后的接着排', s('g2/g-1.2') >= e('g2/g-1.1') && s('g5/g-1.2') >= e('g5/g-1.1'))
+check('等系统外面的事占一格', all['g2/g-1.2'].wait === 1 && s('g2/g-1.2') === e('g2/g-1.1') + 1)
+{ const walk = (n, f) => { f(n); n.kids.forEach(k => walk(k, f)) }, br = []; D.items.forEach(n => walk(n, x => { if (x.kind === 'branch') br.push(x) }))
+  check('下面不止一步的一路自己占一行，它下面的步骤不各带分路的标签；只有一步的一路带', br.length === 1 && br[0].key === 'g5/g-1.1.2' && br[0].name.startsWith('如果') && html.includes("if (n.kind === 'branch') h += '<small>分路</small>'") && html.includes("if (n.ownWhen && n.kind === 'step')")) }
+check('先后和依赖的线分开画、图例各一项', html.includes('svg.lines path.seq') && html.includes('svg.lines path.tree') && html.includes('data-has="seq"') && html.includes('data-has="tree"'))
+check('分路的并排', s('g5/g-1.1.1') === s('g5/g-1.1.2.1.1') - 1)
+check('依赖把后面的往后推', s('g5/g-1') >= e('g2/g-1') && s('g2/g-2.1') >= e('g5/g-1.3.1') && s('g5/g-1.3.2') >= e('g2/g-2.1'))
+check('可选的一步画在它可以办的那一格，不把后面的往后推', s('g5/g-1.3.3') === e('g5/g-1.3.1') && s('g2/g-3.1') === s('g2/g-3.2'))
+check('没有依赖的可以同时走', s('g2/g-3') === s('g5/g-2'))
+
+const { listRoutes, ganttHtml } = require('../lib/gantt.js')
+const listed = listRoutes(path.join(sample, '上下文', '样例系统', '业务'))
+check('存着的路线列得出来，带名字和那一句话', listed.length === 1 && listed[0].file === '一位老人从建档到收到月结单' && listed[0].title && listed[0].say, listed)
+check('没有路线文件夹的列出来是空的', listRoutes(TMP).length === 0)
+let threw = ''
+{ const one = ganttHtml(sample, { title: 'x', context: '样例系统', items: ['g5/g-1'] }).html, P = JSON.parse(one.split('const D = ')[1].split(String.fromCharCode(10))[0]).phases
+  const one1 = ganttHtml(sample, { title: 'x', context: '样例系统', items: ['g5/g-1.3'] }).html, P1 = JSON.parse(one1.split('const D = ')[1].split(String.fromCharCode(10))[0]).phases
+  check('只画一段、分不出两段的：一个从头到尾的过程，名字是这一段的名字，有讲解', P1.length === 1 && P1[0].name === '审核与扣款' && !!P1[0].say && P1[0].items[0] === 'g5/g-1.3')
+  check('只画一个分了段的业务事项、没有写过程的：一段当一个过程，名字是段的名字，讲解是它的目的', P.length === 3 && P[0].name === '记录服务' && P.every(x => x.say && x.items.length === 1)) }
+try { ganttHtml(sample, { title: 'x', context: '样例系统', items: ['g2/g-9'] }) } catch (e) { threw = e.message }
+check('函数碰到写错的路线是抛出一句话，不是退出', threw.includes('树上没有'), threw)
+const base = JSON.parse(fs.readFileSync(routeFile, 'utf8'))
+const bad = (name, change, word) => {
+  const x = JSON.parse(JSON.stringify(base)); change(x)
+  const f = path.join(TMP, name + '.json'); fs.writeFileSync(f, JSON.stringify(x))
+  const b = run(f, path.join(TMP, name + '.html'))
+  check('写错的路线报错：' + name, b.status === 1 && b.stderr.includes(word), b.stderr)
+}
+bad('没有的主题', x => x.items.push('g9/g-1'), '没有 g9 这个主题')
+bad('没有的号', x => x.items.push('g2/g-9'), '树上没有')
+bad('依赖指到路线外面', x => x.deps.push({ from: 'g2/g-1', to: 'g2/g-2.3', why: '随便' }), '不在路线里')
+bad('依赖没有原因', x => { delete x.deps[0].why }, '没有写原因')
+bad('等的不是一步', x => x.waits.push({ before: 'g5/g-1', text: '等' }), '不是路线里的一步')
+bad('过程包着的不在路线里', x => x.phases[0].items.push('g5/g-9'), '不在路线里')
+bad('过程没有名字', x => { delete x.phases[1].name }, '没有写名字')
+bad('过程没有讲解', x => { delete x.phases[1].say }, '没有写讲解')
+bad('过程没有写包着哪几样', x => { x.phases[2].items = [] }, '没有写它包着路线上的哪几样')
+bad('没有 items', x => { x.items = [] }, 'items')
+
+fs.rmSync(TMP, { recursive: true, force: true })
+if (fails.length) { console.log(fails.length + ' 处没过（共 ' + n + ' 处）：\n  ' + fails.join('\n  ')); process.exit(1) }
+console.log('全过，' + n + ' 处')

@@ -104,11 +104,11 @@ r = runFile(whole.html, { hash: '#cxmap' })
 check('整个业务的那一份：地址写上下文地图的落到系统那一级（导出的一份里没有上下文地图）', r.canvas.includes('<h2 class="ttl">后台</h2>') && !r.canvas.includes('上下文地图'))
 r = runFile(one.html, { search: '?pop=mem:0' })
 check('成员的窗口点得开', r.pop.includes('data-win="mem:0"') && r.pop.includes('户号'), r.pop.slice(0, 200))
-// 样板也导一遍：主题那一级的画布、后面接着的三块、窗口里的看板都画得出来
+// 样板也导一遍：主题那一级的画布、后面接着的两块（待定、留言）、窗口里的看板都画得出来
 {
   const s = exportBusiness(path.join(ROOT, 'sample'), { context: '样例系统', topic: 'g2', now: NOW })
   const a = runFile(s.html, { search: '?open=all&pop=mem:0' })
-  check('样板的一个主题：主题那一级的画布后面三块都展开，窗口里的看板也画出来了', ['model', 'asks', 'cms'].every((k) => a.canvas.includes(`<div class="sec open${k === 'asks' ? ' red' : ''}" data-sec="${k}">`)) && a.main.includes('<div class="ml" id="ml">') && a.canvas.includes('参与者档案与她名下的钱在做什么') && a.canvas.includes('data-goal-node=') && a.pop.includes('核心数据的看板') && !a.canvas.includes('class="mbtn') && !a.canvas.includes('class="cma"'))
+  check('样板的一个主题：主题那一级的画布后面两块都展开，窗口里的看板也画出来了', ['asks', 'cms'].every((k) => a.canvas.includes(`<div class="sec open${k === 'asks' ? ' red' : ''}" data-sec="${k}">`)) && !a.canvas.includes('data-sec="model"') && a.main.includes('<div class="ml" id="ml">') && a.canvas.includes('参与者档案与她名下的钱在做什么') && a.canvas.includes('data-ask-row=') && a.pop.includes('核心数据的看板') && !a.canvas.includes('class="mbtn') && !a.canvas.includes('class="cma"'))
   const b = exportBusiness(path.join(ROOT, 'sample'), { context: '样例系统', now: NOW })
   check('样板的整个业务：两个主题都在，比只导一个主题的大', Object.keys(b.data.BIZ.样例系统.MODULES).join() === 'g2,g5' && b.html.length > s.html.length)
 }

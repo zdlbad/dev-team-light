@@ -27,24 +27,24 @@ h1 .cnt{color:var(--ink-3);font-weight:400;font-size:13px}
 h1 .up{color:var(--ink-2);font-weight:400}
 h1 .key{color:var(--ink-3);font-weight:400;font-size:12px}
 .sub{color:var(--ink-2);margin:0 0 10px;max-width:960px}
-.lock{margin:0 0 10px;padding:7px 12px;border:1px solid var(--badge-line);background:var(--badge);color:var(--badge-ink);border-radius:8px;max-width:960px}
-.badge{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--badge);color:var(--badge-ink);border:1px solid var(--badge-line);font-weight:400;white-space:nowrap}
+.lock{margin:0 0 10px;padding:7px 12px;border:1px solid var(--badge-line);background:var(--badge);color:var(--badge-ink);border-radius:3px;max-width:960px}
+.badge{font-size:11px;padding:1px 7px;border-radius:3px;background:var(--badge);color:var(--badge-ink);border:1px solid var(--badge-line);font-weight:400;white-space:nowrap}
 /* 按了以后的提醒可能是一整句：折行，不出卡片 */
 .badge.nt{white-space:normal;display:inline-block;max-width:100%;line-height:1.5}
 .badge.ok{background:var(--data);color:var(--data-line);border-color:var(--data-line)}
 .act{font-size:12px;padding:3px 12px;border:1px solid var(--accent);color:var(--accent);background:var(--panel);border-radius:4px;cursor:pointer}
 .act:disabled{border-color:var(--line);color:var(--ink-3);cursor:default}
-.who{display:inline-block;font-size:12px;padding:0 8px;border-radius:9px;border:1px solid var(--area-line);background:var(--area);white-space:nowrap}
+.who{display:inline-block;font-size:12px;padding:0 8px;border-radius:3px;border:1px solid var(--area-line);background:var(--area);white-space:nowrap}
 /* 视角切换：一段里有几个角色就有几个视角，一行按钮，当前的高亮 */
 .views{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--line)}
 .views .lbl{font-size:12px;color:var(--ink-3);margin-right:4px}
-.views .vw{font-size:13px;padding:3px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink-2);cursor:pointer}
+.views .vw{font-size:13px;padding:3px 12px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--ink-2);cursor:pointer}
 .views .vw.on{background:var(--accent-bg);border-color:var(--accent);color:var(--ink);font-weight:600}
 .views .vw small{color:var(--ink-3);font-weight:400;margin-left:6px;font-size:11px}
 /* 一行屏的序列：① 老人列表 → ② 建档 → ③ 档案页，两头上一屏下一屏；只走本视角的屏 */
 .seq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .seq .steps{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.seq .step{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink-2);cursor:pointer}
+.seq .step{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--ink-2);cursor:pointer}
 .seq .step.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .seq .step.end{border-style:dashed;cursor:default}
 .seq .step.end.on{background:var(--data);border-color:var(--data-line);color:var(--data-line)}
@@ -57,25 +57,25 @@ h1 .key{color:var(--ink-3);font-weight:400;font-size:12px}
 /* 左边大框嵌小样，右边一栏说明 */
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
 @media (max-width:900px){.stage{grid-template-columns:1fr}}
-iframe.mock{width:100%;height:600px;border:1px solid var(--line);border-radius:10px;background:#fff;display:block}
+iframe.mock{width:100%;height:600px;border:1px solid var(--line);border-radius:3px;background:#fff;display:block}
 /* 小样上方一行：钉了几条要问的 */
 .pinbar{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px;color:var(--ink-3)}
 .side{display:flex;flex-direction:column;gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:12px 14px}
 .card h3{font-size:12px;margin:0 0 6px;color:var(--ink-3);font-weight:600;display:flex;align-items:center;gap:8px}
 .card ul{margin:0;padding-left:18px}
 .card li{margin:2px 0}
 .card li .to{color:var(--ink-3)}
 .card li .to b{color:var(--ink);font-weight:500}
 .card li .scr{color:var(--ink-3);font-size:12px;margin-right:4px}
-.card li .hand{font-size:11px;padding:0 7px;border-radius:9px;border:1px solid var(--accent);color:var(--accent);white-space:nowrap}
+.card li .hand{font-size:11px;padding:0 7px;border-radius:3px;border:1px solid var(--accent);color:var(--accent);white-space:nowrap}
 /* 指到别的小样的：那一份有了，名字能点过去；还没有出的，标灰 */
 .card li .hand.miss{border-color:var(--line);color:var(--ink-3)}
 .card li .to a{color:inherit;text-decoration:none;border-bottom:1px dashed var(--accent)}
 .card .none{color:var(--ink-3)}
 /* 问了什么：照业务页的问题卡，红框、底下一排选项（第一个是偏向，加粗）加「另说」；只列没答的 */
-.ask{position:relative;border:1.2px solid var(--red);background:var(--panel);border-radius:10px;padding:10px 32px 10px 12px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
-.ask .no{position:absolute;top:9px;right:9px;width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center}
+.ask{position:relative;border:1.2px solid var(--red);background:var(--panel);border-radius:3px;padding:10px 32px 10px 12px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.ask .no{position:absolute;top:9px;right:9px;width:18px;height:18px;border-radius:3px;background:var(--red);color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center}
 .ask + .ask{margin-top:8px}
 .ask .q{font-size:13.5px;font-weight:600}
 .ask .lean{font-size:12.5px;color:var(--ink-2);border-left:3px solid var(--red);padding-left:8px}
@@ -89,7 +89,7 @@ iframe.mock{width:100%;height:600px;border:1px solid var(--line);border-radius:1
 .fin{display:flex;align-items:flex-start;gap:8px;margin:4px 0}
 .fin .badge{margin-top:3px}
 .idle{color:var(--ink-3)}
-.done{background:var(--data);border:1px solid var(--data-line);color:var(--data-line);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:13px}
+.done{background:var(--data);border:1px solid var(--data-line);color:var(--data-line);border-radius:3px;padding:8px 12px;margin:0 0 12px;font-size:13px}
 .done a{color:var(--accent);text-decoration:none}
 /* 左边栏：上下文 › 主题 › 业务事项 › 段 › 视角 › 屏；缩进照层数写在每一行上；屏那行右边小字标定过的日期 */
 /* 主题、事项、段那行：三角、名字（可折行）、红点、已定几屏；三角能点。正在看的那一份亮，那一串上别的行加粗 */
@@ -107,7 +107,7 @@ nav a.sub2.vw.on{background:none;color:var(--ink);font-weight:600}
 nav a.sub2.scr{display:flex;align-items:center}
 nav a.sub2.scr i{margin-left:auto;font-style:normal;font-size:10px;color:var(--data-line);white-space:nowrap}
 /* 左边栏段、屏那行的红点，数字是还没答的问题条数（照业务页） */
-nav a .open,nav a.sub2.scr i.open{display:inline-block;min-width:8px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--red);color:#fff;font-style:normal;font-size:10.5px;font-weight:600;text-align:center;line-height:16px;vertical-align:1px}
+nav a .open,nav a.sub2.scr i.open{display:inline-block;min-width:8px;padding:0 5px;margin-left:6px;border-radius:3px;background:var(--red);color:#fff;font-style:normal;font-size:10.5px;font-weight:600;text-align:center;line-height:16px;vertical-align:1px}
 </style>
 <link rel="stylesheet" href="../../lib/shell.css">
 <script src="../../lib/shell.js"></script>
@@ -204,7 +204,7 @@ const MOCKUPS = DATA.MOCKUPS ?? {
           asks: [{ id: 'a-1', q: '已经交上来、还没付的报销单，算不算占用了预算？', lean: '算占用', options: ['算占用', '付了才算'] }] } ] } ]) ] }
 
 // 屏的 html 写死在这里，键是一屏的全称 <上下文>/<主题>/<号>/<屏 id>；工作台里 DATA.MOCKS 从文件读进来，一样的键。粗线条：系统字体、白底、一屏一件事，顶上一行写谁在用
-const MOCK_CSS = '<style>body{margin:0;padding:18px 24px;background:#fff;color:#222;font:14px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}h1{font-size:16px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid #ddd;font-weight:600}h1 i{font-style:normal;color:#888;font-weight:400;margin-right:8px}table{border-collapse:collapse;width:100%;margin-bottom:16px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e5e5e5}th{color:#666;font-weight:600;font-size:12px}label{display:block;margin:0 0 10px;color:#444}label span{display:block;font-size:12px;color:#777}input,select{font:inherit;padding:4px 6px;border:1px solid #bbb;border-radius:3px;min-width:260px;background:#fff;color:#222}input[readonly]{background:#f3f3f3;color:#555}.row{display:flex;gap:8px;align-items:center;margin-top:16px}.btn{display:inline-block;padding:5px 14px;border:1px solid #333;border-radius:4px;color:#222;background:#fff;text-decoration:none}.btn.pri{background:#222;color:#fff}.btn.sm{padding:2px 10px;font-size:12px}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 16px}dt{color:#777;font-size:12px;padding-top:3px}dd{margin:0}.box{border:1px solid #ddd;border-radius:6px;padding:10px 14px;margin-bottom:12px}.box h2{font-size:13px;margin:0 0 6px;color:#666}.chk{display:inline-block;margin-right:14px}.big{font-size:22px;font-weight:600}.muted{color:#777;font-size:12px}</style>'
+const MOCK_CSS = '<style>body{margin:0;padding:18px 24px;background:#fff;color:#222;font:14px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}h1{font-size:16px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid #ddd;font-weight:600}h1 i{font-style:normal;color:#888;font-weight:400;margin-right:8px}table{border-collapse:collapse;width:100%;margin-bottom:16px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e5e5e5}th{color:#666;font-weight:600;font-size:12px}label{display:block;margin:0 0 10px;color:#444}label span{display:block;font-size:12px;color:#777}input,select{font:inherit;padding:4px 6px;border:1px solid #bbb;border-radius:3px;min-width:260px;background:#fff;color:#222}input[readonly]{background:#f3f3f3;color:#555}.row{display:flex;gap:8px;align-items:center;margin-top:16px}.btn{display:inline-block;padding:5px 14px;border:1px solid #333;border-radius:4px;color:#222;background:#fff;text-decoration:none}.btn.pri{background:#222;color:#fff}.btn.sm{padding:2px 10px;font-size:12px}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 16px}dt{color:#777;font-size:12px;padding-top:3px}dd{margin:0}.box{border:1px solid #ddd;border-radius:3px;padding:10px 14px;margin-bottom:12px}.box h2{font-size:13px;margin:0 0 6px;color:#666}.chk{display:inline-block;margin-right:14px}.big{font-size:22px;font-weight:600}.muted{color:#777;font-size:12px}</style>'
 const mockDoc = (body) => '<!doctype html><html lang="zh"><head><meta charset="utf-8">' + MOCK_CSS + '</head><body>' + body + '</body></html>'
 const MOCKS = DATA.MOCKS ?? {
   '报销系统/r1/g-1.1/fill': mockDoc(`<h1><i>申请人</i>填一张报销单</h1>
@@ -256,7 +256,7 @@ const INJECT = '<scr' + 'ipt>document.addEventListener("click",function(e){var a
 // 那个元素右上角一个带编号的圆点，没答红、答了灰；没标的、或 data-ask 指的元素找不到的，摞在这一屏右上角。
 // 点圆点弹气泡（问题、偏向、选项、「另说」），点外面收起；点选项告诉外面 { answer: { screen, ask, opt | other } }，外面走同一套答。
 // 圆点和气泡画在小样里面的一层，只占圆点自己那 18px，别处的点击照常落到小样上；只钉没答的
-const PIN_CSS = '<style>#__asks{position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000;font:12.5px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}#__asks .__pin{position:absolute;width:18px;height:18px;border-radius:9px;background:#cf222e;color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center;cursor:pointer;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(0,0,0,.35)}#__asks .__pin.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #cf222e}#__asks .__pin.flash{animation:__fl .45s ease-in-out 3}@keyframes __fl{50%{transform:scale(1.7)}}#__asks .__bub{position:absolute;width:260px;background:#fff;color:#222;border:1.2px solid #cf222e;border-radius:8px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.18)}#__asks .__q{font-weight:600;margin-bottom:4px}#__asks .__lean{color:#55534e;border-left:3px solid #cf222e;padding-left:6px;margin-bottom:6px}#__asks .__opt{display:inline-block;font:inherit;font-size:12px;text-align:left;margin:0 6px 6px 0;padding:2px 8px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#222;cursor:pointer}#__asks .__opt.b{border-color:#2563eb;color:#2563eb;font-weight:600}</style>'
+const PIN_CSS = '<style>#__asks{position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000;font:12.5px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}#__asks .__pin{position:absolute;width:18px;height:18px;border-radius:3px;background:#cf222e;color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center;cursor:pointer;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(0,0,0,.35)}#__asks .__pin.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #cf222e}#__asks .__pin.flash{animation:__fl .45s ease-in-out 3}@keyframes __fl{50%{transform:scale(1.7)}}#__asks .__bub{position:absolute;width:260px;background:#fff;color:#222;border:1.2px solid #cf222e;border-radius:3px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.18)}#__asks .__q{font-weight:600;margin-bottom:4px}#__asks .__lean{color:#55534e;border-left:3px solid #cf222e;padding-left:6px;margin-bottom:6px}#__asks .__opt{display:inline-block;font:inherit;font-size:12px;text-align:left;margin:0 6px 6px 0;padding:2px 8px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#222;cursor:pointer}#__asks .__opt.b{border-color:#2563eb;color:#2563eb;font-weight:600}</style>'
 // 在小样里跑的那段：D = { screen, flash, asks: [{ id, n, q, lean, options }] }（只有没答的）；只用老写法，整段 toString 注进去
 function pinScript(D) {
   var L = document.createElement('div'); L.id = '__asks'; document.body.appendChild(L)

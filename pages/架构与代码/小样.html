@@ -16,6 +16,8 @@
   /* 全局结构：一个上下文一种颜色（线色、底色），用的人沙色 */
   --g0:#3e6b34; --g0s:#e6efe2; --g1:#3f5f8a; --g1s:#e4ebf4; --g2:#b0642c; --g2s:#f6e9db; --g3:#6b4fa0; --g3s:#ece6f6; --gu:#efe8da;
   --warn:#b35c00; --bad:#d6342c;
+  /* 对得怎么样的四种线，和对不上的那一行的底色 */
+  --fok:#2f855a; --fdiff:#b45309; --fmiss:#cf222e; --fextra:#7c3aed; --fdiff-bg:#fdf3d0; --fmiss-bg:#fde8e8; --fextra-bg:#f1ebfd;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -27,56 +29,83 @@
     --code:#1d1d20; --kw:#c4b5fd; --str:#4ade80; --cm:#85827b;
     --g0:#8db97f; --g0s:#2a3a26; --g1:#8fb0dc; --g1s:#273242; --g2:#d9985f; --g2s:#3d2d20; --g3:#b9a3e3; --g3s:#2f2840; --gu:#2f2c25;
     --warn:#fb923c; --bad:#f87171;
+    --fok:#4ade80; --fdiff:#fbbf24; --fmiss:#ff6b6b; --fextra:#c4b5fd; --fdiff-bg:#3a3220; --fmiss-bg:#3d2224; --fextra-bg:#2d2342;
   }
 }
 .hd h1{font-size:19px;margin:0 0 4px}
 .hd p{margin:2px 0;color:var(--ink-2);font-size:13px}
 .hd p.sm{color:var(--ink-3);font-size:12px}
 .sum{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;font-size:12.5px}
-.sum span{border:1px solid var(--line);border-radius:14px;padding:1px 12px;background:var(--panel)}
+.sum span{border:1px solid var(--line);border-radius:3px;padding:1px 12px;background:var(--panel)}
 .sum b{font-size:13.5px}
-#wrap{position:relative;display:flex;gap:96px;padding:8px 0 40px;align-items:flex-start;min-width:1400px}
+/* 一个主题：两部分对着摆，中间的空带走线。左右各自最宽 560，整体居中，页面两侧留白 */
+.fbar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 0;margin-top:6px;background:var(--bg);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
+.fbar .lg{display:inline-flex;align-items:center;gap:6px}
+.fbar .lg i{width:26px;height:0;border-top:2px solid var(--c)}
+.fbar .lg i.x{border-top-style:dashed}
+.fbar .lg b{color:var(--ink);font-size:13.5px}
+.fbar label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.fbar button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:2px 10px;cursor:pointer}
+.fbar .sp{flex:1}
+#wrap{position:relative;display:flex;gap:200px;align-items:flex-start;justify-content:center;padding:8px 0 40px;min-width:1040px;font-size:13px;line-height:1.55}
+.side{flex:0 1 560px;min-width:0}
+.side>h2{font-size:13px;margin:0 0 6px;color:var(--ink-2);font-weight:600}
+.xc{border:1px solid var(--line);border-radius:3px;background:var(--panel);margin:6px 0}
+.xc .xc{background:var(--area)}
+.xc .xc .xc{background:var(--panel)}
+.xc .xc .xc .xc{background:var(--area)}
+.xh{display:flex;align-items:baseline;gap:8px;padding:5px 10px;cursor:pointer;border-radius:3px}
+.xh .t{font-weight:600}
+.xk{flex:none;font-size:11px;color:var(--ink-3);font-style:normal}
+.xh .xk{border:1px solid var(--line);border-radius:4px;padding:0 5px;line-height:1.5}
+.xk:empty{display:none}
+.xh .fold{flex:none;font-size:11.5px;color:var(--ink-3)}
+.xh .fold::after{content:'收起'}
+.xc.shut>.xh .fold::after{content:'展开'}
+.xb{padding:0 8px 6px}
+.xc.shut>.xb{display:none}
+.xg{font-size:11.5px;color:var(--ink-3);margin:4px 2px 0}
+.xr{display:flex;align-items:baseline;gap:8px;padding:2px 8px;border-radius:3px;cursor:pointer}
+.xr code,.xh code{font:11px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3)}
+.xe{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3)}
+.side.r .xr .xe,.side.r .xh .t{color:var(--ink)}
+.side.r .xh .t{font:600 12.5px ui-monospace,Menlo,Consolas,monospace}
+.xn{color:var(--ink-3);font-size:12px}
+.end{margin-left:auto;flex:none;display:inline-flex;align-items:baseline;gap:6px}
+.xt{flex:none;font-size:11px;border-radius:4px;padding:0 6px;line-height:1.6;color:var(--c);border:1px solid var(--c)}
+.xt.g{--c:var(--ink-3)}
+.xt.w{--c:var(--warn)}
+a.see{flex:none;font-size:11.5px;color:var(--accent);cursor:pointer}
+[data-st="ok"]{--c:var(--fok)}
+[data-st="diff"]{--c:var(--fdiff);background:var(--fdiff-bg)}
+[data-st="miss"]{--c:var(--fmiss);background:var(--fmiss-bg)}
+[data-st="extra"]{--c:var(--fextra);background:var(--fextra-bg)}
+.xr[data-st="na"]{color:var(--ink-2)}
+.xr.hot,.xh.hot{outline:1.5px solid var(--accent)}
+#wrap.only .xr:not([data-st="diff"]):not([data-st="miss"]):not([data-st="extra"]){display:none}
+#wrap.only .xc:not(.bad){display:none}
+#wrap.only .xg{display:none}
 svg#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-svg#lines path{fill:none;stroke:var(--ink-3);stroke-width:1;opacity:.3}
-svg#lines path.on{stroke:var(--accent);stroke-width:1.8;opacity:1}
-#wrap.sel svg#lines path:not(.on){opacity:.05}
-.col{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px 14px;position:relative;z-index:1;font-size:13px}
-.col.left{flex:1.1}.col.mid{flex:1.25}.col.right{flex:.65}
-.col h2{font-size:14px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.col h2 small{font-weight:400;color:var(--ink-3);margin-left:10px;font-size:12px}
-.row{position:relative;padding:2px 6px 2px 0;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.65}
-.row:hover{background:var(--accent-bg)}
-.row.on{background:var(--accent-bg);box-shadow:inset 0 0 0 1px var(--accent)}
-#wrap.sel .row:not(.on){opacity:.4}
-.tg{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
-.tg.end{bottom:auto;height:13px}
-.th{position:absolute;top:13px;width:9px;border-top:1px solid var(--line)}
-.kd{font-style:normal;font-size:11px;color:var(--ink-3);margin-right:6px}
-.kd:empty{display:none}
-.dir{color:var(--ink-2)}
-.k-事项>span,.k-段>span,.k-聚合>span,.k-层>span,.k-模块>span{font-weight:600}
-/* 段没有名字，显示它那一整句，不截断：架构对着整句起文件夹名 */
-.row.k-段{white-space:normal;overflow:visible}
-.k-层{margin-top:4px}
-.k-约束 .kd{color:var(--warn)}
-.k-错误 .kd{color:var(--bad)}
-.row code{font:11px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3);margin-left:6px}
-.row small{color:var(--ink-3);margin-left:8px;font-size:11.5px}
-.row .en{font:11.5px ui-monospace,Menlo,Consolas,monospace;color:var(--accent);margin-left:8px;font-style:normal}
-.row .un{font-style:normal;font-size:11px;margin-left:8px;padding:0 7px;border-radius:8px;border:1px solid currentColor;color:var(--warn)}
+svg#lines path{fill:none;stroke:var(--c);stroke-width:1.4;opacity:.75}
+svg#lines text{font-size:10px;fill:var(--c);text-anchor:middle;dominant-baseline:central}
+svg#lines g.far .full{display:none}
+svg#lines g.far.hot .full{display:block}
+svg#lines g.far.hot .stub{display:none}
+svg#lines.dim g[data-i]:not(.hot){opacity:.12}
+svg#lines g.hot path{stroke-width:2.2;opacity:1}
 .none{color:var(--ink-3)}
 /* 规范：从原来的编码页搬过来的样式 */
 .spec h1{font-size:22px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
 .spec h1 .sep{color:var(--ink-3);font-weight:400;font-size:16px}
 .spec h1 .kind{color:var(--ink-3);font-weight:400;font-size:14px}
 .spec h1 a.up{color:var(--ink-2);text-decoration:none}
-.badge{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--badge);color:var(--badge-ink);border:1px solid var(--badge-line);font-weight:400}
+.badge{font-size:11px;padding:1px 7px;border-radius:3px;background:var(--badge);color:var(--badge-ink);border:1px solid var(--badge-line);font-weight:400}
 .sub{color:var(--ink-2);margin:0 0 12px;max-width:960px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:14px 18px;margin-bottom:12px}
 .cap{font-size:12px;color:var(--ink-3);letter-spacing:1px;margin-bottom:6px}
 .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--ink-2);margin:10px 0 0}
 .legend .sw{display:inline-block;width:18px;height:12px;border:1px solid;border-radius:2px;vertical-align:middle;margin-right:5px}
-pre.code{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre}
+pre.code{margin:0;background:var(--code);border:1px solid var(--line);border-radius:3px;padding:12px 14px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre}
 pre.code .kw{color:var(--kw)}pre.code .str{color:var(--str)}pre.code .cm{color:var(--cm)}
 pre.code .hl{background:var(--accent-bg);display:inline-block;width:100%}
 table.t{border-collapse:collapse;font-size:13px;width:100%}
@@ -94,7 +123,7 @@ pre.tree-sample .g.tee::after,pre.tree-sample .g.end::after{content:'';position:
 pre.tree-sample .p{margin-left:-4ch;min-width:0;overflow-wrap:anywhere}
 pre.tree-sample .mt{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
 pre.tree-sample .mt>span{margin-right:8px}
-pre.tree-sample .lay{font-size:12px;padding:0 6px;border-radius:8px;border:1px solid var(--line);color:var(--ink-2);font-family:inherit;white-space:nowrap}
+pre.tree-sample .lay{font-size:12px;padding:0 6px;border-radius:3px;border:1px solid var(--line);color:var(--ink-2);font-family:inherit;white-space:nowrap}
 pre.tree-sample .ex{font-size:13px;color:var(--ink-2)}
 pre.tree-sample .nt{font-size:13px;color:var(--ink-3)}
 svg.struct{display:block;max-width:100%;height:auto}
@@ -161,9 +190,7 @@ pre.code.ps{font-size:13px;line-height:1.7;white-space:normal}
 #codebox:empty{display:none}
 #codebox pre.code{max-height:70vh}
 #codebox .cap code{font:12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:0}
-.st{font-style:normal;font-size:11px;margin-left:8px;padding:0 7px;border-radius:8px;border:1px solid currentColor}
-.st.bad{color:var(--bad)}.st.warn{color:var(--warn)}.st.mute{color:var(--ink-3)}
-.row.s-infra,.row.s-other{color:var(--ink-3)}
+
 details.mv{margin:6px 0 2px;font-size:12.5px}
 details.mv summary{cursor:pointer;color:var(--ink-2)}
 details.mv table{border-collapse:collapse;margin:6px 0 0}
@@ -181,9 +208,9 @@ details.mv td code{font:11.5px ui-monospace,Menlo,Consolas,monospace}
 </div>
 
 <script>
-// 「架构与代码」：一个主题三栏并排。左是业务模型（目的的树，一路到成员的行为、属性），中是目标代码结构，右是现有的代码。
-// 左边和中间由工作台照六个文件算好（lib/target.js），右边是架构角色读代码以后写的对照（代码/对照.json）里列着的文件，照对照连到中间。
-// 点任何一行：它自己、它下面的各行，顺着线往左往右连出去的都亮起来；点空白处取消。三栏在一个区里，一起滚。点右边的一个文件，下面看它的全文。
+// 「架构与代码」：一个主题两部分对着摆。左边是照业务模型排出来的目标代码结构（每一行写业务上的名字和架构起的英文名，类里面有属性和方法），右边是现有的代码。
+// 左边由工作台照六个文件算好（lib/target.js），右边是架构角色读代码以后写的对照（代码/对照.json）里列着的文件；中间的线照对照画，颜色说明对得怎么样。
+// 鼠标停在一行上，连着它的线和线另一头的行亮起来；点一行定住，点空白处取消。点卡片的头收起、展开。右边的文件点「看全文」，下面看它的全文（工作台现取）。
 // 左边栏另有「规范」一组：软件工程师定的全局结构（整个项目一份）、每个上下文的结构设计、文件命名、技术选型，有前端的上下文另有前端的结构设计、文件命名；还没定的画模板，标出来。
 // 地址：#<上下文>/<主题号>、#<上下文>/规范/<结构设计 | 结构设计-前端 | 文件命名 | 文件命名-前端 | 技术选型>、#全局结构。单开这份小样时没有数据，只说一句去工作台里看。
 const DATA = (typeof window !== 'undefined' && window.DATA) || {}
@@ -201,7 +228,7 @@ function useSpecs(c) { const sp = SPECS[c] ?? {}; STRUCTURE = sp.结构设计 ??
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const brief = (s, n) => (String(s ?? '').length > n ? String(s).slice(0, n - 1) + '…' : String(s ?? ''))
 
-// view：topic（一个主题的三栏）| spec（一个上下文的一样规范）| global（全局结构）
+// view：topic（一个主题的两部分）| spec（一个上下文的一样规范）| global（全局结构）
 let view = 'topic', cx = null, topic = null, specKind = null, on = new Set(), NAMED = false   // NAMED：这个主题有没有名字文件；没有的不一行行标「没起名」，只在顶上说一句
 const KINDS = ['结构设计', '结构设计-前端', '文件命名', '文件命名-前端', '技术选型']
 const isFront = (k) => k.endsWith('-前端')
@@ -236,33 +263,93 @@ Shell.init({ contexts: CONTEXTS, page: {
   pick: (c) => { if (c !== cx && c !== '共享内核') location.hash = encodeURIComponent(c); else Shell.nav() } },
   topbar: { project: DATA.WB?.project ?? '样例项目', pages: DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码'], current: '架构与代码', live: LIVE } })
 
-// 状态：中间的一样在代码里有没有、在不在该放的地方；右边的一个文件认成了什么
-const ST = { none: ['bad', '代码里没有'], misplaced: ['warn', '对上了，位置不对'], split: ['warn', '散在几处'], infra: ['mute', '基础设施，不看'], other: ['mute', '别的主题的'], unknown: ['bad', '认不出'] }
-const stChip = (n) => (n.st && ST[n.st] ? `<em class="st ${ST[n.st][0]}">${n.st === 'split' ? '散在 ' + n.places + ' 处' : ST[n.st][1]}</em>` : '')
-// 一行：缩进的线（祖先还有后面的兄弟就画一条竖线），种类，名字，号，说明
-function rows(n, open, last, col) {
-  const depth = open.length
-  const guides = depth ? open.slice(1).map((o, j) => (o ? `<i class="tg" style="left:${9 + j * 20}px"></i>` : '')).join('') + `<i class="tg${last ? ' end' : ''}" style="left:${9 + (depth - 1) * 20}px"></i><i class="th" style="left:${9 + (depth - 1) * 20}px"></i>` : ''
-  const folder = n.kind === '夹' || n.kind === '层'
-  const label = col === 'left'
-    ? `${n.name ? `<b>${esc(n.name)}</b>　` : ''}<span title="${esc(n.label)}">${esc(brief(n.label, n.name ? 32 : 44))}</span>`
-    : `<span${folder ? ' class="dir"' : ''}>${esc(n.label)}</span>`
-  const self = `<div class="row k-${esc(n.kind)}${n.st ? ' s-' + n.st : ''}" data-id="${esc(n.id)}" data-d="${depth}" style="padding-left:${depth ? 12 + depth * 20 : 4}px">${guides}<i class="kd">${esc(folder ? '' : n.kind)}</i>${label}${n.code ? `<code>${esc(n.code)}</code>` : ''}${n.en ? `<em class="en"${n.path ? ` title="放在 ${esc(n.path)}"` : ''}>${esc(n.en)}</em>` : ''}${n.unnamed && NAMED ? '<em class="un">没起名</em>' : ''}${stChip(n)}${n.note ? `<small>${esc(n.note)}</small>` : ''}</div>`
-  return self + n.kids.map((k, i) => rows(k, [...open, !last], i === n.kids.length - 1, col)).join('')
+// 一行对得怎么样：ok 对得上、diff 认到了但代码里的名字和架构起的英文名不一样、miss 目标里有代码里没有、extra 代码里有目标里没有、na 不算（没有对照、没有起名、不看的文件）
+// 线：{ a, b, kind }，a 是左边的行，b 是右边的行；只有一头的画到中间打个叉就停。单位照 lib/target.js 标的 st 算，属性和方法照文件上的 has 算
+const BOX = ['模块', '层', '夹', '聚合', '事项', '段']
+const TAG = { diff: '名字不一样', miss: '代码里没有', extra: '目标里没有' }
+let FIT = { st: {}, lines: [] }, ONLY = false, SHUT = new Set()
+function fitOf(t) {
+  const st = {}, lines = [], filesOf = {}, fileById = {}, used = new Set(), order = ['na', 'ok', 'diff', 'miss', 'extra']
+  const worse = (id, k) => { if (order.indexOf(k) > order.indexOf(st[id] ?? 'na')) st[id] = k }
+  for (const [u, f] of t.links2 ?? []) (filesOf[u] ??= []).push(f)
+  ;(function each(n) { if (n.id.startsWith('file:')) fileById[n.id] = n; n.kids.forEach(each) })(t.code)
+  const members = (n, list, tag, keyOf) => {
+    const files = (filesOf[n.id] ?? []).map((f) => fileById[f]).filter((f) => f?.has)
+    ;(list ?? []).forEach((x, i) => {
+      const id = n.id + '#' + tag + i
+      if (!files.length) { st[id] = 'na'; return }
+      let hit = 0
+      for (const f of files) (f.has[tag === 'a' ? 'attrs' : 'methods'] ?? []).forEach((r, j) => {
+        if (r.is !== keyOf(x) || (r.of && r.of !== n.en)) return
+        hit++
+        const kind = r.code === x.en ? 'ok' : 'diff', rid = f.id + '#' + tag + j
+        lines.push({ a: id, b: rid, kind }); worse(id, kind); worse(rid, kind); used.add(rid)
+      })
+      if (!hit) { st[id] = 'miss'; lines.push({ a: id, b: null, kind: 'miss' }) }
+    })
+  }
+  ;(function each(n) {
+    if (!BOX.includes(n.kind) && n.kind !== '方法') {
+      if (n.st === 'none') { st[n.id] = 'miss'; lines.push({ a: n.id, b: null, kind: 'miss' }) }
+      else if (n.st) { st[n.id] = 'ok'; for (const f of filesOf[n.id] ?? []) { lines.push({ a: n.id, b: f, kind: 'ok' }); worse(f, 'ok') } }
+      members(n, n.attrs, 'a', (x) => x.name)
+      members(n, n.methods, 'm', (x) => x.id)
+    }
+    n.kids.forEach(each)
+  })(t.mid)
+  for (const f of Object.values(fileById)) {
+    if (f.st === 'unknown') { st[f.id] = 'extra'; lines.push({ a: null, b: f.id, kind: 'extra' }) }
+    for (const tag of ['a', 'm']) (f.has?.[tag === 'a' ? 'attrs' : 'methods'] ?? []).forEach((r, j) => {
+      const rid = f.id + '#' + tag + j
+      if (!used.has(rid)) { st[rid] = 'extra'; lines.push({ a: null, b: rid, kind: 'extra' }) }
+    })
+  }
+  return { st, lines }
 }
-const column = (cls, title, sub, n) => `<section class="col ${cls}"><h2>${title}<small>${sub}</small></h2>${n.kids.length ? n.kids.map((k, i) => rows(k, [true], i === n.kids.length - 1, cls)).join('') : '<p class="none">没有</p>'}</section>`
+const stOf = (id) => FIT.st[id] ?? 'na'
+const isBad = (s) => /data-st="(diff|miss|extra)"/.test(s)
+const tagOf = (id) => (TAG[stOf(id)] ? `<span class="xt">${TAG[stOf(id)]}</span>` : '')
+const tail = (...xs) => { const s = xs.join(''); return s ? `<span class="end">${s}</span>` : '' }
+// 一行：业务上的名字、英文名（左边）或者代码里的名字（右边），行尾是标签
+const xrow = (id, kind, zh, en, tip, more = '', note = '') => `<div class="xr" data-id="${esc(id)}" data-st="${stOf(id)}"${tip ? ` title="${esc(tip)}"` : ''}><i class="xk">${esc(kind)}</i>${zh ? `<span>${esc(zh)}</span>` : ''}${en ? `<span class="xe">${esc(en)}</span>` : ''}${note ? `<span class="xn">${esc(note)}</span>` : ''}${tail(more, tagOf(id))}</div>`
+// 一张卡片：头上是种类、名字、英文名，点头收起、展开；里面有对不上的行的带 bad，「只看对不上的」时别的卡片不画
+const xcard = (id, kind, title, en, body, more = '', tip = '') => {
+  const head = `<div class="xh" data-id="${esc(id)}" data-st="${FIT.st[id] ?? ''}"${tip ? ` title="${esc(tip)}"` : ''}><i class="xk">${esc(kind)}</i><span class="t">${esc(title)}</span>${en ? `<span class="xe">${esc(en)}</span>` : ''}${tail(more, tagOf(id), '<span class="fold"></span>')}</div>`
+  return `<div class="xc${isBad(head + body) ? ' bad' : ''}${SHUT.has(id) ? ' shut' : ''}">${head}<div class="xb">${body}</div></div>`
+}
+// 左边：目标代码结构。模块、层、文件夹、聚合、事项、段是套着的卡片；带属性和方法的类是卡片，里面分「属性」「方法」两组；别的一样一行
+function leftNode(n) {
+  if (BOX.includes(n.kind)) return xcard(n.id, n.kind, n.label, n.en, n.kids.map(leftNode).join('') || '<div class="xn">没有</div>', '', n.note ?? '')
+  const where = n.path ? '放在 ' + n.path : ''
+  const more = (n.code ? `<code>${esc(n.code)}</code>` : '') + (n.unnamed && NAMED ? '<span class="xt w">没起名</span>' : '')
+    + (n.st === 'split' ? `<span class="xt g">分在 ${n.places} 个文件里</span>` : '') + (n.st === 'misplaced' ? '<span class="xt g">放的位置不对</span>' : '')
+  const attrs = (n.attrs ?? []).map((a, i) => xrow(n.id + '#a' + i, '', a.name, a.en, a.cls + (a.to ? '，指着 ' + a.to : ''))).join('')
+  const methods = (n.methods ?? []).map((m, i) => xrow(n.id + '#m' + i, '', m.name, m.en, [m.in?.length ? '要给它：' + m.in.join('、') : '', m.throws?.length ? '会发出的错误：' + m.throws.join('、') : ''].filter(Boolean).join('；'))).join('')
+  const ports = n.kids.filter((k) => k.kind === '方法').map((k) => xrow(k.id, '', k.label, k.en)).join('')
+  if (!attrs && !methods && !ports) return xrow(n.id, n.kind, n.label, n.en, where, more, n.note ?? '')
+  return xcard(n.id, n.kind, n.label, n.en, (attrs ? '<div class="xg">属性</div>' + attrs : '') + (methods || ports ? '<div class="xg">方法</div>' + methods + ports : ''), more, where)
+}
+// 右边：现有的代码。文件夹是卡片；对照里写了属性和方法的文件是卡片，别的文件一行。「看全文」在页面下面摆出这个文件
+function rightNode(n) {
+  if (!n.id.startsWith('file:')) return xcard(n.id, '文件夹', n.label, '', n.kids.map(rightNode).join(''))
+  const see = `<a class="see" data-file="${esc(n.id)}">看全文</a>`
+  const mark = n.st === 'infra' ? '<span class="xt g">不看：基础设施和接线</span>' : n.st === 'other' ? '<span class="xt g">别的主题的</span>' : ''
+  const list = (t) => (n.has?.[t === 'a' ? 'attrs' : 'methods'] ?? []).map((r, j) => xrow(n.id + '#' + t + j, '', '', r.code)).join('')
+  const a = list('a'), m = list('m')
+  if (!a && !m) return xrow(n.id, '', '', n.label, '', see + mark, [n.kind, n.note].filter(Boolean).join('　'))
+  return xcard(n.id, n.kind, n.label, '', (n.note ? `<div class="xn" style="padding:0 8px 2px">${esc(n.note)}</div>` : '') + (a ? '<div class="xg">属性</div>' + a : '') + (m ? '<div class="xg">方法</div>' + m : ''), see)
+}
 
-// 顶上数右边：几个文件，认成了什么；中间：对上几样、位置不对几样、散在几处、代码里没有几样
+// 顶上数右边：几个文件，几个认不出、几个是基础设施、几个是别的主题的。对得怎么样的条数在图例上
 function codeSum(c) {
   if (!c.linked) return '<span style="color:var(--warn)">架构角色还没有读这个上下文的代码（没有 代码/对照.json）</span>'
-  const u = c.units, part = (n, text, color) => (n ? `<span${color ? ` style="color:var(--${color})"` : ''}>${text} <b>${n}</b></span>` : '')
-  return part(u.ok, '对上了') + part(u.misplaced, '对上了但位置不对', 'warn') + part(u.split, '散在几处', 'warn') + part(u.none, '代码里没有', 'bad')
-    + `<span>现有的代码 <b>${c.files}</b> 个文件</span>` + part(c.unknown, '认不出', 'bad') + part(c.infra, '基础设施') + part(c.other, '别的主题的')
+  const part = (n, text, color) => (n ? `<span${color ? ` style="color:var(--${color})"` : ''}>${text} <b>${n}</b></span>` : '')
+  return `<span>现有的代码 <b>${c.files}</b> 个文件</span>` + part(c.unknown, '认不出', 'bad') + part(c.infra, '基础设施') + part(c.other, '别的主题的')
 }
 // 搬家的单子：对上了但不在该放的文件夹的，从哪搬到哪。页面照对照和目标代码结构算，没有人写
 function movesView(moves) {
   if (!moves.length) return ''
-  return `<details class="mv"><summary>搬家的单子：${moves.length} 个文件对上了，但不在该放的文件夹</summary><table>${moves.map((m) => `<tr><td>${esc(m.label)} <code>${esc(m.name)}</code></td><td><code>${esc(m.from)}</code></td><td>→ <code>${esc(m.to)}</code></td></tr>`).join('')}</table></details>`
+  return `<details class="mv"><summary>搬家的单子：${moves.length} 个文件对上了，但放的位置不对</summary><table>${moves.map((m) => `<tr><td>${esc(m.label)} <code>${esc(m.name)}</code></td><td><code>${esc(m.from)}</code></td><td>→ <code>${esc(m.to)}</code></td></tr>`).join('')}</table></details>`
 }
 
 // ---------- 规范：从原来的编码页搬过来，画法照旧 ----------
@@ -877,74 +964,100 @@ function render() {
   const T = TARGET[cx], t = T?.themes.find((x) => x.id === topic)
   if (!t) { main.innerHTML = `<div class="hd"><h1>架构与代码</h1><p class="none">${Object.keys(TARGET).length ? '左边选一个主题。' : DATA.WB ? '这个项目还没有照新写法（一个主题一个文件夹）写的业务模型。' : '单开这份小样时没有数据：在工作台里打开这一页看。'}</p></div>`; return }
   NAMED = !!t.sum.named
-  const s = t.sum, kinds = Object.entries(s.byKind).map(([k, v]) => `${k} ${v}`).join('、')
+  FIT = fitOf(t)
+  const s = t.sum, kinds = Object.entries(s.byKind).map(([k, v]) => `${k} ${v}`).join('、'), n = (k) => FIT.lines.filter((l) => l.kind === k).length
+  const lg = (k, text, dash) => `<span class="lg" style="--c:var(--f${k})"><i${dash ? ' class="x"' : ''}></i>${text} <b>${n(k)}</b></span>`
   main.innerHTML = `<div class="hd"><h1>${esc(t.title)} <code>${esc(t.id)}</code></h1>
-<p>左边是这个主题的业务模型，中间是照它排出来的目标代码结构，右边是这个上下文现有的代码。点任何一行，和它连着的从左到右都亮起来；连不过去的地方就是断的。点空白处取消。</p>
-<p class="sm">中间不另写文件，是照六个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。蓝色的是架构角色起的英文名，鼠标停在上面看它放在哪个文件夹（从这个主题的文件夹算起；文件叫什么照这个项目定下的文件命名规范）。右边是架构角色读代码以后写的对照里列着的文件，照对照连到中间；点一个文件，下面看它的全文。</p>
-<div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">左边最下面没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">中间左边没连着的 <b>${s.unasked}</b> 样</span>` : ''}${s.named ? (s.unnamed ? `<span style="color:var(--warn)">还没起英文名的 <b>${s.unnamed}</b> 样</span>` : '<span>英文名都起了</span>') : '<span style="color:var(--warn)">这个主题还没有起英文名</span>'}${codeSum(t.csum)}</div>${movesView(t.moves)}</div>
-<div id="wrap"><svg id="lines"></svg>${column('left', '业务模型', '事项、目的、约束，最下面落到行为和属性', t.left)}${column('mid', '目标代码结构', '应用层、领域层，加端口', t.mid)}${column('right', '现有的代码', '架构角色认过的文件', t.code)}</div><div id="codebox"></div>`
+<p>左边是照这个主题的业务模型排出来的目标代码结构，每一行先写业务上的名字，后面是架构角色起的英文名。右边是这个上下文现有的代码，照架构角色读代码以后写的对照列出来。中间的线说明每一样对得怎么样。</p>
+<p class="sm">左边不另写文件，是照六个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。鼠标停在一行上，连着它的线和线另一头的那一行亮起来；点一行把它定住，点空白处取消。两头离得远的线只画两头和同一个号，亮起来的时候才画全。点卡片的头收起、展开。右边的文件点「看全文」，页面下面摆出它的全文。</p>
+<div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">业务模型里没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">目标里没有连到业务目的的 <b>${s.unasked}</b> 样</span>` : ''}${s.named ? (s.unnamed ? `<span style="color:var(--warn)">还没起英文名的 <b>${s.unnamed}</b> 样</span>` : '<span>英文名都起了</span>') : '<span style="color:var(--warn)">这个主题还没有起英文名</span>'}${codeSum(t.csum)}</div>${movesView(t.moves)}
+<div class="fbar">${lg('ok', '对得上')}${lg('diff', '名字不一样')}${lg('miss', '代码里没有', true)}${lg('extra', '目标里没有', true)}<span class="sp"></span><label><input type="checkbox" id="only"${ONLY ? ' checked' : ''}>只看对不上的</label><button data-fold="open">全部展开</button><button data-fold="shut">全部收起</button></div></div>
+<div id="wrap"${ONLY ? ' class="only"' : ''}><section class="side l"><h2>目标代码结构</h2>${leftNode(t.mid)}</section><section class="side r"><h2>现有的代码</h2>${t.code.kids.length ? t.code.kids.map(rightNode).join('') : `<p class="none">${t.csum.linked ? '对照里没有列文件。' : '架构角色还没有读这个上下文的代码，所以右边是空的。'}</p>`}</section><svg id="lines"></svg></div><div id="codebox"></div>`
   draw()
 }
 
-// 线：左到中是 links（照业务模型算的），中到右是 links2（照架构角色写的对照）。亮着的两头都亮才算亮
+// 画线。一行看不见（它所在的卡片收起了）就画到收着它的那张卡片的头上；两头离得远的只画两头的短线和同一个号
+const FAR = 460
+let ROWS = {}
+const shown = (id) => { let el = ROWS[id]; while (el && el.offsetParent === null) { const c = el.parentElement.closest('.xc.shut'); el = c ? c.querySelector('.xh') : null } return el }
 function draw() {
-  const wrap = document.getElementById('wrap'), svg = document.getElementById('lines'), t = TARGET[cx]?.themes.find((x) => x.id === topic)
-  if (!wrap || !svg || !t || !wrap.getBoundingClientRect) return
-  const w = wrap.getBoundingClientRect(), el = (id) => wrap.querySelector('[data-id="' + CSS.escape(id) + '"]')
-  let out = ''
-  for (const [a, b] of [...t.links, ...t.links2]) {
-    const ea = el(a), eb = el(b); if (!ea || !eb) continue
-    const ca = ea.closest('.col').getBoundingClientRect(), cb = eb.closest('.col').getBoundingClientRect(), ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect()
-    const x1 = ca.right - w.left, y1 = ra.top + ra.height / 2 - w.top, x2 = cb.left - w.left, y2 = rb.top + rb.height / 2 - w.top, m = (x2 - x1) / 2
-    out += `<path class="${on.has(a) && on.has(b) ? 'on' : ''}" d="M${x1} ${y1} C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}"/>`
-  }
-  svg.innerHTML = out
-}
-
-// 点一行：它自己和它下面的各行，再顺着线往右、往左一直连出去
-function pick(id) {
-  const wrap = document.getElementById('wrap'), t = TARGET[cx].themes.find((x) => x.id === topic), links = [...t.links, ...t.links2]
-  const rowsAll = [...wrap.querySelectorAll('.row')], i = rowsAll.findIndex((r) => r.dataset.id === id)
-  on = new Set([id])
-  const d = +rowsAll[i].dataset.d, col = rowsAll[i].closest('.col')
-  for (let j = i + 1; j < rowsAll.length && rowsAll[j].closest('.col') === col && +rowsAll[j].dataset.d > d; j++) on.add(rowsAll[j].dataset.id)
-  // 往右走、往左走各从点着的那几行出发，不拐回头：走到聚合根以后不再往回亮同一个聚合的别的行为
-  const start = [...on]
-  for (const dir of [0, 1]) {
-    let front = [...start]
-    while (front.length) {
-      const next = []
-      for (const x of front) for (const l of links) { const y = l[dir] === x ? l[1 - dir] : null; if (y && !on.has(y)) { on.add(y); next.push(y) } }
-      front = next
+  const wrap = document.getElementById('wrap'), svg = document.getElementById('lines')
+  if (!wrap || !svg || !wrap.getBoundingClientRect) return
+  ROWS = {}
+  for (const el of wrap.querySelectorAll('[data-id]')) ROWS[el.dataset.id] = el
+  const W = wrap.getBoundingClientRect(), L = wrap.querySelector('.side.l').getBoundingClientRect().right - W.left, R = wrap.querySelector('.side.r').getBoundingClientRect().left - W.left
+  const y = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 - W.top }, xr = (el) => el.getBoundingClientRect().right - W.left, xl = (el) => el.getBoundingClientRect().left - W.left
+  const seen = new Set(); let no = 0, out = ''
+  FIT.lines.forEach((l, i) => {
+    if (ONLY && l.kind === 'ok') return
+    const a = l.a && shown(l.a), b = l.b && shown(l.b)
+    if ((l.a && !a) || (l.b && !b)) return
+    const key = (a ? a.dataset.id : '') + '>' + (b ? b.dataset.id : '') + '>' + l.kind
+    if (seen.has(key)) return; seen.add(key)
+    const open = `data-i="${i}" style="--c:var(--f${l.kind})"`
+    if (a && b) {
+      const y1 = y(a), y2 = y(b), x1 = xr(a), x2 = xl(b), m = (L + R) / 2
+      const full = `<path class="full" d="M${x1} ${y1} H${L + 6} C${m} ${y1} ${m} ${y2} ${R - 6} ${y2} H${x2}"/>`
+      if (Math.abs(y1 - y2) > FAR) { no++; out += `<g class="far" ${open}>${full}<g class="stub"><path d="M${x1} ${y1} H${L + 22}"/><text x="${L + 32}" y="${y1}">${no}</text><path d="M${x2} ${y2} H${R - 22}"/><text x="${R - 32}" y="${y2}">${no}</text></g></g>` }
+      else out += `<g ${open}>${full}</g>`
+    } else {
+      const yy = y(a || b), x0 = a ? xr(a) : xl(b), x1 = a ? L + 34 : R - 34
+      out += `<g ${open}><path d="M${x0} ${yy} H${x1}" stroke-dasharray="4 3"/><path d="M${x1 - 4} ${yy - 4} l8 8 M${x1 - 4} ${yy + 4} l8 -8"/></g>`
     }
-  }
-  wrap.classList.add('sel')
-  rowsAll.forEach((r) => r.classList.toggle('on', on.has(r.dataset.id)))
-  draw()
+  })
+  svg.innerHTML = out
+  if (on.size) hot([...on][0])
 }
+// 让一行亮起来：连着它的线、线另一头的行一起亮，别的线变淡。不给号就是都不亮
+function hot(id) {
+  const wrap = document.getElementById('wrap'), svg = document.getElementById('lines')
+  if (!wrap || !svg || !wrap.querySelectorAll) return
+  wrap.querySelectorAll('.hot').forEach((x) => x.classList.remove('hot')); svg.classList.remove('dim')
+  if (!id) return
+  let any = false
+  for (const g of svg.querySelectorAll('g[data-i]')) {
+    const l = FIT.lines[g.dataset.i], a = l.a && shown(l.a), b = l.b && shown(l.b)
+    if (a?.dataset.id === id || b?.dataset.id === id) { g.classList.add('hot'); any = true; for (const x of [a, b]) if (x) x.classList.add('hot') }
+  }
+  if (any) svg.classList.add('dim'); else ROWS[id]?.classList.add('hot')
+}
+// 点一行：把它定住，鼠标挪开也亮着
+function pick(id) { on = new Set([id]); hot(id) }
 const codeCache = {}
+let FILE = null
 function showFile(id) {
   const box = document.getElementById('codebox'); if (!box) return
+  FILE = id
   const p = id.slice(5), n = (function find(x) { if (x.id === id) return x; for (const k of x.kids) { const y = find(k); if (y) return y } return null })(TARGET[cx].themes.find((x) => x.id === topic).code)
   const head = `<div class="cap"><code>${esc(p)}</code>${n?.note ? '　' + esc(n.note) : ''}</div>`
-  const paint = (body) => { box.className = 'card'; box.innerHTML = head + body }
+  const paint = (body) => { box.className = 'card'; box.innerHTML = head + body; box.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }
   if (!LIVE) return paint('<p class="none">单开这份小样时看不了全文：在工作台里打开。</p>')
   const key = cx + '|' + p
   if (key in codeCache) return paint(codeCache[key] === null ? '<p class="none">代码库里没有这个文件，或者对照里写的路径和代码库对不上。</p>' : `<pre class="code">${esc(codeCache[key])}</pre>`)
   paint('<p class="none">在取…</p>')
-  fetch('code?cx=' + encodeURIComponent(cx) + '&path=' + encodeURIComponent(p)).then((r) => (r.ok ? r.text() : null)).catch(() => null).then((t) => { codeCache[key] = t; if (on.has(id)) showFile(id) })
+  fetch('code?cx=' + encodeURIComponent(cx) + '&path=' + encodeURIComponent(p)).then((r) => (r.ok ? r.text() : null)).catch(() => null).then((t) => { codeCache[key] = t; if (FILE === id) showFile(id) })
 }
 function clear() {
-  const wrap = document.getElementById('wrap'); if (!wrap) return
-  on = new Set(); wrap.classList.remove('sel'); wrap.querySelectorAll('.row.on').forEach((r) => r.classList.remove('on')); draw()
+  on = new Set(); hot(null); FILE = null
   const box = document.getElementById('codebox'); if (box) { box.className = ''; box.innerHTML = '' }
 }
 
 document.getElementById('main').addEventListener('click', (e) => {
-  const r = e.target.closest?.('.row')
-  if (r) { pick(r.dataset.id); if (r.dataset.id.startsWith('file:')) showFile(r.dataset.id); return }
-  if (e.target.closest?.('#wrap')) clear()
+  const at = (sel) => e.target.closest?.(sel)
+  const wrap = document.getElementById('wrap')
+  if (at('a.see')) return showFile(at('a.see').dataset.file)
+  if (at('#only')) { ONLY = at('#only').checked; wrap.classList.toggle('only', ONLY); return draw() }
+  if (at('[data-fold]')) {
+    const shut = at('[data-fold]').dataset.fold === 'shut'
+    // 全部收起留着最外面的那一层，不然两边各剩一行
+    for (const c of wrap.querySelectorAll(shut ? '.xc .xc' : '.xc')) { c.classList.toggle('shut', shut); const id = c.querySelector('.xh').dataset.id; if (shut) SHUT.add(id); else SHUT.delete(id) }
+    return draw()
+  }
+  if (at('.xh')) { const c = at('.xh').parentElement, id = at('.xh').dataset.id; if (c.classList.toggle('shut')) SHUT.add(id); else SHUT.delete(id); return draw() }
+  if (at('.xr')) return pick(at('.xr').dataset.id)
+  if (at('#wrap')) clear()
 })
+document.getElementById('main').addEventListener('mouseover', (e) => { if (!on.size && document.getElementById('wrap')) hot(e.target.closest?.('.xr,.xh')?.dataset.id ?? null) })
 if (typeof window !== 'undefined') {
   // 换了看的东西才重画；地址没变的（工作台截图时先写的 hash 晚到一步）不动，免得把点着的那一行清掉
   window.addEventListener('hashchange', () => { const was = where(), keep = on; parseHash(); if (where() === was) { on = keep; return } render() })
@@ -952,7 +1065,7 @@ if (typeof window !== 'undefined') {
 }
 parseHash(); render()
 // 地址带 ?pick=<一行的 id> 的，打开就点着那一行（截图时用）
-{ const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('pick'); if (q && document.querySelector?.('#wrap [data-id="' + CSS.escape(q) + '"]')) pick(q) }
+{ const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('pick'); if (q && ROWS[q]) pick(q) }
 </script>
 </body>
 </html>
