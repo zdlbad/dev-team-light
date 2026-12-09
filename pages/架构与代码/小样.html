@@ -65,6 +65,12 @@
 .xb{padding:0 8px 6px}
 .xc.shut>.xb{display:none}
 .xg{font-size:11.5px;color:var(--ink-3);margin:4px 2px 0}
+/* 属性、方法两组：点组名收起、展开 */
+.xgp>.xg{display:flex;gap:8px;cursor:pointer;padding:0 2px}
+.xgp>.xg::after{content:'收起';margin-left:auto}
+.xgp.shut>.xg::after{content:'展开'}
+.xgp>.xg small{color:var(--ink-3)}
+.xgp.shut>.xgb{display:none}
 .xr{display:flex;align-items:baseline;gap:8px;padding:2px 8px;border-radius:3px;cursor:pointer}
 .xr code,.xh code{font:11px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3)}
 .xe{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3)}
@@ -317,6 +323,8 @@ const xcard = (id, kind, title, en, body, more = '', tip = '') => {
   const head = `<div class="xh" data-id="${esc(id)}" data-st="${FIT.st[id] ?? ''}"${tip ? ` title="${esc(tip)}"` : ''}><i class="xk">${esc(kind)}</i><span class="t">${esc(title)}</span>${en ? `<span class="xe">${esc(en)}</span>` : ''}${tail(more, tagOf(id), '<span class="fold"></span>')}</div>`
   return `<div class="xc${isBad(head + body) ? ' bad' : ''}${SHUT.has(id) ? ' shut' : ''}">${head}<div class="xb">${body}</div></div>`
 }
+// 卡片里的一组（属性或者方法）：组名一行，点了收起、展开；收起的记在 SHUT 里，键是卡片的 id 加 #ga 或者 #gm
+const xgroup = (cardId, t, name, rows) => { const g = cardId + '#g' + t, n = (rows.match(/class="xr"/g) || []).length; return rows ? `<div class="xgp${SHUT.has(g) ? ' shut' : ''}" data-gid="${esc(g)}"><div class="xg">${name}<small>${n}</small></div><div class="xgb">${rows}</div></div>` : '' }
 // 左边：目标代码结构。模块、层、文件夹、聚合、事项、段是套着的卡片；带属性和方法的类是卡片，里面分「属性」「方法」两组；别的一样一行
 function leftNode(n) {
   if (BOX.includes(n.kind)) return xcard(n.id, n.kind, n.label, n.en, n.kids.map(leftNode).join('') || '<div class="xn">没有</div>', '', n.note ?? '')
@@ -327,7 +335,7 @@ function leftNode(n) {
   const methods = (n.methods ?? []).map((m, i) => xrow(n.id + '#m' + i, '', m.name, m.en, [m.in?.length ? '要给它：' + m.in.join('、') : '', m.throws?.length ? '会发出的错误：' + m.throws.join('、') : ''].filter(Boolean).join('；'))).join('')
   const ports = n.kids.filter((k) => k.kind === '方法').map((k) => xrow(k.id, '', k.label, k.en)).join('')
   if (!attrs && !methods && !ports) return xrow(n.id, n.kind, n.label, n.en, where, more, n.note ?? '')
-  return xcard(n.id, n.kind, n.label, n.en, (attrs ? '<div class="xg">属性</div>' + attrs : '') + (methods || ports ? '<div class="xg">方法</div>' + methods + ports : ''), more, where)
+  return xcard(n.id, n.kind, n.label, n.en, xgroup(n.id, 'a', '属性', attrs) + xgroup(n.id, 'm', '方法', methods + ports), more, where)
 }
 // 右边：现有的代码。文件夹是卡片；对照里写了属性和方法的文件是卡片，别的文件一行。「看全文」在页面下面摆出这个文件
 function rightNode(n) {
@@ -337,7 +345,7 @@ function rightNode(n) {
   const list = (t) => (n.has?.[t === 'a' ? 'attrs' : 'methods'] ?? []).map((r, j) => xrow(n.id + '#' + t + j, '', '', r.code)).join('')
   const a = list('a'), m = list('m')
   if (!a && !m) return xrow(n.id, '', '', n.label, '', see + mark, [n.kind, n.note].filter(Boolean).join('　'))
-  return xcard(n.id, n.kind, n.label, '', (n.note ? `<div class="xn" style="padding:0 8px 2px">${esc(n.note)}</div>` : '') + (a ? '<div class="xg">属性</div>' + a : '') + (m ? '<div class="xg">方法</div>' + m : ''), see)
+  return xcard(n.id, n.kind, n.label, '', (n.note ? `<div class="xn" style="padding:0 8px 2px">${esc(n.note)}</div>` : '') + xgroup(n.id, 'a', '属性', a) + xgroup(n.id, 'm', '方法', m), see)
 }
 
 // 顶上数右边：几个文件，几个认不出、几个是基础设施、几个是别的主题的。对得怎么样的条数在图例上
@@ -979,8 +987,8 @@ function render() {
 // 画线。一行看不见（它所在的卡片收起了）就画到收着它的那张卡片的头上；两头离得远的只画两头的短线和同一个号
 const FAR = 460
 let ROWS = {}
-const shown = (id) => { let el = ROWS[id]; while (el && el.offsetParent === null) { const c = (el.classList.contains('xh') ? el.parentElement.parentElement : el.parentElement)?.closest('.xc.shut'); el = c ? c.querySelector('.xh') : null } return el }
-const isBox = (el) => { const k = el.querySelector('.xk')?.textContent; return k === '文件夹' || BOX.includes(k) }
+const shown = (id) => { let el = ROWS[id]; while (el && el.offsetParent === null) { const c = (el.classList.contains('xh') || el.classList.contains('xg') ? el.parentElement.parentElement : el.parentElement)?.closest('.xc.shut, .xgp.shut'); el = c ? c.querySelector(c.classList.contains('xgp') ? ':scope > .xg' : ':scope > .xh') : null } return el }
+const isBox = (el) => { if (el.classList.contains('xg')) return false; const k = el.querySelector('.xk')?.textContent; return k === '文件夹' || BOX.includes(k) }
 function draw() {
   const wrap = document.getElementById('wrap'), svg = document.getElementById('lines')
   if (!wrap || !svg || !wrap.getBoundingClientRect) return
@@ -996,7 +1004,7 @@ function draw() {
     if ((l.a && !a) || (l.b && !b)) return
     // 一头收进了模块、层、文件夹这种套着别的卡片的头里，就不画：线只连到类、命令、查询、响应和它们的属性、方法
     if ((a && a !== ROWS[l.a] && isBox(a)) || (b && b !== ROWS[l.b] && isBox(b))) return
-    const key = (a ? a.dataset.id : '') + '>' + (b ? b.dataset.id : '') + '>' + l.kind
+    const key = (a ? a.dataset.id ?? a.parentElement.dataset.gid : '') + '>' + (b ? b.dataset.id ?? b.parentElement.dataset.gid : '') + '>' + l.kind
     if (seen.has(key)) return; seen.add(key)
     const open = `data-i="${i}" style="--c:var(--f${l.kind})"`
     if (a && b) {
@@ -1031,13 +1039,13 @@ function focusOn(id) {
   const wrap = document.getElementById("wrap"); if (!wrap || !wrap.querySelectorAll) return
   const keep = new Set([id])
   for (const l of FIT.lines) { if (l.a === id && l.b) keep.add(l.b); if (l.b === id && l.a) keep.add(l.a) }
-  const cards = [...wrap.querySelectorAll(".xc")]
+  const cards = [...wrap.querySelectorAll(".xc, .xgp")]
   if (!SAVED) SAVED = new Map(cards.map((c) => [c, c.classList.contains("shut")]))
   const sides = [...wrap.querySelectorAll(".side")]
   for (const s of sides) s.style.paddingTop = ""
   // 开着的卡片：点的那一行、连着它的那几行，各自一路往外的每一层卡片；别的卡片都收成只剩头的一行（还看得见，点头能再展开）
   const open = new Set(), rows = []
-  for (const el of wrap.querySelectorAll("[data-id]")) if (keep.has(el.dataset.id)) { rows.push(el); for (let c = el.classList.contains("xh") ? el.parentElement.parentElement.closest(".xc") : el.closest(".xc"); c; c = c.parentElement.closest(".xc")) open.add(c) }
+  for (const el of wrap.querySelectorAll("[data-id]")) if (keep.has(el.dataset.id)) { rows.push(el); for (let c = el.classList.contains("xh") ? el.parentElement.parentElement.closest(".xc, .xgp") : el.closest(".xc, .xgp"); c; c = c.parentElement.closest(".xc, .xgp")) open.add(c) }
   for (const c of cards) c.classList.toggle("shut", !open.has(c))
   // 两边各自的第一行对齐到同一个高度：靠上的那一边上面垫空白
   const first = sides.map((s) => rows.find((r) => s.contains(r)))
@@ -1084,9 +1092,10 @@ document.getElementById('main').addEventListener('click', (e) => {
   if (at('[data-fold]')) {
     const shut = at('[data-fold]').dataset.fold === 'shut'
     // 全部收起留着最外面的那一层，不然两边各剩一行
-    for (const c of wrap.querySelectorAll(shut ? '.xc .xc' : '.xc')) { c.classList.toggle('shut', shut); const id = c.querySelector('.xh').dataset.id; if (shut) SHUT.add(id); else SHUT.delete(id) }
+    for (const c of wrap.querySelectorAll(shut ? '.xc .xc, .xgp' : '.xc, .xgp')) { c.classList.toggle('shut', shut); const id = c.dataset.gid ?? c.querySelector('.xh').dataset.id; if (shut) SHUT.add(id); else SHUT.delete(id) }
     return draw()
   }
+  if (at('.xgp > .xg')) { const g = at('.xgp > .xg').parentElement; if (g.classList.toggle('shut')) SHUT.add(g.dataset.gid); else SHUT.delete(g.dataset.gid); return draw() }
   if (at('.xh')) { const c = at('.xh').parentElement, id = at('.xh').dataset.id; if (c.classList.toggle('shut')) SHUT.add(id); else SHUT.delete(id); return draw() }
   if (at('.xr')) return pick(at('.xr').dataset.id)
   if (at('#wrap')) clear()
