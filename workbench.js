@@ -8,7 +8,7 @@
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
-const { pageData, codeText, applyAction, prototypes } = require('./lib/project.js')
+const { pageDataKept, codeText, applyAction, prototypes } = require('./lib/project.js')
 const { exportBusiness } = require('./lib/export-page.js')
 const { ganttHtml } = require('./lib/gantt.js')
 
@@ -55,7 +55,9 @@ function probe(url) {
 }
 const protosFor = async (proj) => Promise.all(prototypes(PROJECTS[proj]).map(async (p) => ({ ...p, up: await probe(p.url) })))
 // 页面数据外加 WB：项目名、四页、这一页、地址前缀、各上下文的原型；shell 拿它画顶栏的真链接和「原型」入口
-const dataFor = async (proj, page) => ({ ...pageData(PROJECTS[proj], page, OPTS), WB: { project: projectName(proj), pages: Object.keys(PAGES), current: page, base: '/' + encodeURIComponent(proj), protos: await protosFor(proj) } })
+const dataFor = async (proj, page) => ({ ...pageDataKept(PROJECTS[proj], page, OPTS), WB: { project: projectName(proj), pages: Object.keys(PAGES), current: page, base: '/' + encodeURIComponent(proj), protos: await protosFor(proj),
+  // 开着的每个系统：左边栏把它们并排各列一行，别的系统那一行点了去它的同一页
+  systems: Object.keys(PROJECTS).map((k) => ({ dir: k, name: projectName(k), href: '/' + encodeURIComponent(k) + '/' + encodeURIComponent(page), current: k === proj })) } })
 function projectName(proj) {
   try { return JSON.parse(fs.readFileSync(path.join(PROJECTS[proj], '项目.json'), 'utf8')).name ?? proj } catch { return proj }
 }

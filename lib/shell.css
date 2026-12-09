@@ -88,6 +88,9 @@ nav .cx:hover { background: var(--side-hover); }
 /* 最上面一行是整个系统；它下面的业务模块往里缩一格。这两行的间距、字号、缩进照业务页左边栏的树 */
 nav .sys0, nav .under > .cx, nav .under > .cx.proj { display: flex; align-items: baseline; gap: var(--nr-gap); margin: 1px 0; padding: var(--nr-py) 8px var(--nr-py) var(--nr-base); font-size: var(--nr-fs); line-height: var(--nr-lh); color: var(--side-ink); cursor: pointer; white-space: nowrap; }
 nav .sys0:hover { background: var(--side-hover); }
+/* 开着的别的系统：收着的一行，是一个链接 */
+nav a.sys0.other, nav.biznav a.tr.sys0.other { text-decoration: none; cursor: pointer; }
+nav a.sys0.other b, nav.biznav a.tr.sys0.other b { font-weight: 600; }
 nav .sys0 .tri, nav .under > .cx .tri { display: inline-block; width: 12px; text-align: center; color: var(--side-ink-3); font-size: 9px; flex: none; }
 nav .sys0 small, nav .under > .cx small { margin-left: 0; font-size: 11px; font-weight: 400; color: var(--side-ink-3); overflow: hidden; text-overflow: ellipsis; }
 nav .under { margin-left: var(--nr-step); }

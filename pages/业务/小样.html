@@ -2159,6 +2159,7 @@ function renderBiz() {
   const h = ['<div class="cb">'];
   // 树根上的一行是整个系统，名字取项目的名字，点这一行收起或者展开；它下面一个上下文是一个业务模块
   const sysShut = OPEN.has('x:sys-shut');
+  h.push(Shell.otherSystems(true, 'tr'));
   h.push('<div class="tr sys0" style="--d:0" data-tg="x:sys-shut"><span class="tri" title="' + (sysShut ? '展开' : '收起') + '">' + (sysShut ? '▸' : '▾') + '</span><span class="nm"><b>' + esc(PROJECT.name) + '</b></span><small>系统 · ' + D.systems.length + ' 个业务模块</small></div><div class="under">');
   for (const s of sysShut ? [] : D.systems) {
     const k = K.sys(s);
@@ -2183,8 +2184,10 @@ function renderBiz() {
     }
   }
   if (HOOKS.bizTail && !sysShut) h.push(HOOKS.bizTail({ row, OPEN, CTX, part: 'kernel' }));
+  // 「路线甘特图」「旧写法」两组是这个系统的，放在它下面、跟着它收起；开着的别的系统排在后面
+  if (HOOKS.bizTail && !sysShut) h.push(HOOKS.bizTail({ row, OPEN, CTX }));
   h.push('</div>');
-  if (HOOKS.bizTail) h.push(HOOKS.bizTail({ row, OPEN, CTX }));
+  h.push(Shell.otherSystems(false, 'tr'));
   h.push('</div>');
   $('col-biz').innerHTML = h.join('');
 }
@@ -2883,7 +2886,7 @@ const OLD_TIP = '旧写法：点了在浏览器新开一页，打开只读的旧
 // 「业务」一栏最下面页面自己的几行：共享内核（最后一行）；「旧写法」一组，默认收起，里面是只有旧写法才有的两样：概念图（概念文件）、流程文件，每一行点了在浏览器新开一页打开旧写法的只读页面
 function bizTail({ row, OPEN, part }) {
   if (EXPORT) return ''
-  // 共享内核那一行属于系统，放在系统下面的最后（part 是 kernel）；别的几组在系统外面
+  // 共享内核那一行属于系统，放在系统下面（part 是 kernel）；别的几组（路线甘特图、旧写法）接在它后面，也在系统下面
   if (part === 'kernel') return CONTEXTS.includes('共享内核') ? row(0, 'x:kernel', false, '<b>共享内核</b>', '共用的概念 ' + PROJECT.kernel.concepts.length + ' 个') : ''
   let h = ''
   const olds = CONTEXTS.filter((cx) => BIZ[cx]).map((cx) => { const b = BIZ[cx]
