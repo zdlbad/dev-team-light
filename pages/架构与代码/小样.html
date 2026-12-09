@@ -969,7 +969,7 @@ function render() {
   const lg = (k, text, dash) => `<span class="lg" style="--c:var(--f${k})"><i${dash ? ' class="x"' : ''}></i>${text} <b>${n(k)}</b></span>`
   main.innerHTML = `<div class="hd"><h1>${esc(t.title)} <code>${esc(t.id)}</code></h1>
 <p>左边是照这个主题的业务模型排出来的目标代码结构，每一行先写业务上的名字，后面是架构角色起的英文名。右边是这个上下文现有的代码，照架构角色读代码以后写的对照列出来。中间的线说明每一样对得怎么样。</p>
-<p class="sm">左边不另写文件，是照六个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。鼠标停在一行上，连着它的线和线另一头的那一行亮起来；点一行把它定住，点空白处取消。两头离得远的线只画两头和同一个号，亮起来的时候才画全。点卡片的头收起、展开。右边的文件点「看全文」，页面下面摆出它的全文。</p>
+<p class="sm">左边不另写文件，是照六个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。鼠标停在一行上，连着它的线和线另一头的那一行亮起来；点一行把它定住：两边不相干的卡片都收起，连着的那几行对到同一个高度，只画连着它的线；点空白处回到原样。线只连到类、命令、查询、响应和它们的属性、方法，模块、层、文件夹这几级收着的时候不画线，展开到里面才看得到。两头离得远的线只画两头和同一个号，亮起来的时候才画全。点卡片的头收起、展开。右边的文件点「看全文」，页面下面摆出它的全文。</p>
 <div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">业务模型里没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">目标里没有连到业务目的的 <b>${s.unasked}</b> 样</span>` : ''}${s.named ? (s.unnamed ? `<span style="color:var(--warn)">还没起英文名的 <b>${s.unnamed}</b> 样</span>` : '<span>英文名都起了</span>') : '<span style="color:var(--warn)">这个主题还没有起英文名</span>'}${codeSum(t.csum)}</div>${movesView(t.moves)}
 <div class="fbar">${lg('ok', '对得上')}${lg('diff', '名字不一样')}${lg('miss', '代码里没有', true)}${lg('extra', '目标里没有', true)}<span class="sp"></span><label><input type="checkbox" id="only"${ONLY ? ' checked' : ''}>只看对不上的</label><button data-fold="open">全部展开</button><button data-fold="shut">全部收起</button></div></div>
 <div id="wrap"${ONLY ? ' class="only"' : ''}><section class="side l"><h2>目标代码结构</h2>${leftNode(t.mid)}</section><section class="side r"><h2>现有的代码</h2>${t.code.kids.length ? t.code.kids.map(rightNode).join('') : `<p class="none">${t.csum.linked ? '对照里没有列文件。' : '架构角色还没有读这个上下文的代码，所以右边是空的。'}</p>`}</section><svg id="lines"></svg></div><div id="codebox"></div>`
@@ -979,7 +979,8 @@ function render() {
 // 画线。一行看不见（它所在的卡片收起了）就画到收着它的那张卡片的头上；两头离得远的只画两头的短线和同一个号
 const FAR = 460
 let ROWS = {}
-const shown = (id) => { let el = ROWS[id]; while (el && el.offsetParent === null) { const c = el.parentElement.closest('.xc.shut'); el = c ? c.querySelector('.xh') : null } return el }
+const shown = (id) => { let el = ROWS[id]; while (el && el.offsetParent === null) { const c = (el.classList.contains('xh') ? el.parentElement.parentElement : el.parentElement)?.closest('.xc.shut'); el = c ? c.querySelector('.xh') : null } return el }
+const isBox = (el) => { const k = el.querySelector('.xk')?.textContent; return k === '文件夹' || BOX.includes(k) }
 function draw() {
   const wrap = document.getElementById('wrap'), svg = document.getElementById('lines')
   if (!wrap || !svg || !wrap.getBoundingClientRect) return
@@ -989,9 +990,12 @@ function draw() {
   const y = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 - W.top }, xr = (el) => el.getBoundingClientRect().right - W.left, xl = (el) => el.getBoundingClientRect().left - W.left
   const seen = new Set(); let no = 0, out = ''
   FIT.lines.forEach((l, i) => {
+    if (FOCUS && l.a !== FOCUS && l.b !== FOCUS) return
     if (ONLY && l.kind === 'ok') return
     const a = l.a && shown(l.a), b = l.b && shown(l.b)
     if ((l.a && !a) || (l.b && !b)) return
+    // 一头收进了模块、层、文件夹这种套着别的卡片的头里，就不画：线只连到类、命令、查询、响应和它们的属性、方法
+    if ((a && a !== ROWS[l.a] && isBox(a)) || (b && b !== ROWS[l.b] && isBox(b))) return
     const key = (a ? a.dataset.id : '') + '>' + (b ? b.dataset.id : '') + '>' + l.kind
     if (seen.has(key)) return; seen.add(key)
     const open = `data-i="${i}" style="--c:var(--f${l.kind})"`
@@ -1021,8 +1025,38 @@ function hot(id) {
   }
   if (any) svg.classList.add('dim'); else ROWS[id]?.classList.add('hot')
 }
-// 点一行：把它定住，鼠标挪开也亮着
-function pick(id) { on = new Set([id]); hot(id) }
+// 点一行：把它定住，鼠标挪开也亮着；两边只留它和连着它的那几行所在的卡片（一路展开到它），别的卡片都收起。点空白处照原样摆回去
+let SAVED = null, FOCUS = null
+function focusOn(id) {
+  const wrap = document.getElementById("wrap"); if (!wrap || !wrap.querySelectorAll) return
+  const keep = new Set([id])
+  for (const l of FIT.lines) { if (l.a === id && l.b) keep.add(l.b); if (l.b === id && l.a) keep.add(l.a) }
+  const cards = [...wrap.querySelectorAll(".xc")]
+  if (!SAVED) SAVED = new Map(cards.map((c) => [c, c.classList.contains("shut")]))
+  const sides = [...wrap.querySelectorAll(".side")]
+  for (const s of sides) s.style.paddingTop = ""
+  // 开着的卡片：点的那一行、连着它的那几行，各自一路往外的每一层卡片；别的卡片都收成只剩头的一行（还看得见，点头能再展开）
+  const open = new Set(), rows = []
+  for (const el of wrap.querySelectorAll("[data-id]")) if (keep.has(el.dataset.id)) { rows.push(el); for (let c = el.classList.contains("xh") ? el.parentElement.parentElement.closest(".xc") : el.closest(".xc"); c; c = c.parentElement.closest(".xc")) open.add(c) }
+  for (const c of cards) c.classList.toggle("shut", !open.has(c))
+  // 两边各自的第一行对齐到同一个高度：靠上的那一边上面垫空白
+  const first = sides.map((s) => rows.find((r) => s.contains(r)))
+  if (first[0] && first[1]) {
+    const d = first[0].getBoundingClientRect().top - first[1].getBoundingClientRect().top, s = d > 0 ? sides[1] : sides[0]
+    s.style.paddingTop = (parseFloat(getComputedStyle(s).paddingTop) || 0) + Math.abs(d) + "px"
+  }
+  FOCUS = id; wrap.classList.add("focus")
+  draw()
+  ROWS[id]?.scrollIntoView?.({ block: "center" })
+}
+function unfocus() {
+  if (!SAVED) return
+  const wrap = document.getElementById("wrap")
+  for (const s of wrap.querySelectorAll(".side")) s.style.paddingTop = ""
+  for (const [c, shut] of SAVED) c.classList.toggle("shut", shut)
+  SAVED = null; FOCUS = null; wrap.classList.remove("focus"); draw()
+}
+function pick(id) { on = new Set([id]); focusOn(id); hot(id) }
 const codeCache = {}
 let FILE = null
 function showFile(id) {
@@ -1038,7 +1072,7 @@ function showFile(id) {
   fetch('code?cx=' + encodeURIComponent(cx) + '&path=' + encodeURIComponent(p)).then((r) => (r.ok ? r.text() : null)).catch(() => null).then((t) => { codeCache[key] = t; if (FILE === id) showFile(id) })
 }
 function clear() {
-  on = new Set(); hot(null); FILE = null
+  on = new Set(); unfocus(); hot(null); FILE = null
   const box = document.getElementById('codebox'); if (box) { box.className = ''; box.innerHTML = '' }
 }
 
