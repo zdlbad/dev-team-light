@@ -87,10 +87,10 @@ a.see{flex:none;font-size:11.5px;color:var(--accent);cursor:pointer}
 [data-st="miss"]{--c:var(--fmiss);background:var(--fmiss-bg)}
 [data-st="extra"]{--c:var(--fextra);background:var(--fextra-bg)}
 .xr[data-st="na"]{color:var(--ink-2)}
-.xr.hot,.xh.hot{outline:1.5px solid var(--accent)}
+.xr.hot,.xh.hot,.xg.hot{outline:1.5px solid var(--accent)}
 #wrap.only .xr:not([data-st="diff"]):not([data-st="miss"]):not([data-st="extra"]){display:none}
 #wrap.only .xc:not(.bad){display:none}
-#wrap.only .xg{display:none}
+#wrap.only .xgp:not(.bad){display:none}
 svg#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 svg#lines path{fill:none;stroke:var(--c);stroke-width:1.4;opacity:.75}
 svg#lines text{font-size:10px;fill:var(--c);text-anchor:middle;dominant-baseline:central}
@@ -324,7 +324,7 @@ const xcard = (id, kind, title, en, body, more = '', tip = '') => {
   return `<div class="xc${isBad(head + body) ? ' bad' : ''}${SHUT.has(id) ? ' shut' : ''}">${head}<div class="xb">${body}</div></div>`
 }
 // 卡片里的一组（属性或者方法）：组名一行，点了收起、展开；收起的记在 SHUT 里，键是卡片的 id 加 #ga 或者 #gm
-const xgroup = (cardId, t, name, rows) => { const g = cardId + '#g' + t, n = (rows.match(/class="xr"/g) || []).length; return rows ? `<div class="xgp${SHUT.has(g) ? ' shut' : ''}" data-gid="${esc(g)}"><div class="xg">${name}<small>${n}</small></div><div class="xgb">${rows}</div></div>` : '' }
+const xgroup = (cardId, t, name, rows) => { const g = cardId + '#g' + t, n = (rows.match(/class="xr"/g) || []).length; return rows ? `<div class="xgp${isBad(rows) ? ' bad' : ''}${SHUT.has(g) ? ' shut' : ''}" data-gid="${esc(g)}"><div class="xg">${name}<small>${n}</small></div><div class="xgb">${rows}</div></div>` : '' }
 // 左边：目标代码结构。模块、层、文件夹、聚合、事项、段是套着的卡片；带属性和方法的类是卡片，里面分「属性」「方法」两组；别的一样一行
 function leftNode(n) {
   if (BOX.includes(n.kind)) return xcard(n.id, n.kind, n.label, n.en, n.kids.map(leftNode).join('') || '<div class="xn">没有</div>', '', n.note ?? '')
@@ -988,6 +988,8 @@ function render() {
 const FAR = 460
 let ROWS = {}
 const shown = (id) => { let el = ROWS[id]; while (el && el.offsetParent === null) { const c = (el.classList.contains('xh') || el.classList.contains('xg') ? el.parentElement.parentElement : el.parentElement)?.closest('.xc.shut, .xgp.shut'); el = c ? c.querySelector(c.classList.contains('xgp') ? ':scope > .xg' : ':scope > .xh') : null } return el }
+// 一行、一张卡片的头、一组的组名各自的号：组名上没有号，用它那一组的 data-gid
+const idOf = (el) => el.dataset.id ?? el.parentElement.dataset.gid
 const isBox = (el) => { if (el.classList.contains('xg')) return false; const k = el.querySelector('.xk')?.textContent; return k === '文件夹' || BOX.includes(k) }
 function draw() {
   const wrap = document.getElementById('wrap'), svg = document.getElementById('lines')
@@ -1004,7 +1006,7 @@ function draw() {
     if ((l.a && !a) || (l.b && !b)) return
     // 一头收进了模块、层、文件夹这种套着别的卡片的头里，就不画：线只连到类、命令、查询、响应和它们的属性、方法
     if ((a && a !== ROWS[l.a] && isBox(a)) || (b && b !== ROWS[l.b] && isBox(b))) return
-    const key = (a ? a.dataset.id ?? a.parentElement.dataset.gid : '') + '>' + (b ? b.dataset.id ?? b.parentElement.dataset.gid : '') + '>' + l.kind
+    const key = (a ? idOf(a) : '') + '>' + (b ? idOf(b) : '') + '>' + l.kind
     if (seen.has(key)) return; seen.add(key)
     const open = `data-i="${i}" style="--c:var(--f${l.kind})"`
     if (a && b) {
@@ -1029,7 +1031,7 @@ function hot(id) {
   let any = false
   for (const g of svg.querySelectorAll('g[data-i]')) {
     const l = FIT.lines[g.dataset.i], a = l.a && shown(l.a), b = l.b && shown(l.b)
-    if (a?.dataset.id === id || b?.dataset.id === id) { g.classList.add('hot'); any = true; for (const x of [a, b]) if (x) x.classList.add('hot') }
+    if ((a && idOf(a) === id) || (b && idOf(b) === id)) { g.classList.add('hot'); any = true; for (const x of [a, b]) if (x) x.classList.add('hot') }
   }
   if (any) svg.classList.add('dim'); else ROWS[id]?.classList.add('hot')
 }
@@ -1100,7 +1102,7 @@ document.getElementById('main').addEventListener('click', (e) => {
   if (at('.xr')) return pick(at('.xr').dataset.id)
   if (at('#wrap')) clear()
 })
-document.getElementById('main').addEventListener('mouseover', (e) => { if (!on.size && document.getElementById('wrap')) hot(e.target.closest?.('.xr,.xh')?.dataset.id ?? null) })
+document.getElementById('main').addEventListener('mouseover', (e) => { if (!on.size && document.getElementById('wrap')) { const el = e.target.closest?.('.xr,.xh,.xgp > .xg'); hot(el ? idOf(el) : null) } })
 if (typeof window !== 'undefined') {
   // 换了看的东西才重画；地址没变的（工作台截图时先写的 hash 晚到一步）不动，免得把点着的那一行清掉
   window.addEventListener('hashchange', () => { const was = where(), keep = on; parseHash(); if (where() === was) { on = keep; return } render() })
