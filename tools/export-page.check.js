@@ -138,7 +138,7 @@ function inBrowser() {
   try { dom = execFileSync(exe, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--virtual-time-budget=2000', '--dump-dom', require('node:url').pathToFileURL(f).href + '?open=all&pop=mem:0'], { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'] }) } catch (e) { dom = '浏览器没跑成：' + e.message }
   // 浏览器交回的整页里也带着三段脚本的原文，先拿掉，只看画出来的
   dom = dom.replace(/<script>[\s\S]*?<\/script>/g, '')
-  check('浏览器真打开导出的文件：顶上那一条在，图画出来了，窗口开着，没有答的按钮', dom.includes('<b>导出的一份快照</b>2026-12-01 09:30 导出') && dom.split('<svg').length >= 3 && dom.includes('data-win="mem:0"') && !dom.includes('class="mbtn') && dom.includes('这是导出的一份，只能看'), dom.slice(0, 300))
+  check('浏览器真打开导出的文件：顶上那一条在，图画出来了，窗口开着，没有答的按钮', dom.includes('<b>导出的一份快照</b>2026-12-01 09:30 导出') && dom.includes('<div class="diagram wf"><svg') && dom.includes('data-win="mem:0"') && !dom.includes('class="mbtn') && dom.includes('这是导出的一份，只能看'), dom.slice(0, 300))
 }
 inBrowser()
 

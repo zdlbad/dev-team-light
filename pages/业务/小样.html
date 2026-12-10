@@ -406,46 +406,12 @@ html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ml a.qry:where(:not(.pg *)),.ml .qry:where(:not(.pg *)){color:var(--qry)}
 .ml a.cmd:where(:not(.pg *)),.ml .cmd:where(:not(.pg *)){color:var(--m-cmd)}
 .ml .ink:where(:not(.pg *)){color:var(--m-ink-2)}
-.ml .slw:where(:not(.pg *)){overflow-x:auto;padding-bottom:4px}
-.ml .sl:where(:not(.pg *)){position:relative;padding:4px 0 6px}
-.ml .lifes:where(:not(.pg *)){position:absolute;top:30px;bottom:34px;left:0;right:0;pointer-events:none}
-.ml .lifes i:where(:not(.pg *)){position:absolute;top:0;bottom:0;border-left:1px dashed var(--life)}
-.ml .lcaps:where(:not(.pg *)),.ml .lrow:where(:not(.pg *)){display:grid;grid-template-columns:36px repeat(var(--n),minmax(0,1fr));position:relative}
-.ml .capw:where(:not(.pg *)){text-align:center;position:relative;z-index:1;padding-bottom:8px}
 .ml .cap:where(:not(.pg *)){display:inline-block;border:1px solid var(--cap-line);background:var(--cap);border-radius:3px;padding:2px 14px;font-size:12px;font-weight:600;line-height:1.5;max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
 .ml .cap.sys:where(:not(.pg *)){background:var(--cap-sys);border-color:var(--cap-sys);color:#fff}
-.ml .capw small:where(:not(.pg *)){display:block;color:var(--m-ink-3);font-size:10.5px;line-height:1.3}
-.ml .gut:where(:not(.pg *)){position:relative;z-index:1}
 .ml .cn:where(:not(.pg *)){display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1.5px solid var(--m-accent);color:var(--m-accent);border-radius:50%;font-size:12px;background:var(--canvas);margin:5px 0 0 6px;line-height:1}
 .ml .bar:where(:not(.pg *)){position:relative;z-index:1;margin:5px 8px 2px 0;background:var(--bar);border:1px solid var(--bar-line);border-radius:3px;padding:4px 10px;font-size:12.5px;line-height:1.55}
 .ml .bar a:where(:not(.pg *)){color:var(--m-ink)}
 .ml .bar .who:where(:not(.pg *)){color:var(--m-ink-3)}
-.ml .msg:where(:not(.pg *)){position:relative;z-index:1;padding:2px calc(50% / var(--k)) 9px;font-size:11.5px;line-height:1.4}
-.ml .msg .lab:where(:not(.pg *)){display:block;padding:0 6px}
-.ml .msg.l .lab:where(:not(.pg *)){text-align:right}
-.ml .msg .k:where(:not(.pg *)){color:var(--m-ink-3);margin-right:5px}
-.ml .msg .pre:where(:not(.pg *)),.ml .hook .pre:where(:not(.pg *)){color:var(--chk-ink)}
-.ml .msg .ln:where(:not(.pg *)){position:absolute;left:calc(50% / var(--k));right:calc(50% / var(--k));bottom:5px;border-top:1.4px solid var(--m-ink-2)}
-.ml .msg.thin .ln:where(:not(.pg *)){border-top:1px solid var(--wire)}
-.ml .msg.dash .ln:where(:not(.pg *)){border-top:1.2px dashed var(--m-ink-3)}
-.ml .msg.dash .lab a:where(:not(.pg *)){color:var(--m-ink-2)}
-.ml .msg.r .ln:where(:not(.pg *))::after{content:"";position:absolute;right:-1px;top:-4.5px;border-style:solid;border-width:4px 0 4px 8px;border-color:transparent transparent transparent var(--m-ink-2)}
-.ml .msg.l .ln:where(:not(.pg *))::before{content:"";position:absolute;left:-1px;top:-4.5px;border-style:solid;border-width:4px 8px 4px 0;border-color:transparent var(--m-ink-2) transparent transparent}
-.ml .msg.thin.r .ln:where(:not(.pg *))::after{border-left-color:var(--wire)}
-.ml .msg.thin.l .ln:where(:not(.pg *))::before{border-right-color:var(--wire)}
-.ml .msg.dash.r .ln:where(:not(.pg *))::after{border-left-color:var(--m-ink-3)}
-.ml .msg.dash.l .ln:where(:not(.pg *))::before{border-right-color:var(--m-ink-3)}
-.ml .hook:where(:not(.pg *)){position:relative;z-index:1;padding:3px 0 3px calc(50% / var(--k) + 24px);font-size:11.5px;line-height:1.4;min-height:20px}
-.ml .hook .hk:where(:not(.pg *)){position:absolute;left:calc(50% / var(--k));top:4px;width:15px;height:10px;border:1.3px solid currentColor;border-left:none;border-radius:0 3px 3px 0}
-.ml .hook .hk:where(:not(.pg *))::after{content:"";position:absolute;left:-2px;bottom:-4.5px;border-style:solid;border-width:4px 7px 4px 0;border-color:transparent currentColor transparent transparent}
-.ml .hook .k:where(:not(.pg *)){color:var(--m-ink-3);margin-right:5px}
-.ml .lhead:where(:not(.pg *)){position:relative;z-index:1;margin:12px 8px 2px 0;padding:2px 0 2px 10px;font-size:12.5px;font-weight:700;border-left:3px solid var(--m-accent);background:var(--canvas)}
-.ml .lhead a:where(:not(.pg *)){color:var(--m-ink);margin-right:8px}
-.ml .lhead span:where(:not(.pg *)){font-weight:400;color:var(--m-ink-2)}
-.ml .lnote:where(:not(.pg *)){position:relative;z-index:1;margin:12px 0 4px 6px;color:var(--m-ink-3);font-size:11.5px}
-.ml .optf:where(:not(.pg *)){position:relative;z-index:0;margin:6px 8px 6px 4px;border:1px solid var(--life);border-radius:3px;padding:2px 0 6px;background:transparent}
-.ml .optf .ot:where(:not(.pg *)){position:absolute;left:4px;top:3px;font-size:10px;color:var(--m-ink-3);border:1px solid var(--life);border-radius:4px;padding:0 4px;line-height:1.5;background:var(--canvas);z-index:2}
-.ml .optf .ol:where(:not(.pg *)){margin:2px 8px 0 36px;font-size:11px;color:var(--m-ink-3);position:relative;z-index:1}
 .ml .mleg:where(:not(.pg *)){margin:14px 0 0;padding-top:8px;border-top:1px dashed var(--m-line);color:var(--m-ink-3);font-size:11.5px;position:relative;z-index:1;background:var(--canvas)}
 .ml .lead:where(:not(.pg *)){margin:6px 0 14px;font-size:14.5px;line-height:2;max-width:1040px;color:var(--m-ink)}
 .ml ul.lead:where(:not(.pg *)){padding-left:22px;margin-top:-6px}
@@ -458,18 +424,39 @@ html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ml .bh:where(:not(.pg *)){position:relative;z-index:1;padding:5px 10px;font-size:12.5px;border-bottom:1px dashed var(--m-line);margin-bottom:4px}
 .ml .bh a:where(:not(.pg *)){font-weight:700;color:var(--m-accent);margin-right:8px}
 .ml .bh span:where(:not(.pg *)){color:var(--m-ink-2)}
-.ml .fbx:where(:not(.pg *)){position:relative;z-index:1;display:flex;justify-self:center;max-width:300px;min-width:0;align-items:flex-start;gap:6px;margin:7px 10px;padding:5px 9px;background:var(--canvas);border:1px solid var(--box2-line);border-radius:3px;font-size:12.5px;line-height:1.5;color:var(--m-ink)}
-.ml a.fbx:hover:where(:not(.pg *)){border-color:var(--m-accent);text-decoration:none}
-.ml .fbx .cn:where(:not(.pg *)){margin:0;flex:none;width:18px;height:18px;font-size:11px}
-.ml .fbx .mop:where(:not(.pg *)){flex:none;font-size:10.5px;color:var(--m-ink-3);border:1px dashed var(--m-ink-3);border-radius:3px;padding:0 3px;line-height:1.6}
-.ml .altf:where(:not(.pg *)){position:relative;z-index:0;margin:6px 8px 6px 4px;border:1px solid var(--life);border-radius:3px;padding:2px 0 2px}
-.ml .altf>.ot:where(:not(.pg *)),.ml .fl .optf>.ot:where(:not(.pg *)){position:absolute;left:4px;top:3px;font-size:10px;color:var(--m-ink-3);border:1px solid var(--life);border-radius:4px;padding:0 4px;line-height:1.5;background:var(--canvas);z-index:2}
-.ml .altf .as:where(:not(.pg *)){position:relative;padding:0 0 2px}
-.ml .altf .as+.as:where(:not(.pg *)){border-top:1px dashed var(--life)}
-.ml .altf .ol:where(:not(.pg *)){margin:3px 8px 0 36px;font-size:11px;color:var(--m-ink-3);position:relative;z-index:1}
 .ml .fl svg.flows:where(:not(.pg *)){position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
 .ml .fl svg.flows path:where(:not(.pg *)){fill:none;stroke:var(--m-ink-3);stroke-width:1.2;stroke-dasharray:4 3}
 .ml .fl svg.flows path.fh:where(:not(.pg *)){fill:var(--m-ink-3);stroke:none;stroke-dasharray:none}
+/* 事项、段画布上的图：一行一个来办的人，一列一步 */
+.ml .fgw{overflow-x:auto;padding-bottom:6px}
+.ml .fg{display:grid;width:max-content;position:relative;font-size:12px}
+.ml .fg-l{grid-column:1;position:sticky;left:0;z-index:3;background:var(--canvas);padding:7px 10px 7px 0;font-size:12px;border-right:1px solid var(--m-line);align-self:stretch}
+.ml .fg-l small{display:block;color:var(--m-ink-3);font-size:10.5px;font-weight:400}
+.ml .fg-line{border-top:1px solid var(--m-line);pointer-events:none}
+.ml .fg-band{margin:0 1px 4px;padding:3px 8px;min-height:20px;border-top:3px solid var(--lc);background:var(--lc-bg);font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml .fg-band a{color:var(--m-ink)}
+.ml .fgb{position:relative;z-index:1;align-self:center;display:flex;align-items:flex-start;gap:5px;margin:6px 6px;padding:4px 7px;border:1px solid var(--lc,var(--box2-line));border-left-width:3px;border-radius:3px;background:var(--lc-bg,var(--canvas));color:var(--m-ink);font-size:11.5px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.ml a.fgb:hover{border-color:var(--m-accent);text-decoration:none}
+.ml .fgb .cn{margin:0;flex:none;width:17px;height:17px;font-size:10.5px}
+.ml .fgb .mop{flex:none;font-size:10px;color:var(--m-ink-3);border:1px dashed var(--m-ink-3);border-radius:3px;padding:0 3px;line-height:1.6}
+.ml .fg-fr{margin:0 2px;border:1px dashed var(--life);border-radius:3px;pointer-events:none}
+.ml .fg-fr.opt{border-color:color-mix(in srgb,var(--opt) 60%,transparent)}
+.ml .fg-fr.alt{border-style:solid;border-color:color-mix(in srgb,var(--alt) 60%,transparent)}
+.ml .fg-fh{position:relative;z-index:1;margin:0 3px;padding:3px 5px;font-size:10.5px;color:var(--m-ink-3);line-height:1.4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ml .fg-fh .ot,.ml .fg-fold .ot{display:inline-block;font-size:10px;border:1px solid var(--opt);color:var(--opt);background:var(--opt-bg);border-radius:3px;padding:0 4px;line-height:1.5;margin-right:4px}
+.ml .fg-fh.alt .ot{border-color:var(--alt);color:var(--alt);background:var(--alt-bg)}
+.ml .fg-shut{cursor:pointer;margin-right:4px;color:var(--opt)}
+.ml .fg-fold{z-index:1;margin:0 2px;border:1px dashed color-mix(in srgb,var(--opt) 60%,transparent);border-radius:3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;font-size:10.5px;color:var(--opt)}
+.ml .fg-fold .ot{margin:0;padding:0 1px;font-size:9px}
+.ml .fg-fold .vt{writing-mode:vertical-rl;letter-spacing:1px}
+.ml .fg-fold:hover{background:var(--opt-bg)}
+.ml .fg-sys{position:relative;z-index:1;padding:6px 7px 8px;font-size:11px;line-height:1.5;color:var(--m-ink-2);min-width:0;overflow-wrap:anywhere}
+.ml .fg-sys .pre{display:block;color:var(--chk-ink);font-size:10.5px}
+.ml .fg-par{margin:0 0 6px;font-size:12px;color:var(--m-ink-2)}
+.ml .sit{margin:0 0 4px;line-height:1.8}
+.ml details.dt.more{margin:0 0 18px;border-top:0;padding-top:0}
+.ml details.dt.more summary{font-weight:600;font-size:13px;color:var(--m-ink-2)}
+.ml details.dt.more[open] summary{margin-bottom:8px}
 .ml .cgw:where(:not(.pg *)){container-type:inline-size;overflow-x:auto;margin:16px 0 6px;padding-bottom:6px}
 .ml .mcg:where(:not(.pg *)){position:relative;display:flex;align-items:flex-start;gap:48px;min-width:700px;padding:6px 2px}
 .ml .mcg>*:where(:not(.pg *)){position:relative;z-index:1}
@@ -554,25 +541,6 @@ html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ml [data-lc="x"]:where(:not(.pg *)){--lc:var(--lane-x);--lc-bg:var(--lane-x-bg)}
 .ml [data-lc="s"]:where(:not(.pg *)){--lc:var(--cap-sys);--lc-bg:var(--box2)}
 .ml .cap[data-lc]:where(:not(.pg *)){border-color:var(--lc);background:var(--lc-bg)}
-.ml .lifes i[data-lc]:where(:not(.pg *)){border-left-color:var(--lc);opacity:.75}
-.ml .fbx[data-lc]:where(:not(.pg *)){border-color:var(--lc);background:var(--lc-bg);border-left-width:3px}
-.ml .msg[data-k]:where(:not(.pg *)){--mc:var(--m-ink-2)}
-.ml .msg[data-k="cmd"]:where(:not(.pg *)){--mc:var(--m-cmd)}
-.ml .msg[data-k="qry"]:where(:not(.pg *)){--mc:var(--qry)}
-.ml .msg[data-k="x"]:where(:not(.pg *)){--mc:var(--lane-x)}
-.ml .msg[data-k="hand"]:where(:not(.pg *)){--mc:var(--hand)}
-.ml .msg[data-k] .ln:where(:not(.pg *)){border-top-color:var(--mc)}
-.ml .msg[data-k].r .ln:where(:not(.pg *))::after{border-left-color:var(--mc)}
-.ml .msg[data-k].l .ln:where(:not(.pg *))::before{border-right-color:var(--mc)}
-.ml .msg[data-k="x"] .lab .ink:where(:not(.pg *)),.ml .msg[data-k="x"] .lab a:where(:not(.pg *)){color:var(--lane-x)}
-.ml .msg[data-k="hand"] .lab a:where(:not(.pg *)){color:var(--hand)}
-.ml .mleg .lg:where(:not(.pg *)){display:inline-block;width:22px;margin:0 4px 0 10px;vertical-align:middle;border-top:1.6px solid var(--m-ink-2)}
-.ml .mleg .lg:first-child:where(:not(.pg *)){margin-left:0}
-.ml .mleg .lg.cmd:where(:not(.pg *)){border-top-color:var(--m-cmd)}
-.ml .mleg .lg.qry:where(:not(.pg *)){border-top-color:var(--qry)}
-.ml .mleg .lg.hdl:where(:not(.pg *)){border-top-color:var(--hdl)}
-.ml .mleg .lg.x:where(:not(.pg *)){border-top:1px solid var(--lane-x)}
-.ml .mleg .lg.hand:where(:not(.pg *)){border-top:1.4px dashed var(--hand)}
 .ml .mleg .lb2:where(:not(.pg *)){display:inline-block;font-size:10px;border:1px solid;border-radius:4px;padding:0 4px;line-height:1.5;margin:0 4px 0 10px}
 .ml .mleg .lb2.o:where(:not(.pg *)){color:var(--opt);background:var(--opt-bg)}
 .ml .mleg .lb2.a:where(:not(.pg *)){color:var(--alt);background:var(--alt-bg)}
@@ -581,11 +549,6 @@ html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ml .band~.band~.band .bh:where(:not(.pg *)){background:var(--band3)}
 .ml .band~.band~.band~.band .bh:where(:not(.pg *)){background:var(--band4)}
 .ml .band .bh a:where(:not(.pg *)){color:var(--m-ink)}
-.ml .optf:where(:not(.pg *)){border-color:color-mix(in srgb,var(--opt) 50%,transparent)}
-.ml .optf>.ot:where(:not(.pg *)),.ml .fl .optf>.ot:where(:not(.pg *)){color:var(--opt);border-color:var(--opt);background:var(--opt-bg)}
-.ml .altf:where(:not(.pg *)){border-color:color-mix(in srgb,var(--alt) 50%,transparent)}
-.ml .altf>.ot:where(:not(.pg *)){color:var(--alt);border-color:var(--alt);background:var(--alt-bg)}
-.ml .altf .as+.as:where(:not(.pg *)){border-top-color:color-mix(in srgb,var(--alt) 50%,transparent)}
 /* 多级页面是「业务」这一页的最上级。整页分两块，和工作台别的页一样：左边栏只放「业务」这一棵树；右侧展示区域左边是一条竖条，「系统功能」在上、「成员」在下，右边是画布，各滚各的 */
 main.mlmain{padding:0;overflow:hidden;display:flex}
 .ml{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
@@ -2056,7 +2019,7 @@ function select(k, noHist, quiet) {
   render();
 }
 const FOLD = new Set();   // 系统功能、成员两栏里收起来的组
-function toggle(k) { if (k.startsWith('fg|') || k.startsWith('mf|')) { if (FOLD.has(k)) FOLD.delete(k); else FOLD.add(k); renderFn(); return; } if (OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); renderBiz(); }
+function toggle(k) { if (k.startsWith('fo|')) { if (OPTOPEN.has(k)) OPTOPEN.delete(k); else OPTOPEN.add(k); const c = $('canvas'); KEEP = c ? c.scrollTop : 0; renderCanvas(); return; } if (k.startsWith('fg|') || k.startsWith('mf|')) { if (FOLD.has(k)) FOLD.delete(k); else FOLD.add(k); renderFn(); return; } if (OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); renderBiz(); }
 function back() { if (!HIST.length) return; const k = HIST.pop(); select(k, true); }
 function home() { HI = ''; select(HOOKS.homeKey ? HOOKS.homeKey() : HOME); }
 
@@ -2245,88 +2208,18 @@ const otag = (t, k) => (k ? '<a class="ot2" data-go="' + esc(k) + '">' + esc(t) 
 const madeTag = (n) => (n && n.made ? ' <span class="mmk">' + esc(n.made) + '</span>' : '');
 // 一段场景：写了换行的一段一段分开画
 const leadPs = (t) => String(t).split(/\n+/).map((x) => x.trim()).filter(Boolean).map((x) => '<p class="lead">' + esc(x) + '</p>').join('');
-function storyScene(s) {
+// 场景拆成两截：讲出了什么事的那几段；「因此要求：」后面的几条单列
+function sceneParts(s) {
   const i = (s || '').indexOf('因此要求：');
-  if (i < 0) return leadPs(s || '没有写故事。');
+  if (i < 0) return { pain: leadPs(s || '没有写故事。'), req: '' };
   const pain = s.slice(0, i), req = s.slice(i + 5).split(/[；;]/).map((x) => x.replace(/。$/, '').trim()).filter(Boolean);
-  return leadPs(pain) + '<p class="lead"><b>因此要求</b></p><ul class="lead">' + req.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  return { pain: leadPs(pain), req: '<p class="lead"><b>因此要求</b></p><ul class="lead">' + req.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' };
 }
+const storyScene = (s) => { const p = sceneParts(s); return p.pain + p.req; };
+// 业务事项、段的画布上，「因此要求」和几张卡片先折着，标题是里面有的那几样的名字；每次选中都是折着的
+const foldMore = (names, body) => '<details class="dt more"><summary>' + esc(names.filter(Boolean).join('、')) + '</summary>' + body + '</details>';
 
-// ================= 泳道图：顶上一排胶囊，往下是虚线的生命线，一小步一条灰横条，横条下面是箭头 =================
-const NAMECLS = { 命令: 'cmd', 查询: 'qry', 响应: 'hdl', 定时任务: 'hdl', 事件: 'ink' };
-// 一步在泳道里的几行：灰横条；人到系统的命令（实线）；用到的查询、接着办的响应（绕回系统的小钩）；叫别的主题（细线）；交给下一步的人（虚线）
-function laneRowsForEntry(T, e, L, o) {
-  const F = T.fns[e.fid]; const rows = [];
-  const actor = L(e.lane), sys = L({ key: 'sys', kind: 'sys', name: T.title });
-  rows.push({ t: 'bar', num: o.num, text: o.text, who: o.who, go: K.step(T, e.gid) });
-  if (!F) { rows.push({ t: 'note', text: '应用层里找不到 ' + e.fid }); return rows; }
-  if (F.kind === '响应' || F.kind === '定时任务') {
-    const ev = T.events[F.f.listen];
-    const src = ev && ev.by && typeof ev.by === 'object' && !Array.isArray(ev.by) ? L(topicLane(T, ev.by.topic)) : sys;
-    if (src !== sys) rows.push({ t: 'msg', from: src, to: sys, kind: '事件', name: ev.name, thin: true });
-    rows.push({ t: 'hook', lane: sys, kind: F.kind, name: F.f.name, go: K.fn(T, e.fid), fid: e.fid });
-  } else rows.push({ t: 'msg', from: actor, to: sys, kind: F.kind, name: F.f.name, go: K.fn(T, e.fid), fid: e.fid });
-  rows.push(...innerRows(T, F.f, sys, L));
-  if (o.handover) {
-    const nx = nextOf(T, e);
-    if (nx) {
-      const to = L(nx.e.lane, true);
-      const label = '交给 ' + (nx.cross ? nx.e.stage.label + ' ' : '') + circ(nx.e.num) + ' ' + whoText(nx.e) + '：' + fnName(T, nx.e.fid);
-      rows.push({ t: 'msg', from: actor, to, dash: true, name: label, go: K.step(T, nx.e.gid), hand: true });
-    }
-  }
-  return rows;
-}
-function innerRows(T, f, sys, L) {
-  const out = [];
-  (f.steps || []).forEach((s) => {
-    if (!s || typeof s !== 'object') return;
-    const pre = s.when ? '只在' + s.when + '时　' : '';
-    if (s.kind === '用查询') { const q = T.fns[s.ref]; out.push({ t: 'hook', lane: sys, kind: '查询', name: q ? q.f.name : s.ref, go: q ? K.fn(T, s.ref) : null, pre }); }
-    else if (s.kind === '外部查询' || s.kind === '外部命令') {
-      const ln = L(topicLane(T, s.ref && s.ref.topic)); const x = findExt(T, s.ref);
-      out.push({ t: 'msg', thin: true, from: sys, to: ln, kind: s.kind === '外部查询' ? '向它查' : '叫它办', name: s.ref ? s.ref.title : '', go: x ? K.fn(x.T, x.fid) : null, pre });
-    } else if (s.kind === '发出事件') {
-      const ev = T.events[s.ref];
-      for (const h of handlersOf(T, s.ref)) { out.push({ t: 'hook', lane: sys, kind: '响应', name: h.name, go: K.fn(T, h.id), pre }); out.push(...innerRows(T, h, sys, L)); }
-      for (const x of list(ev && ev['exposed-to'])) out.push({ t: 'msg', thin: true, from: sys, to: L(topicLane(T, x)), kind: '事件', name: ev.name, pre });
-    }
-  });
-  return out;
-}
-const LANEKIND = { role: '角色', sys: '这个系统', topic: '别的主题', ext: '外面的系统' };
-// build(L) 给回一串行；L(道, 只为交给下一步) 把一道泳道记下来。actorKey 是排在最左边的那一道
-function laneDiagram(T, build, actorKey) {
-  const lanes = [];
-  const L = (ln, late) => { let x = lanes.find((y) => y.key === ln.key); if (!x) { x = { ...ln, late: !!late }; lanes.push(x); } else if (!late) x.late = false; return ln.key; };
-  L({ key: 'sys', kind: 'sys', name: T.title });
-  const rows = build(L);
-  const order = { role: 0, sys: 1, topic: 2, ext: 3 };
-  const rank = (l) => (l.key === actorKey ? -1 : l.late ? 9 : order[l.kind]);
-  lanes.sort((a, b) => rank(a) - rank(b));
-  const n = lanes.length;
-  const caps = lanes.map((l) => '<div class="capw" data-lane="' + esc(l.key) + '"><span class="cap' + (l.kind === 'sys' ? ' sys"' : '"' + laneLc(T, l)) + ' title="' + esc(l.name) + '">' + esc(l.name) + '</span><small>' + LANEKIND[l.kind] + (l.key === actorKey && l.kind !== 'role' ? ' · 这一步由它来' : '') + '</small></div>').join('');
-  const life = lanes.map((l, i) => '<i' + laneLc(T, l) + ' style="left:calc(36px + (' + i + ' + 0.5) * (100% - 36px) / ' + n + ')"></i>').join('');
-  return '<div class="slw"><div class="sl" style="--n:' + n + ';min-width:' + (36 + n * 150) + 'px;max-width:' + (36 + n * 280) + 'px;margin-left:auto;margin-right:auto"><div class="lifes">' + life + '</div><div class="lcaps"><div class="gut"></div>' + caps + '</div>'
-    + laneRowsHtml(rows, lanes) + '<div class="mleg"><i class="lg cmd"></i>蓝色实线：人在系统里办的命令<i class="lg qry"></i>绿色实线或者绕回系统的小钩：查询<i class="lg hdl"></i>橙褐色绕回系统的小钩：系统接着办的响应<i class="lg x"></i>灰紫色细线：叫别的主题办、向它查、发给它的事件<i class="lg hand"></i>橙色虚线：交给下一步的人。顶上每一道一种颜色。点名字看它。</div></div></div>';
-}
-function laneRowsHtml(rows, lanes) {
-  const ix = (k) => lanes.findIndex((l) => l.key === k); const n = lanes.length;
-  const nm = (r) => (r.pre ? '<span class="pre">' + esc(r.pre) + '</span>' : '') + (r.kind ? '<span class="k">' + esc(r.kind) + '</span>' : '') + (r.go ? '<a class="' + (NAMECLS[r.kind] || 'ink') + '" data-go="' + esc(r.go) + '">' + esc(r.name) + '</a>' : '<span class="' + (NAMECLS[r.kind] || 'ink') + '">' + esc(r.name) + '</span>');
-  return rows.map((r) => {
-    if (r.t === 'opt') return '<div class="optf"><span class="ot">opt</span><div class="ol">' + esc(r.label) + '</div>' + laneRowsHtml(r.rows, lanes) + '</div>';
-    if (r.t === 'head') return '<div class="lhead">' + (r.go ? '<a data-go="' + esc(r.go) + '">' + esc(r.label) + '</a>' : esc(r.label)) + '<span>' + esc(r.text || '') + '</span></div>';
-    if (r.t === 'note') return '<div class="lnote">' + esc(r.text) + '</div>';
-    if (r.t === 'bar') return '<div class="lrow"><div class="gut">' + (r.num ? '<span class="cn">' + esc(r.num) + '</span>' : '') + '</div><div class="bar" style="grid-column:2/-1"><a data-go="' + esc(r.go) + '">' + esc(r.text) + '</a>' + (r.who ? '<span class="who">（' + esc(r.who) + '）</span>' : '') + '</div></div>';
-    if (r.t === 'msg' && ix(r.from) !== ix(r.to)) {
-      const a = ix(r.from), b = ix(r.to), lo = Math.min(a, b), hi = Math.max(a, b);
-      return '<div class="lrow"><div class="msg ' + (b > a ? 'r' : 'l') + (r.dash ? ' dash' : '') + (r.thin ? ' thin' : '') + '" style="grid-column:' + (lo + 2) + '/' + (hi + 3) + ';--k:' + (hi - lo + 1) + '" data-from="' + esc(r.from) + '" data-to="' + esc(r.to) + '"' + (r.fid ? ' data-fn="' + esc(r.fid) + '"' : '') + ' data-k="' + (r.dash ? 'hand' : r.thin ? 'x' : r.kind === '查询' ? 'qry' : 'cmd') + '"><span class="lab">' + nm(r) + '</span><span class="ln"></span></div></div>';
-    }
-    const c = ix(r.t === 'msg' ? r.from : r.lane);
-    return '<div class="lrow"><div class="hook ' + (NAMECLS[r.kind] || 'ink') + '" style="grid-column:' + (c + 2) + '/-1;--k:' + (n - c) + '"' + (r.fid ? ' data-fn="' + esc(r.fid) + '"' : '') + '><span class="hk"></span><span class="lab">' + nm(r) + '</span></div></div>';
-  }).join('');
-}
-// 事项、段画布上的那张图是泳道图。在工作台里，图上面有一个「甘特图」的按钮，点了在一个大的悬浮窗口里开这个事项或者这一段的甘特图。
+// 事项、段画布上的那张图是一行一个人、一列一步的图（flowGrid）。在工作台里，图上面有一个「甘特图」的按钮，点了在一个大的悬浮窗口里开这个事项或者这一段的甘特图。
 // 甘特图是工作台照现在的树现出的一页（lib/gantt.js）；单开这一页、导出的一份里没有工作台，没有这个按钮。
 function ganttOrLanes(T, gid, lanes) {
   if (!DATA.WB || EXPORT) return lanes;
@@ -2357,40 +2250,77 @@ if (typeof window !== 'undefined' && window.addEventListener && typeof document 
   });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') ganttShut() });
 }
-// 事项、段的泳道：顶上是角色的胶囊，一段一条横带，带里是落在谁那一道上的步骤框；虚线箭头交给下一个人；可选的一步套 opt 框，分路套 alt 框
-function flowLanes(T, groups) {
+// ================= 事项、段画布上的图：一行一个来办的人，一列一步，从左到右就是先后；最下面一行写这一步里系统办了什么 =================
+const LANEKIND = { role: '角色', sys: '这个系统', topic: '别的主题', ext: '外面的系统' };
+const OPTOPEN = new Set();   // 点开了的几组可选的一步，键是 fo|选中的那一样|这一组头一步的号。只记在页面里，刷新就都折回去
+// 一步里系统办了什么：这一步的命令调用的行为（经领域服务调用的也算）、叫别的主题办的、发出事件以后接着办的响应
+function sysLines(T, e) {
+  const F = T.fns[e.fid]; if (!F) return '<span class="mut">应用层里找不到 ' + esc(e.fid) + '</span>';
+  const out = [];
+  const pre = (x) => (x.when ? '<span class="pre">只在' + esc(x.when) + '时</span>' : '');
+  const behs = (x, seen) => { const B = T.behs[x.ref]; if (!B) return []; if (!B.service) return [{ B, id: x.ref }]; if (seen.has(x.ref)) return []; seen.add(x.ref); return (B.b.steps || []).flatMap((y) => (y && y.kind === '调用行为' ? behs(y, seen) : [])); };
+  for (const x of F.f.steps || []) {
+    if (!x || typeof x !== 'object') continue;
+    if (x.kind === '调用行为') for (const { B, id } of behs(x, new Set())) out.push(pre(x) + '<a data-go="' + esc(K.beh(T, id)) + '">' + esc((B.member ? B.member + ' · ' : '') + B.b.name) + '</a>');
+    else if (x.kind === '外部命令') out.push(pre(x) + '叫「' + esc(x.ref && x.ref.topic) + '」办：' + esc(x.ref && x.ref.title));
+    else if (x.kind === '发出事件') for (const h of handlersOf(T, x.ref)) out.push(pre(x) + '接着办：<a data-go="' + esc(K.fn(T, h.id)) + '">' + esc(h.name) + '</a>');
+  }
+  return out.length ? out.map((x) => '<div>' + x + '</div>').join('') : '<span class="mut">只查看，不改东西</span>';
+}
+function flowGrid(T, groups) {
   const all = groups.flatMap((g) => g.entries);
-  const lanes = []; for (const e of all) if (!lanes.find((l) => l.key === e.lane.key)) lanes.push(e.lane);
-  if (!lanes.length) return '<p class="mut">这里没有步骤。</p>';
-  const n = lanes.length, ix = (e) => lanes.findIndex((l) => l.key === e.lane.key);
-  const inside = new Set(all.map((e) => e.gid));
-  const box = (e) => {
-    const nx = nextOf(T, e);
-    const lab = e.optional ? '<span class="mop">可选</span>' : '<span class="cn">' + circ(e.num) + '</span>';
-    return '<div class="lrow"><div class="gut"></div><a class="fbx" style="grid-column:' + (ix(e) + 2) + '" data-go="' + esc(K.step(T, e.gid)) + '" data-gid="' + esc(e.gid) + '"' + (nx && inside.has(nx.e.gid) ? ' data-nx="' + esc(nx.e.gid) + '"' : '') + laneLc(T, e.lane) + ' title="' + esc(e.node.desc) + '">' + lab + '<span>' + esc(fnName(T, e.fid)) + '</span></a></div>';
-  };
-  const rowsOf = (es) => {
-    const h = []; let i = 0;
+  if (!all.length) return '<p class="mut">这里没有步骤。</p>';
+  const staged = groups.some((g) => g.label);
+  const main = all.filter((e) => !e.optional);
+  const par = main.length > 1 && main.every((e) => e.parallel);   // 各办各的：碰到哪一样办哪一样
+  const noFold = par || !main.length;                                // 这两种不折：每一列本来就各框一个框；整张图全是可选的一步
+  // 排列：一列一步。挨着的几个可选的一步是一组，折着的时候共用窄窄的一列；分路上走同一路的几步合成一个框
+  const cols = [], frames = [], bands = [];
+  groups.forEach((g, gi) => {
+    const from = cols.length, es = g.entries; let i = 0;
     while (i < es.length) {
       const e = es[i];
-      if (e.optional) { h.push('<div class="optf"><span class="ot">opt</span><div class="ol">[' + esc(e.between ? betweenText(T, e.between) : '这一层里随时都可能进来') + '，可选]</div>' + box(e) + '</div>'); i++; continue; }
+      if (e.optional) {
+        const run = []; while (i < es.length && es[i].optional) run.push(es[i++]);
+        const key = 'fo|' + SEL + '|' + run[0].gid;
+        if (!noFold && !OPTOPEN.has(key)) { cols.push({ fold: run, key, gi }); continue; }
+        run.forEach((x, j) => { frames.push({ a: cols.length, b: cols.length, cls: 'opt', tag: 'opt', text: '可选 · ' + (x.between ? betweenText(T, x.between) : '这一层里随时都可能进来'), shut: !noFold && j === 0 ? key : '' }); cols.push({ e: x, gi }); });
+        continue;
+      }
       if (e.branches.length) {
         const run = []; while (i < es.length && es[i].branches.length && !es[i].optional) run.push(es[i++]);
         const parts = []; for (const x of run) { const k = x.branches.join('|'); let p = parts.find((y) => y.k === k); if (!p) parts.push(p = { k, when: x.bwhen, es: [] }); p.es.push(x); }
-        h.push('<div class="altf"><span class="ot">alt</span>' + parts.map((p) => '<div class="as"><div class="ol">[' + esc(p.when || '') + ']</div>' + p.es.map(box).join('') + '</div>').join('') + '</div>');
+        for (const p of parts) { frames.push({ a: cols.length, b: cols.length + p.es.length - 1, cls: 'alt', tag: 'alt', text: '[' + (p.when || '') + ']' }); p.es.forEach((x) => cols.push({ e: x, gi })); }
         continue;
       }
-      h.push(box(e)); i++;
+      if (par) frames.push({ a: cols.length, b: cols.length, cls: 'par', tag: '', text: '' });
+      cols.push({ e, gi }); i++;
     }
-    return h.join('');
-  };
-  const caps = lanes.map((l) => '<div class="capw" data-lane="' + esc(l.key) + '"><span class="cap"' + laneLc(T, l) + ' title="' + esc(l.name) + '">' + esc(l.name) + '</span><small>' + (l.kind === 'role' ? '角色' : l.kind === 'topic' ? '别的主题 · 由它来调用' : LANEKIND[l.kind]) + '</small></div>').join('');
-  const life = lanes.map((l, i) => '<i' + laneLc(T, l) + ' style="left:calc(36px + (' + i + ' + 0.5) * (100% - 36px) / ' + n + ')"></i>').join('');
-  const bands = groups.map((g) => (g.label
-    ? '<div class="band"><div class="bh"><a data-go="' + esc(g.key) + '">' + esc(g.label) + '</a><span>' + esc(g.text || '') + '</span></div>' + rowsOf(g.entries) + '</div>'
-    : rowsOf(g.entries))).join('');
-  return '<div class="slw"><div class="sl fl" style="--n:' + n + ';min-width:' + (36 + n * 170) + 'px;max-width:' + Math.max(760, 36 + n * 300) + 'px;margin-left:auto;margin-right:auto"><div class="lifes">' + life + '</div><div class="lcaps"><div class="gut"></div>' + caps + '</div>' + bands
-    + '<div class="mleg">一个框是一步，框在谁那一道就是谁来办，框的颜色跟着那一道，点它看这一步；虚线箭头：办完交给下一个人；带头的底色一段比一段深<span class="lb2 o">opt</span>可选的一步，[ ] 里是它在哪<span class="lb2 a">alt</span>分路，照 [ ] 里的条件走其中一路。</div></div></div>';
+    if (g.label && cols.length > from) bands.push({ g, gi, a: from, b: cols.length - 1, quiet: cols.slice(from).every((c) => c.fold) });
+  });
+  // 行：只有折着的可选的一步的那一行先不画
+  const lanes = []; for (const c of cols) if (c.e && !lanes.find((l) => l.key === c.e.lane.key)) lanes.push(c.e.lane);
+  let R = 1; const bandRow = staged ? R++ : 0, headRow = R++, laneRow = R; R += lanes.length; const sysRow = R, end = R + 1;
+  const at = (r, a, b) => ' style="grid-row:' + r + ';grid-column:' + (a + 2) + (b === undefined || b === a ? '' : '/' + (b + 3)) + '"';
+  // 框的颜色：分了段的跟着它所在的段，不分段的跟着来办的人那一行。颜色都是页面上的变量，亮、暗各一套
+  const lc = (c) => (staged ? ' data-lc="' + (1 + c.gi % 6) + '"' : laneLc(T, c.e.lane));
+  const h = [];
+  if (staged) h.push('<div class="fg-l" style="grid-row:' + bandRow + '"><small>段</small></div>');
+  h.push('<div class="fg-l" style="grid-row:' + headRow + '"></div>');
+  lanes.forEach((l, i) => h.push('<div class="fg-line" style="grid-row:' + (laneRow + i) + ';grid-column:1/-1"></div><div class="fg-l" data-lane="' + esc(l.key) + '" style="grid-row:' + (laneRow + i) + '"><b>' + esc(l.name) + '</b><small>' + (l.kind === 'topic' ? '别的主题 · 由它来调用' : LANEKIND[l.kind]) + '</small></div>'));
+  h.push('<div class="fg-line" style="grid-row:' + sysRow + ';grid-column:1/-1"></div><div class="fg-l fg-sysl" style="grid-row:' + sysRow + '"><b>这一步里系统办了什么</b></div>');
+  for (const b of bands) h.push('<div class="fg-band" data-lc="' + (1 + b.gi % 6) + '"' + at(bandRow, b.a, b.b) + ' title="' + esc(b.g.label + (b.g.text ? '：' + b.g.text : '')) + '">' + (b.quiet ? '' : b.g.key ? '<a data-go="' + esc(b.g.key) + '">' + esc(b.g.label) + '</a>' : esc(b.g.label)) + '</div>');
+  for (const f of frames) h.push('<div class="fg-fr ' + f.cls + '" style="grid-row:' + headRow + '/' + end + ';grid-column:' + (f.a + 2) + '/' + (f.b + 3) + '"></div>'
+    + (f.tag ? '<div class="fg-fh ' + f.cls + '"' + at(headRow, f.a, f.b) + ' title="' + esc(f.text) + '">' + (f.shut ? '<span class="fg-shut" data-tg="' + esc(f.shut) + '" title="把这几个可选的一步收回去">▾</span>' : '') + '<span class="ot">' + f.tag + '</span>' + esc(f.text) + '</div>' : ''));
+  cols.forEach((c, i) => {
+    if (c.fold) { h.push('<div class="fg-fold" data-tg="' + esc(c.key) + '" style="grid-row:' + headRow + '/' + end + ';grid-column:' + (i + 2) + '" title="' + esc('可选的 ' + c.fold.length + ' 步：' + c.fold.map((x) => fnName(T, x.fid)).join('、') + '。点了展开') + '"><span class="ot">opt</span><span class="vt">可选的 ' + c.fold.length + ' 步</span><span>▸</span></div>'); return; }
+    const e = c.e, li = lanes.findIndex((l) => l.key === e.lane.key);
+    h.push('<a class="fgb"' + at(laneRow + li, i) + ' data-go="' + esc(K.step(T, e.gid)) + '" data-gid="' + esc(e.gid) + '"' + lc(c) + ' title="' + esc(e.node.desc) + '">' + (e.optional ? '<span class="mop">可选</span>' : '<span class="cn">' + circ(e.num) + '</span>') + '<span>' + esc(fnName(T, e.fid)) + '</span></a>');
+    h.push('<div class="fg-sys"' + at(sysRow, i) + ' data-of="' + esc(e.gid) + '">' + sysLines(T, e) + '</div>');
+  });
+  return (par ? '<p class="fg-par">各办各的：碰到哪一样办哪一样，不分先后。</p>' : '')
+    + '<div class="fgw"><div class="fg" style="grid-template-columns:118px ' + cols.map((c) => (c.fold ? '26px' : '136px')).join(' ') + '">' + h.join('') + '</div></div>'
+    + '<div class="mleg">一行是一个来办的人，一列是一步' + (par ? '' : '，从左到右就是先后') + '；一个框是一步，落在谁那一行就是谁来办，点它看这一步。' + (staged ? '最上面一条色带一格是一段，框的颜色跟着它所在的段。' : '框的颜色跟着来办的人那一行。') + (all.some((e) => e.optional) ? '<span class="lb2 o">opt</span>可选的一步，不是每回都走到' + (noFold ? '。' : '，先折成窄窄的一列，点了展开。') : '') + (frames.some((f) => f.cls === 'alt') ? '<span class="lb2 a">alt</span>分路，照 [ ] 里的条件走其中一路。' : '') + '最下面一行是这一步里系统办了什么：调用的行为、叫别的主题办的、接着办的响应。</div>';
 }
 
 // ================= 画布：系统、主题、事项、段 =================
@@ -2490,19 +2420,19 @@ function canvasItem(T, it) {
     + '<p class="lead listed">这个业务事项只列了，还没有往下写。</p>' + storyScene(n.scene)
     + '<div class="msec">' + tagRow('目的', esc(n.desc) + madeTag(n) + ' <span class="gid">' + esc(n.id) + '</span>') + (n.source ? tagRow('出处', esc(n.source)) : '') + '</div>';
   const groups = it.stages.length ? [...flatStages(it).map((S) => ({ label: S.label, text: S.node.desc, key: K.stage(T, S.gid), entries: S.entries })), ...(it.entries.length ? [{ label: '不在哪一段里', entries: it.entries }] : [])] : [{ label: null, entries: it.entries }];
-  let body = storyScene(n.scene);
-  body += purposeCards(n, '<p class="story">' + esc(plan.route || '没有写。') + madeTag(plan) + '</p>', plan.end || '没有写。');
-  body += sec(it.stages.length ? '分 ' + it.stages.length + ' 段，从上到下' : '不分段 · ' + it.all.length + ' 步', ganttOrLanes(T, n.id, flowLanes(T, groups)), !it.stages.length && n.addressed === 'none' ? '下面各办各的，不交给下一个人' : '');
+  const sp = sceneParts(n.scene);
+  let body = sp.pain + foldMore([sp.req ? '因此要求' : '', '业务目的', '业务方案', '业务数据落点'], sp.req + purposeCards(n, '<p class="story">' + esc(plan.route || '没有写。') + madeTag(plan) + '</p>', plan.end || '没有写。'));
+  body += sec(it.stages.length ? '分 ' + it.stages.length + ' 段，从左到右' : '不分段 · ' + it.all.length + ' 步', ganttOrLanes(T, n.id, flowGrid(T, groups)));
   return bizCrumb(T, it, null, null) + top + '<h2 class="ttl">业务事项：' + esc(n.name || '（没有写名字）') + '</h2>' + MKL(T, 'goal:' + n.id) + '<p class="meta">事项' + cn(it.no) + ' · ' + esc(itemSmall(it)) + '</p>' + body;
 }
 function canvasStage(T, S) {
   const n = S.node, plan = n.plan;
   const es = stageAll(S);
-  let body = storyScene(n.scene);
-  body += purposeCards(n, plan
+  const sp = sceneParts(n.scene);
+  let body = sp.pain + foldMore([sp.req ? '因此要求' : '', '业务目的', '业务方案', plan ? '业务数据落点' : ''], sp.req + purposeCards(n, plan
     ? '<p class="story">' + esc(plan.route || '') + madeTag(plan) + '</p>'
-    : '<p class="story mut">这一段只有一步，方案就是这一步的那条' + esc(T.fns[T.featureOf[n.id]] ? T.fns[T.featureOf[n.id]].kind : '命令') + '，在答案那一边。</p>', plan ? plan.end || '' : null);
-  body += sec('这一段谁来做什么', ganttOrLanes(T, n.id, flowLanes(T, [{ label: null, entries: es }])));
+    : '<p class="story mut">这一段只有一步，方案就是这一步的那条' + esc(T.fns[T.featureOf[n.id]] ? T.fns[T.featureOf[n.id]].kind : '命令') + '，在答案那一边。</p>', plan ? plan.end || '' : null));
+  body += sec('这一段谁来做什么', ganttOrLanes(T, n.id, flowGrid(T, [{ label: null, entries: es }])));
   return bizCrumb(T, S.item, S, null) + '<h2 class="ttl">' + esc(S.label) + '：' + esc(n.desc) + '</h2>' + MKL(T, 'goal:' + n.id) + '<p class="meta">谁来办：' + esc(whoList(es)) + '</p>' + body;
 }
 
@@ -2512,7 +2442,7 @@ function canvasStep(T, e) {
   const who = F && F.f.who ? F.f.who : [];
   const ex = F ? list(F.f['exposed-to']) : [];
   const nw = e.roles || [];
-  const people = (who.length ? who.map((w) => '<span class="pill' + (nw.includes(w) ? ' main' : '') + '">' + esc(w) + '</span>').join('') + (nw.length > 1 ? ' <span class="mut">照规矩由' + esc(nw.join('、')) + '各办各的，泳道里画在' + esc(nw[0]) + '那一道</span>' : nw.length ? ' <span class="mut">照规矩由' + esc(nw[0]) + '来办</span>' : '') : '')
+  const people = (who.length ? who.map((w) => '<span class="pill' + (nw.includes(w) ? ' main' : '') + '">' + esc(w) + '</span>').join('') + (nw.length > 1 ? ' <span class="mut">照规矩由' + esc(nw.join('、')) + '各办各的，事项的图里画在' + esc(nw[0]) + '那一行</span>' : nw.length ? ' <span class="mut">照规矩由' + esc(nw[0]) + '来办</span>' : '') : '')
     + (ex.length ? (who.length ? '　' : '') + '<span class="mut">只给别的主题调用：</span>' + ex.map((x) => '<span class="pill">' + esc(x) + '</span>').join('') : '')
     + (!who.length && !ex.length ? (F && F.kind === '响应' ? '<span class="mut">系统听到事件以后自己办，不是哪个角色的事</span>' : '<span class="mut">没有写谁能做</span>') : '');
   const tips = [];
@@ -2521,21 +2451,20 @@ function canvasStep(T, e) {
   if (e.optional) tips.push('<b>可选的一步</b>　' + esc(e.between ? betweenText(T, e.between) : '这一层里随时都可能进来') + '，不排进路线。');
   if (n.note) tips.push('<b>照着做的人还要知道</b>　' + esc(n.note));
   const sits = situationsOf(T, e);
-  const lane = laneDiagram(T, (L) => {
-    const rows = laneRowsForEntry(T, e, L, { num: e.optional ? '' : circ(e.num), text: n.desc, who: whoText(e), handover: true });
-    rows.push({ t: 'note', text: sits.length ? '碰到这些情况' : '碰到这些情况：没有。这一步前后没有挂着可选的一步，也不在分路上。' });
-    sits.forEach((s, i) => {
-      if (s.kind === 'opt') rows.push({ t: 'opt', label: '碰到的情况 ' + ABC[i] + ' · 可选的一步 · ' + s.where, rows: s.entries.flatMap((x) => laneRowsForEntry(T, x, L, { num: '', text: s.text, who: whoText(x) })) });
-      else rows.push({ t: 'opt', label: '碰到的情况 ' + ABC[i] + ' · 分路 [' + s.when + ']', rows: [{ t: 'bar', num: '', text: s.text, who: '', go: K.step(T, (s.entries[0] || e).gid) }, ...s.entries.flatMap((x) => laneRowsForEntry(T, x, L, { num: circ(x.num), text: x.node.desc, who: whoText(x) }))] });
-    });
-    return rows;
-  }, e.lane.key);
+  // 这一页下面画的就是这一步那条命令（或者查询、响应、定时任务）自己的图，和它自己的页面上是同一张
+  const kind = F ? F.kind : '命令';
+  const graph = F ? '<p class="meta">' + esc(e.fid) + ' · ' + esc(kind) + ' · <a data-go="' + esc(K.fn(T, e.fid)) + '">每一步细说、测试点开看</a></p>' + fnGraph(T, e.fid) : '<p class="mut">应用层里找不到 ' + esc(e.fid) + '。</p>';
+  const nx = nextOf(T, e);
+  const hand = nx ? tagRow('办完交给', otag((nx.cross ? nx.e.stage.label + ' ' : '') + circ(nx.e.num) + ' ' + whoText(nx.e) + '：' + fnName(T, nx.e.fid), K.step(T, nx.e.gid))) : '';
+  const sitRows = sits.length ? sits.map((x, i) => '<div class="sit"><b>' + ABC[i] + '</b> ' + esc(x.kind === 'opt' ? '可选的一步 · ' + x.where : '分路 [' + x.when + ']') + '：' + esc(x.text) + ' ' + x.entries.map((y) => otag((y.optional ? '' : circ(y.num) + ' ') + fnName(T, y.fid), K.step(T, y.gid))).join('') + '</div>').join('')
+    : '<span class="mut">没有。这一步前后没有挂着可选的一步，也不在分路上。</span>';
   return bizCrumb(T, e.item, e.stage, e) + '<h2 class="ttl">' + esc(stepLabel(e)) + ' ' + esc(whoText(e)) + '：' + esc(fnName(T, e.fid)) + '</h2>' + MKL(T, 'goal:' + n.id)
     + '<p class="meta">树上这一句：' + esc(n.desc) + madeTag(n) + ' <span class="gid">' + esc(n.id) + '</span></p>'
     + '<p class="lead">' + esc(n.scene || '没有写故事。') + '</p>'
     + tagRow('能办的人', people)
     + (tips.length ? '<div class="tips">' + tips.map((t) => '<div>' + t + '</div>').join('') + '</div>' : '')
-    + sec('在系统里怎么一步步办', lane);
+    + sec('这一步的' + kind, graph, F ? F.f.name : '')
+    + '<div class="msec">' + hand + tagRow('碰到这些情况', sitRows) + '</div>';
 }
 
 // ================= 从左到右的图：输入 → 容器里一格一格的步骤（排不下折到下一行）→ 返回结果、副作用汇总 =================
@@ -2661,6 +2590,13 @@ function testsSec(groups) {
 }
 function entryCrumbText(T, e) { return (e.item.node.name || '') + (e.stage ? ' › ' + e.stage.label : '') + ' › ' + stepLabel(e) + ' ' + whoText(e) + '：' + fnName(T, e.fid); }
 const goalLink = (T, g) => { const e = T.entryOf[g]; return e ? '<a class="gid" data-go="' + esc(K.step(T, g)) + '">' + esc(g) + '</a>' : '<span class="gid">' + esc(g) + '</span>'; };
+// 一条命令、查询、响应、定时任务的那张从左到右的图。它自己的页面和用到它的那一步的页面画的是同一张
+function fnGraph(T, fid) {
+  const F = T.fns[fid], f = F.f;
+  let inputs = (f.in || []).map((i) => ({ name: i.name, note: i.note }));
+  if (F.kind === '响应') { const ev = T.events[f.listen]; inputs = [{ name: '事件 ' + (ev ? ev.name : f.listen), note: ev ? '带着：' + list(ev.carries).join('、') : '' }]; }
+  return cgGraph(T, fid, f, { query: F.kind === '查询', inputs, caption: T.title + ' · ' + f.name });
+}
 function canvasFn(T, fid) {
   const F = T.fns[fid], f = F.f;
   const goals = T.goalsOfFeature[fid] || [];
@@ -2675,8 +2611,6 @@ function canvasFn(T, fid) {
   const cons = Object.entries(T.guard).filter(([k]) => k.split('#')[0] === fid || bids.includes(k.split('#')[0])).flatMap(([k, ids]) => ids.map((id) => ({ id, at: k })));
   const consHtml = cons.length ? cons.map((c) => '<div>' + esc(T.cons[c.id] ? T.cons[c.id].c.desc : '') + ' <span class="gid">' + esc(c.id) + '</span> <span class="mut">（' + esc(c.at.replace('#', ' 第 ') + ' 步拦下') + '）</span>' + MK(T, 'cons:' + c.id) + '</div>').join('') : '<span class="mut">没有</span>';
   const isQ = F.kind === '查询';
-  let inputs = (f.in || []).map((i) => ({ name: i.name, note: i.note }));
-  if (F.kind === '响应') { const ev = T.events[f.listen]; inputs = [{ name: '事件 ' + (ev ? ev.name : f.listen), note: ev ? '带着：' + list(ev.carries).join('、') : '' }]; }
   const who = f.who ? (f.who.length ? f.who.map((w) => '<span class="pill">' + esc(w) + '</span>').join('') : '<span class="mut">没有角色直接做，只给别的命令当一步用</span>') : '';
   const ex = list(f['exposed-to']).length ? '<span class="mut">给别的主题调用：</span>' + list(f['exposed-to']).map((x) => '<span class="pill">' + esc(x) + '</span>').join('') : '';
   return crumb([[T.sys.name, K.sys(T.sys)], [T.title, K.theme(T)], ['系统功能', null], [fid, null]])
@@ -2684,7 +2618,7 @@ function canvasFn(T, fid) {
     + '<p class="meta">' + esc(fid) + ' · ' + F.kind + ' · 从左到右：输入、步骤；副作用挂在引起它的那一步下面；右边是返回结果和副作用汇总</p>'
     + tagRow('回答树上的', answers) + tagRow('用在', usedHtml) + tagRow('被谁调用', by.length ? by.join('') : '<span class="mut">没有别的动作调用它</span>')
     + tagRow('守着的约束', consHtml) + (f.note ? tagRow('说明', esc(f.note)) : '')
-    + cgGraph(T, fid, f, { query: isQ, inputs, caption: T.title + ' · ' + f.name })
+    + fnGraph(T, fid)
     + detailSec(T, fid, f, isQ)
     + testsSec([[fid, f.tests], ...bids.map((b) => [b, T.behs[b].b.tests])])
     + tagRow('谁能做', who || ex ? who + ex : '<span class="mut">没有写谁能做</span>')
@@ -2733,28 +2667,15 @@ function renderCanvas() {
     else if (p.kind === 'beh') h = canvasBeh(T, p.id);
     else if (p.kind === 'mem') h = canvasMem(T, p.id);
   }
-  const c = $('canvas'); if (!c) return; c.innerHTML = '<div class="cv' + (p.kind === 'x' && p.x.cls ? ' ' + p.x.cls : '') + '">' + h + '</div>'; c.scrollTop = SEL === DRAWN ? KEEP : 0; DRAWN = SEL; KEEP = 0;
+  const c = $('canvas'); if (!c) return; const more = SEL === DRAWN && c.querySelector ? c.querySelector('details.more') : null, wasOpen = !!(more && more.open);
+  c.innerHTML = '<div class="cv' + (p.kind === 'x' && p.x.cls ? ' ' + p.x.cls : '') + '">' + h + '</div>'; c.scrollTop = SEL === DRAWN ? KEEP : 0; DRAWN = SEL; KEEP = 0;
+  if (wasOpen) { const m = c.querySelector('details.more'); if (m) m.open = true; }
   if (c.style && c.style.setProperty && c.clientHeight) c.style.setProperty('--cvh', (c.clientHeight - 28) + 'px');
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawWires);
 }
 // 从左到右的图上的线：页面排好以后量各个框的位置，画进一层 SVG；node 里没有排版，不画
-function drawFlows() {
-  document.querySelectorAll('.fl').forEach((g) => {
-    const old = g.querySelector('svg.flows'); if (old) old.remove();
-    const R = g.getBoundingClientRect(); if (!R.width) return;
-    const at = {}; g.querySelectorAll('.fbx[data-gid]').forEach((el) => { const r = el.getBoundingClientRect(); at[el.dataset.gid] = { el, cx: (r.left + r.right) / 2 - R.left, t: r.top - R.top, b: r.bottom - R.top }; });
-    const ps = [];
-    for (const k of Object.keys(at)) {
-      const a = at[k], nx = a.el.dataset.nx, b = nx && at[nx]; if (!b) continue;
-      const pts = Math.abs(a.cx - b.cx) < 2 ? [[a.cx, a.b], [b.cx, b.t]] : [[a.cx, a.b], [a.cx, a.b + 9], [b.cx, a.b + 9], [b.cx, b.t]];
-      ps.push('<path d="M' + pts.map((p) => p.join(',')).join(' L') + '" marker-end="url(#fa)"/>');
-    }
-    g.insertAdjacentHTML('afterbegin', '<svg class="flows" width="' + R.width + '" height="' + R.height + '"><defs><marker id="fa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="fh"/></marker></defs>' + ps.join('') + '</svg>');
-  });
-}
 function drawWires() {
   if (typeof document.querySelectorAll !== 'function') return;
-  drawFlows();
   document.querySelectorAll('.mcg').forEach((g) => {
     const old = g.querySelector('svg.wires'); if (old) old.remove();
     const R = g.getBoundingClientRect(); if (!R.width) return;
@@ -2835,7 +2756,7 @@ function click(ev) {
 }
 // 连线是照画出来以后每个框实际的位置量的，所以排版一变就要重画：窗口变宽变窄；画布变宽变窄（旁边的两栏收起、展开，画布出了竖的滚动条）；一张图自己的大小变了、里面的格子换了行（字体后来才装好也是这一种）。
 // 看着画布和每张图：画的时候记下这张图的大小和每个格子的位置，后来对不上就重画；量的坐标和连线那一层都相对这张图自己的左上角
-const wireSig = (g) => { const R = g.getBoundingClientRect(); let s = Math.round(R.width) + 'x' + Math.round(R.height); g.querySelectorAll('.cg-cell, .cg-out .ob2, .fbx[data-gid]').forEach((el) => { const r = el.getBoundingClientRect(); s += '|' + Math.round(r.left - R.left) + ',' + Math.round(r.top - R.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height); }); return s; };
+const wireSig = (g) => { const R = g.getBoundingClientRect(); let s = Math.round(R.width) + 'x' + Math.round(R.height); g.querySelectorAll('.cg-cell, .cg-out .ob2').forEach((el) => { const r = el.getBoundingClientRect(); s += '|' + Math.round(r.left - R.left) + ',' + Math.round(r.top - R.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height); }); return s; };
 let WIRE_RO = null, WIRE_RAF = 0; const WIRE_SEEN = typeof WeakSet === 'function' ? new WeakSet() : null;
 function wiresLater() { if (WIRE_RAF || typeof requestAnimationFrame !== 'function') return; WIRE_RAF = requestAnimationFrame(() => { WIRE_RAF = 0; let stale = false; document.querySelectorAll('.mcg, .fl').forEach((g) => { if (g.dataset.wsig !== wireSig(g)) stale = true; }); if (stale) drawWires(); }); }
 function watchWires() {
@@ -2846,7 +2767,7 @@ function watchWires() {
 }
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('resize', () => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawWires); });
 if (typeof document !== 'undefined' && document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') document.fonts.ready.then(() => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawWires); });
-return { select, toggle, back, home, render, pick, keyIn, idOf, valid, click, HOME, TH, SYS, K, parse, state: () => ({ SEL, CTX, OPEN: [...OPEN], HIST: [...HIST], FOLD: [...FOLD] }), situationsOf, nextOf, groupsFor, drawWires,
+return { select, toggle, back, home, render, pick, keyIn, idOf, valid, click, HOME, TH, SYS, K, parse, state: () => ({ SEL, CTX, OPEN: [...OPEN], HIST: [...HIST], FOLD: [...FOLD], OPTOPEN: [...OPTOPEN] }), situationsOf, nextOf, groupsFor, drawWires,
   keep: () => { const c = $('canvas'); KEEP = c ? c.scrollTop || 0 : 0; }, mark: (k) => { HI = k || ''; } };
 }
 

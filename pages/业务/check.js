@@ -426,7 +426,7 @@ const cases = [
     return count(m, 'class="sec open') === 2 && count(secOf(s, 'asks'), 'data-ask-row=') === G2NEW.asks.length && count(secOf(s, 'asks'), 'class="akr akb"') === G2ASKS && !/undefined|\[object Object\]/.test(m) }, '', undefined, '?open=all'],
   // 业务事项自己写的几样在事项那一级的画布上，从上到下：故事；一排三张卡片「业务目的」「业务方案」（方案的路线）「业务数据落点」（方案的终态）；分段的图。没有「办法」「办完的样子」「主要流程速览」，树上也不再写 tours
   ['#样例系统/module/g5/g-1', (s) => { const c = mlCanvas(s), g = G5NEW.goals[0]
-    const at = [c.indexOf('<p class="lead">' + g.scene.slice(0, 40)), c.indexOf('<div class="pml">'), c.indexOf('<h3 class="msh">业务目的</h3><p class="story">' + g.desc), c.indexOf('<h3 class="msh">业务方案'), c.indexOf(g.plan.route), c.indexOf('<h3 class="msh">业务数据落点'), c.indexOf(g.plan.end), c.indexOf('分 3 段，从上到下')]
+    const at = [c.indexOf('<p class="lead">' + g.scene.slice(0, 40)), c.indexOf('<div class="pml">'), c.indexOf('<h3 class="msh">业务目的</h3><p class="story">' + g.desc), c.indexOf('<h3 class="msh">业务方案'), c.indexOf(g.plan.route), c.indexOf('<h3 class="msh">业务数据落点'), c.indexOf(g.plan.end), c.indexOf('分 3 段，从左到右')]
     return at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])) && count(c, '<i class="pma">》</i>') === 2 && count(c, '<span class="tg">目的</span>') === 0 && ['办法', '办完的样子', '主要流程速览', '业务目的及方案'].every((t) => !c.includes('<h3 class="msh">' + t)) && !c.includes('class="tour"') && !('tours' in g) && !('tours' in G2NEW.goals[0]) }, '', undefined],
   // 树上一句写的只在哪种情形下、可选的一步、made（推出来的、设计的），在那一步的画布上
   ['#样例系统/module/g5/g-1.3.3', (s) => { const c = mlCanvas(s); return c.includes('<b>可选的一步</b>') && c.includes('<span class="mmk">推出来的</span>') }, '', undefined],
@@ -487,7 +487,7 @@ const cases = [
     "fire(els.main.on.click, { target: at({ '.mbtn': { dataset: { module: 'g2', ask: 'ask-1', opt: '不让建' } }, '[data-ask]': { dataset: { ask: 'ask-1' } } }) })", undefined, '?open=asks'],
   // ---- 地址和选中的那一样 ----
   // 地址里主题后面再写一个号：一打开就选中那一样（树上的号、功能的号、行为的号、成员的名字）
-  ['#样例系统/module/g5/g-1.3.1', (s) => mainHtml(s).includes('<!--sel:step:样例系统/g5/g-1.3.1-->') && mlCanvas(s).includes('class="sl"') && /<div class="mkl">.*?<span class="cma" data-cm="goal:g-1\.3\.1"/.test(mlCanvas(s)), "els.canvas.innerHTML += '<!--sel:' + ML().state().SEL + '-->'", undefined],
+  ['#样例系统/module/g5/g-1.3.1', (s) => mainHtml(s).includes('<!--sel:step:样例系统/g5/g-1.3.1-->') && mlCanvas(s).includes('class="mcg"') && /<div class="mkl">.*?<span class="cma" data-cm="goal:g-1\.3\.1"/.test(mlCanvas(s)), "els.canvas.innerHTML += '<!--sel:' + ML().state().SEL + '-->'", undefined],
   // 号在这个主题里没有：落到主题那一级，不抛错
   ['#样例系统/module/g5/g-99', (s) => mainHtml(s).includes('<!--sel:theme:样例系统/g5|样例系统/module/g5-->'), "els.canvas.innerHTML += '<!--sel:' + ML().state().SEL + '|' + location.hash + '-->'"],
   // 选中哪一样，地址跟着变：步骤、命令、成员、另一个系统、共享内核、概念图，每一个地址再打开都回到同一样
@@ -517,9 +517,11 @@ const cases = [
     "{ const st = () => els['col-fn'].className + '|' + els['col-mem'].className + '|' + els['col-side'].className, hit = (k) => fire(els.main.on.click, { target: at({ '[data-colfold]': { dataset: { colfold: k } } }) }), a = [st()]; hit('fn'); a.push(st()); hit('mem'); a.push(st()); hit('fn'); a.push(st()); hit('mem'); a.push(st()); els.canvas.innerHTML += '<!--fold:' + a.join() + '-->' }"],
   // 明暗：只有框架右上角那一个开关；多级页面那一条上没有切明暗的按钮，页面里不另存一份、不另写一套 :root[data-theme="dark"]
   ['#样例系统/module/g2', (s) => !shell(s).includes('data-act="theme"') && !html.includes('data-act="theme"') && !html.includes('flipTheme') && !html.includes(':root[data-theme="dark"]') && !html.includes('多级页面-明暗')],
-  // 泳道的颜色：每一道带着它是第几种颜色（角色照出现的先后，这个系统是 s，别的主题是 x），线带着它是哪一种（命令、查询、外面的、交给下一步）；颜色都是 .ml 上的变量，亮、暗各一套
-  ['#样例系统/module/g5/g-1.1.2.1.2', (s) => { const c = mlCanvas(s); return c.includes('data-lane="role:照护伙伴"') && c.includes('data-lc="1"') && c.includes('data-lc="2"') && c.includes('data-lc="s"') && c.includes('data-lc="x"') && c.includes('data-k="cmd"') && c.includes('data-k="x"') && c.includes('data-k="hand"')
-    && ['--lane1:', '--lane6:', '--lane-x:', '--hand:', '--band1:', '--opt:', '--alt:'].every((v) => count(html, v) >= 2) }, '', undefined],
+  // 事项的图上的颜色：分了段的，色带和框跟着它所在的段；不分段的，框跟着来办的人那一行。颜色都是 .ml 上的变量，亮、暗各一套。步骤页画的是那条命令的图，不画泳道
+  ['#样例系统/module/g5/g-1', (s) => { const c = mlCanvas(s); return c.includes('data-lane="role:照护伙伴"') && c.includes('class="fg-band" data-lc="1"') && c.includes('class="fg-band" data-lc="3"') && /class="fgb"[^>]*data-lc="2"/.test(c)
+    && ['--lane1:', '--lane6:', '--lane-x:', '--opt:', '--alt:'].every((v) => count(html, v) >= 2) }, '', undefined],
+  ['#样例系统/module/g2/g-2', (s) => /class="fgb"[^>]*data-lc="1"/.test(mlCanvas(s)) && !mlCanvas(s).includes('class="fg-band"'), '', undefined],
+  ['#样例系统/module/g5/g-1.1.2.1.2', (s) => { const c = mlCanvas(s); return c.includes('class="mcg"') && c.includes('<h3 class="msh">这一步的命令') && !c.includes('data-lane=') }, '', undefined],
   // ---- 导出的一份 ----
   // 顶上一条写明什么时候导出的、导的是哪一块；顶栏只留业务，没有「导出」；「业务」一栏只有导出的那个系统，没有共享内核、没有「旧写法」那一组；「全局上下文地图」回到这个系统那一级（导出的一份里没有上下文地图）
   ['#样例系统/map', (s) => s.includes('<!--bar:<b>导出的一份快照</b>2026-12-01 09:30 导出　·　项目「一个项目」上下文「样例系统」的整个业务　·　只能看，不能答') && s.includes('<!--top:<b title="一个项目">致远</b><span class="on">业务</span><span class="acts"><button class="tact" type="button" id="back"') && !s.includes('<details class="acts"') && count(mlBiz(s), 'data-go="sys:') === 1 && !mlBiz(s).includes('x:kernel') && !mlBiz(s).includes('x:oldg'), TOPBAR, EXP()],
@@ -678,7 +680,7 @@ const cases = [
   // 选中它：画布只画场景（「因此要求：」后面的几条单列），写一句只列了、还没有往下写，没有泳道图、没有三张卡片
   ['#样例系统/module/g5/g-4', (s) => { const c = mlCanvas(s)
     return c.includes('<h2 class="ttl">业务事项：服务投诉的受理</h2>') && c.includes('<p class="meta">事项四 · 只列了</p>') && c.includes('<p class="lead listed">这个业务事项只列了，还没有往下写。</p>') && c.includes('<li>每一次投诉都记下来</li><li>三天之内有人回电话</li>')
-      && c.includes('原料《服务协议》第九条') && c.includes('class="decbar"') && !c.includes('class="fl') && !c.includes('class="band"') && !c.includes('class="pml"') && !c.includes('<h3 class="msh">业务数据落点') && !/undefined|NaN|\[object Object\]/.test(c + mlFn(s) + mlMem(s)) }, '', undefined, undefined, LISTEDPRE],
+      && c.includes('原料《服务协议》第九条') && c.includes('class="decbar"') && !c.includes('class="fg"') && !c.includes('<details class="dt more"') && !c.includes('class="pml"') && !c.includes('<h3 class="msh">业务数据落点') && !/undefined|NaN|\[object Object\]/.test(c + mlFn(s) + mlMem(s)) }, '', undefined, undefined, LISTEDPRE],
   // 主题那一级：主线里照样列它，两块都展开也画得出、不报缺
   ['#样例系统/module/g5', (s) => { const m = mainHtml(s); return m.includes('<span class="tn">服务投诉的受理</span><span class="tch"><em>只列了</em>') && !/undefined|\[object Object\]/.test(m) }, '', undefined, '?open=all', LISTEDPRE],
   ['#样例系统/map', (s) => mainHtml(s).includes('<li><b>服务投诉的受理</b>　' + LISTED.desc + '</li>'), '', undefined, undefined, LISTEDPRE],
@@ -775,20 +777,23 @@ for (const tid of ['g2', 'g5']) {
     ok('主题 ' + tid + '：主题职责一条一行', (intro.duty || []).every((d) => c.includes('<li>' + d + '</li>')) && c.indexOf(intro.duty[0]) > c.indexOf('<h3 class="msh">主题职责') && c.indexOf(intro.duty[0]) < c.indexOf('<h3 class="msh">每个人来这里做什么'));
   }
   for (const it of t.items) {
-    if (open(APP.K.item(t, it.gid), '事项 ' + tid + ' ' + it.gid)) { nItem++; const c = canvas(); const story = c.indexOf('<p class="lead">'), lane = c.indexOf('class="sl fl"');
+    if (open(APP.K.item(t, it.gid), '事项 ' + tid + ' ' + it.gid)) { nItem++; const c = canvas(); const story = c.indexOf('<p class="lead">'), lane = c.indexOf('class="fg"'), more = c.indexOf('<details class="dt more"><summary>' + ((it.node.scene || '').includes('因此要求：') ? '因此要求、' : '') + '业务目的、业务方案、业务数据落点</summary>');
       const pur = c.indexOf('<h3 class="msh">业务目的</h3>'), land = c.indexOf('<h3 class="msh">业务数据落点');
-      ok('事项 ' + tid + ' ' + it.gid + '：标题「业务事项：名字」，故事、三张卡片（业务目的、业务方案、业务数据落点）都在泳道图前面', c.includes('<h2 class="ttl">业务事项：' + it.node.name + '</h2>') && story > 0 && pur > story && land > pur && lane > land && c.indexOf('<h2') < story);
-      ok('事项 ' + tid + ' ' + it.gid + '：' + (it.stages.length ? '「分 n 段，从上到下」，一段一条横带' : '「不分段 · n 步」，照样画泳道'), it.stages.length ? c.includes('分 ' + it.stages.length + ' 段，从上到下') && (c.match(/<div class="band">/g) || []).length === it.stages.length : c.includes('不分段 · ' + it.all.length + ' 步') && !c.includes('<div class="band">') && c.includes('class="fbx"'));
-      ok('事项 ' + tid + ' ' + it.gid + '：泳道顶上是角色的胶囊，每一步一个框', it.all.every((e) => c.includes('data-gid="' + e.gid + '"')) && c.includes('class="capw"'));
+      ok('事项 ' + tid + ' ' + it.gid + '：标题「业务事项：名字」，讲出了什么事的那几段照旧摆着，「因此要求」和三张卡片收在一个折着的块里，都在图前面', c.includes('<h2 class="ttl">业务事项：' + it.node.name + '</h2>') && story > 0 && more > story && pur > more && land > pur && lane > land && c.indexOf('<h2') < story && !c.slice(0, more).includes('<b>因此要求</b>'));
+      ok('事项 ' + tid + ' ' + it.gid + '：' + (it.stages.length ? '「分 n 段，从左到右」，最上面一条色带一段一格' : '「不分段 · n 步」，没有色带'), it.stages.length ? c.includes('分 ' + it.stages.length + ' 段，从左到右') && (c.match(/<div class="fg-band"/g) || []).length >= it.stages.length : c.includes('不分段 · ' + it.all.length + ' 步') && !c.includes('class="fg-band"') && c.includes('class="fgb"'));
+      const shown = it.all.filter((e) => c.includes('data-gid="' + e.gid + '"')), hid = it.all.filter((e) => !shown.includes(e)), keys = [...c.matchAll(/class="fg-fold" data-tg="([^"]+)"/g)].map((m) => m[1]);
+      ok('事项 ' + tid + ' ' + it.gid + '：一行一个来办的人，一步一个框，最下面一行一步一格；可选的一步先折成窄窄的一列，折着的不画框', shown.length > 0 && c.includes('class="fg-l" data-lane=') && shown.every((e) => c.includes('data-of="' + e.gid + '"')) && hid.every((e) => e.optional) && (hid.length > 0) === (keys.length > 0) && c.includes('这一步里系统办了什么'));
+      keys.forEach((k) => APP.toggle(k)); const c2 = canvas(); keys.forEach((k) => APP.toggle(k));
+      ok('事项 ' + tid + ' ' + it.gid + '：点开折着的，每一步都有一个框，头一列上有收回去的 ▾；再点收回去，和原来一样', it.all.every((e) => c2.includes('data-gid="' + e.gid + '"')) && !c2.includes('class="fg-fold"') && (keys.length ? c2.includes('class="fg-shut" data-tg="' + keys[0] + '"') && APP.state().OPTOPEN.length === 0 : c2 === c) && canvas() === c);
     }
     const stages = []; const go = (S) => { stages.push(S); S.sub.forEach(go) }; it.stages.forEach(go);
     for (const S of stages) if (open(APP.K.stage(t, S.gid), '段 ' + tid + ' ' + S.gid)) { nStage++; const c = canvas(); const story = c.indexOf('<p class="lead">'); const pur = c.indexOf('<h3 class="msh">业务目的</h3>'), lane = c.indexOf('这一段谁来做什么'), land = c.indexOf('<h3 class="msh">业务数据落点');
-      ok('段 ' + tid + ' ' + S.gid + '：标题是段名，故事、「业务目的」「业务方案」两张卡片在「这一段谁来做什么」的泳道前面，' + (S.node.plan ? '业务数据落点在方案后面、泳道前面' : '只有一步的写方案就是这一步的那条命令、没有业务数据落点') + '，底下一行图例', c.includes('<h2 class="ttl">' + S.label + '：') && story > 0 && pur > story && c.indexOf('<h3 class="msh">业务方案', pur) > pur && c.indexOf('<h3 class="msh">业务方案', pur) < lane && lane > pur && c.indexOf('class="sl fl"') > lane
+      ok('段 ' + tid + ' ' + S.gid + '：标题是段名，故事、「业务目的」「业务方案」两张卡片收在折着的块里、在「这一段谁来做什么」的图前面，' + (S.node.plan ? '业务数据落点在方案后面、图前面' : '只有一步的写方案就是这一步的那条命令、没有业务数据落点') + '，底下一行图例', c.includes('<h2 class="ttl">' + S.label + '：') && story > 0 && pur > story && c.indexOf('<h3 class="msh">业务方案', pur) > pur && c.indexOf('<h3 class="msh">业务方案', pur) < lane && lane > pur && c.indexOf('class="fg"') > lane && c.includes('<details class="dt more"><summary>' + ((S.node.scene || '').includes('因此要求：') ? '因此要求、' : '') + '业务目的、业务方案' + (S.node.plan ? '、业务数据落点' : '') + '</summary>')
         && (S.node.plan ? land > pur && land < lane && c.includes(S.node.plan.end) : land < 0 && c.indexOf('这一段只有一步，方案就是这一步的那条') > pur && c.indexOf('这一段只有一步，方案就是这一步的那条') < lane) && c.includes('class="mleg"')); }
     for (const e of it.all) if (open(APP.K.step(t, e.gid), '步骤 ' + tid + ' ' + e.gid)) {
       nStep++;
-      ok('步骤 ' + tid + ' ' + e.gid + '：有泳道图（胶囊泳道名、图例）、能办的人、故事、碰到这些情况', canvas().includes('class="sl"') && canvas().includes('class="cap sys"') && canvas().includes('能办的人') && canvas().includes('碰到这些情况') && canvas().includes('class="mleg"'));
-      ok('步骤 ' + tid + ' ' + e.gid + '：故事在标题下面、泳道图前面', canvas().indexOf('<p class="lead">') > canvas().indexOf('<h2') && canvas().indexOf('<p class="lead">') < canvas().indexOf('class="sl"'));
+      ok('步骤 ' + tid + ' ' + e.gid + '：下面画的是这一步那条命令（或者查询、响应）的图，不画泳道；有能办的人、故事、碰到这些情况', canvas().includes('class="mcg"') && canvas().includes('<h3 class="msh">这一步的' + t.fns[e.fid].kind) && canvas().includes('data-go="fn:' + ctx + '/' + tid + '/' + e.fid + '">每一步细说、测试点开看</a>') && !canvas().includes('data-lane=') && canvas().includes('能办的人') && canvas().includes('<span class="tg">碰到这些情况</span>'));
+      ok('步骤 ' + tid + ' ' + e.gid + '：故事在标题下面、图前面', canvas().indexOf('<p class="lead">') > canvas().indexOf('<h2') && canvas().indexOf('<p class="lead">') < canvas().indexOf('class="mcg"'));
       ok('步骤 ' + tid + ' ' + e.gid + '：系统功能那一栏有「这一步」一组，里面有它的那一条', fn().includes('（这一步）') && fn().includes('data-go="fn:' + ctx + '/' + tid + '/' + e.fid + '"'));
     }
   }
@@ -810,7 +815,7 @@ const g5 = T('g5'), g2 = T('g2');
 ok('g5 第一个事项数出三段', g5.items[0].stages.length === 3 && g5.items[0].stages.map((S) => S.gid).join() === 'g-1.1,g-1.2,g-1.3');
 APP.select(APP.K.item(g5, 'g-1'));
 ok('g5 第一个事项：业务那一栏后面写「3 段」，三段都列出来，段那一行写段的名字，后面写着谁来办', biz().includes('<small title="3 段">3 段</small>') && biz().includes('>记录服务<span class="gap">') && biz().includes('>申报<span class="gap">') && biz().includes('>审核与扣款<span class="gap">') && !biz().includes('段一') && /记录服务<span class="gap"><\/span>[^<]*<\/a><small title="照护伙伴">照护伙伴<\/small>/.test(biz()));
-ok('g5 第一个事项：分 3 段的横带，没有速览', canvas().includes('分 3 段，从上到下') && !canvas().includes('从记录到扣款') && !canvas().includes('从发票到扣款') && !('tourSteps' in APP));
+ok('g5 第一个事项：分 3 段的横带，没有速览', canvas().includes('分 3 段，从左到右') && !canvas().includes('从记录到扣款') && !canvas().includes('从发票到扣款') && !('tourSteps' in APP));
 ok('g5 其余两个事项不分段，一步', g5.items[1].stages.length === 0 && g5.items[1].all.length === 1 && g5.items[2].all.length === 1);
 APP.select(APP.K.item(g5, 'g-2'));
 ok('不分段的事项后面写「不分段 · 1 步」', biz().includes('不分段 · 1 步'));
@@ -824,29 +829,27 @@ APP.select(APP.K.stage(g5, 'g-1.1'));
 ok('「记录服务」那一段展开以后业务那一栏有分路的标签', biz().includes('分路：服务由外部服务方提供'));
 ok('「记录服务」那一段的画布上，系统功能分「第 1 步」「第 2 步」', fn().includes('第 1 步') && fn().includes('第 2 步'));
 
-// 步骤：泳道图
+// 步骤：画的是这一步那条命令的图
 APP.select(APP.K.step(g5, 'g-1.1.2.1.2'));
 const c3 = canvas();
 ok('g5 c-3 那一步：标题「② 照护伙伴：核对发票行并依据它记录服务」，面包屑到「记录服务」那一段', c3.includes('② 照护伙伴：核对发票行并依据它记录服务') && c3.includes('>记录服务</a>'));
-ok('g5 c-3 那一步：泳道有照护伙伴、这个系统、别的主题「服务方与协议」', c3.includes('data-lane="role:照护伙伴"') && c3.includes('data-lane="sys"') && c3.includes('data-lane="topic:服务方与协议"'));
-ok('g5 c-3 那一步：命令从照护伙伴到系统是实线，外部查询到服务方与协议是细线', c3.includes('class="msg r" style="grid-column:2/4;--k:2" data-from="role:照护伙伴" data-to="sys" data-fn="c-3"') && c3.includes('thin" style="grid-column:3/5;--k:2" data-from="sys" data-to="topic:服务方与协议"'));
-ok('g5 c-3 那一步：灰横条前面是 ② 圈号，横条里是树上那一句加（谁）', c3.includes('<span class="cn">②</span>') && c3.includes('照护伙伴核对登记下来的这一行，核对无误的，依据它留下这一次服务的记录。</a><span class="who">（照护伙伴）</span>'));
-ok('g5 c-3 那一步：最后一条虚线交给「申报」那一段的 ①', c3.includes('交给 申报 ① 财务：将待申报的服务记录生成申报行并报送政府'));
+ok('g5 c-3 那一步：下面是 c-3 这条命令的图，标题后面是命令的名字，图上面一行小字带着去命令页面的链接', c3.includes('<h3 class="msh">这一步的命令<small>核对发票行并依据它记录服务</small>') && c3.includes('c-3 · 命令 · <a data-go="fn:样例系统/g5/c-3">每一步细说、测试点开看</a>') && c3.includes('class="cg-cell"'));
+ok('g5 c-3 那一步：图上有向「服务方与协议」查的那一格', c3.includes('向「服务方与协议」查'));
+ok('g5 c-3 那一步：不画泳道，没有一人一道的摆法', !c3.includes('data-lane=') && !c3.includes('class="lrow"') && !c3.includes('class="capw"'));
+ok('g5 c-3 那一步：「办完交给」一行写着「申报」那一段的 ①，点了去那一步', c3.includes('<span class="tg">办完交给</span>') && c3.includes('data-go="step:样例系统/g5/g-1.2">申报 ① 财务：将待申报的服务记录生成申报行并报送政府</a>'));
 ok('g5 c-3 那一步：另一路是碰到的情况', c3.includes('分路 [服务由注册服务方自己的工作者提供]'));
 
 APP.select(APP.K.step(g5, 'g-1.3.1'));
 const c7 = canvas();
-ok('g5 c-7 那一步：接着办的 h-1 是绕回系统的小钩，橙褐色，带着「只在政府返回的是通过时」；它叫「参与者档案与她名下的钱」扣款是一条细线', c7.includes('<div class="hook hdl"') && c7.includes('只在政府返回的是通过时') && c7.includes('申报行审核通过以后提请扣款') && c7.includes('data-from="sys" data-to="topic:参与者档案与她名下的钱"') && c7.includes('照申报行从基金账户扣款'));
-ok('g5 c-7 那一步：可选的查询 q-3 在 opt 框里，写在 ① 和 ② 之间，从「参与者档案与她名下的钱」那一道发到系统', /<div class="optf"><span class="ot">opt<\/span><div class="ol">碰到的情况 a · 可选的一步 · 在 ① 登记政府对申报行的审核结果 和 ② 将一行申报行登记为已扣款 之间<\/div>[\s\S]*data-from="topic:参与者档案与她名下的钱" data-to="sys" data-fn="q-3"/.test(c7) && c7.includes('查询一行申报行是否已通过政府审核、是否已扣款'));
+ok('g5 c-7 那一步：发出事件的那一格写着接着办的 h-1，带着「只在政府返回的是通过时」', c7.includes('接着办：') && c7.includes('申报行审核通过以后提请扣款') && c7.includes('只在政府返回的是通过时'));
+ok('g5 c-7 那一步：可选的查询 q-3 是「碰到这些情况」里的 a，写着它在 ① 和 ② 之间，点了去那一步', c7.includes('<b>a</b> 可选的一步 · 在 ① 登记政府对申报行的审核结果 和 ② 将一行申报行登记为已扣款 之间：') && c7.includes('data-go="step:样例系统/g5/g-1.3.3">查询一行申报行是否已通过政府审核、是否已扣款</a>'));
 ok('g5 c-7 那一步：系统功能那一栏有「碰到的情况 a」，有 h-1', fn().includes('碰到的情况 a') && fn().includes('/g5/h-1"'));
 ok('g5 c-7 那一步：成员那一栏有申报行和它被调用的行为 b-7', mem().includes('mem:样例系统/g5/申报行') && mem().includes('beh:样例系统/g5/b-7'));
 
-// 只给别的主题调用的那一步，画在调用它的那个主题的泳道里
+// 只给别的主题调用的那一步：照样画它那条命令的图；后面没有下一步，不写「办完交给」
 APP.select(APP.K.step(g5, 'g-1.3.2'));
 const c8 = canvas();
-ok('g5 c-8：泳道里有「参与者档案与她名下的钱」一道，标着这一步由它来', c8.includes('data-lane="topic:参与者档案与她名下的钱"') && c8.includes('这一步由它来'));
-ok('g5 c-8：命令从「参与者档案与她名下的钱」那一道发到系统', c8.includes('data-from="topic:参与者档案与她名下的钱" data-to="sys" data-fn="c-8"'));
-ok('g5 c-8：泳道最左边一道就是它', c8.includes('<div class="lcaps"><div class="gut"></div><div class="capw" data-lane="topic:参与者档案与她名下的钱">'));
+ok('g5 c-8：下面是 c-8 这条命令的图；它是最后一步，没有「办完交给」这一行', c8.includes('c-8 · 命令 · <a data-go="fn:样例系统/g5/c-8">') && c8.includes('class="mcg"') && !c8.includes('办完交给'));
 ok('g5 c-8：业务那一栏后面写「「参与者档案与她名下的钱」调用」，能办的人写只给别的主题调用', biz().includes('「参与者档案与她名下的钱」调用') && c8.includes('只给别的主题调用'));
 
 // 命令那一级
@@ -937,13 +940,19 @@ APP.select(APP.K.fn(g5, 'c-6'));
 ok('g5 c-6 命令：五步五格放在一个框里，一行放几格由宽度定（每格最窄 170），大框的标题自己占一行、不盖在格子上', (canvas().match(/<div class="cg-cell">/g) || []).length === 5 && canvas().includes('<div class="cg-cap">') && canvas().includes('</div><div class="cg-rows"><div class="cg-cell">') && /\.ml \.cg-rows[^{]*\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(170px,1fr\)\)/.test(html) && !/\.ml \.cg-cap[^{]*\{[^}]*position:absolute/.test(html) && /\.ml \.cg-box[^{]*\{flex:1/.test(html) && !html.includes('const PER = 3'));
 APP.select(APP.K.item(g5, 'g-1'));
 const ci = canvas();
-ok('g5 第一个事项的路线：三条横带，每条带的头上是段名', (ci.match(/<div class="band"><div class="bh"><a data-go="stage:/g) || []).length === 3 && ci.includes('>记录服务</a>') && ci.includes('>审核与扣款</a>'));
-ok('g5 第一个事项的路线：可选的 q-3 在 opt 框里，框上写 [在 ① … 和 ② … 之间，可选]', /<div class="optf"><span class="ot">opt<\/span><div class="ol">\[在 ① 登记政府对申报行的审核结果 和 ② 将一行申报行登记为已扣款 之间，可选\]<\/div>[\s\S]{0,200}data-gid="g-1.3.3"/.test(ci));
-ok('g5 第一个事项的路线：「记录服务」那一段的两路在 alt 框里，各写 [条件]', ci.includes('<div class="altf"><span class="ot">alt</span><div class="as"><div class="ol">[服务由注册服务方自己的工作者提供]</div>') && ci.includes('<div class="ol">[服务由外部服务方提供]</div>'));
-ok('g5 第一个事项的路线：步骤框落在谁那一道（c-1 照护伙伴第一道，c-6 财务第二道，c-8 在「参与者档案与她名下的钱」那一道）', ci.includes('grid-column:2" data-go="step:样例系统/g5/g-1.1.1"') && ci.includes('grid-column:3" data-go="step:样例系统/g5/g-1.2"') && ci.includes('data-lane="topic:参与者档案与她名下的钱"'));
-ok('g5 第一个事项的路线：交给下一个人照 nextOf 连（c-1 交给「申报」那一段的 ①，c-2 交给 c-3），可选的一步不连', ci.includes('data-gid="g-1.1.1" data-nx="g-1.2"') && ci.includes('data-gid="g-1.1.2.1.1" data-nx="g-1.1.2.1.2"') && !/data-gid="g-1.3.3" data-nx/.test(ci));
+ok('g5 第一个事项的图：最上面一条色带三格，每格是段名，点了去那一段', (ci.match(/<div class="fg-band" data-lc="\d"[^>]*><a data-go="stage:/g) || []).length === 3 && ci.includes('>记录服务</a>') && ci.includes('>审核与扣款</a>'));
+const foKey = 'fo|item:样例系统/g5/g-1|g-1.3.3';
+ok('g5 第一个事项的图：可选的 q-3 先折成窄窄的一列，写着「可选的 1 步」，鼠标停上去列出是哪一条，不画它的框', ci.includes('class="fg-fold" data-tg="' + foKey + '"') && ci.includes('title="可选的 1 步：查询一行申报行是否已通过政府审核、是否已扣款。点了展开"') && ci.includes('<span class="vt">可选的 1 步</span>') && !ci.includes('data-gid="g-1.3.3"'));
+APP.toggle(foKey);
+ok('g5 第一个事项的图：点开以后 q-3 是虚线框里的一列，框上标 opt、写它在 ① 和 ② 之间，前面有收回去的 ▾', canvas().includes('class="fg-fr opt"') && canvas().includes('<span class="fg-shut" data-tg="' + foKey + '"') && canvas().includes('<span class="ot">opt</span>可选 · 在 ① 登记政府对申报行的审核结果 和 ② 将一行申报行登记为已扣款 之间') && canvas().includes('data-gid="g-1.3.3"') && APP.state().OPTOPEN.join() === foKey);
+APP.toggle(foKey);
+ok('g5 第一个事项的图：再点收回去，和原来一样', canvas() === ci && APP.state().OPTOPEN.length === 0);
+ok('g5 第一个事项的图：「记录服务」那一段的两路各框一个框，框上标 alt、写 [条件]', (ci.match(/class="fg-fr alt"/g) || []).length === 2 && ci.includes('<span class="ot">alt</span>[服务由注册服务方自己的工作者提供]') && ci.includes('<span class="ot">alt</span>[服务由外部服务方提供]'));
+const colOf = (c, gid) => { const m = c.match(new RegExp('grid-row:(\\d+);grid-column:(\\d+)" data-go="step:样例系统/g5/' + gid.replace(/\./g, '\\.') + '"')); return m ? { r: +m[1], c: +m[2] } : { r: -1, c: -1 } };
+ok('g5 第一个事项的图：框落在谁那一行（c-1 在照护伙伴那一行，c-6 在财务那一行，c-8 在「参与者档案与她名下的钱」那一行）', colOf(ci, 'g-1.1.1').r === 3 && colOf(ci, 'g-1.2').r === 4 && colOf(ci, 'g-1.3.2').r > 4 && ci.indexOf('data-lane="role:照护伙伴"') < ci.indexOf('data-lane="role:财务"') && ci.includes('data-lane="topic:参与者档案与她名下的钱"'));
+ok('g5 第一个事项的图：从左到右就是先后（c-1、c-6、c-7、c-8 一列比一列靠右），不画交给下一个人的箭头；最下面一行写着 c-7 发出事件以后接着办的响应', colOf(ci, 'g-1.1.1').c === 2 && colOf(ci, 'g-1.1.1').c < colOf(ci, 'g-1.2').c && colOf(ci, 'g-1.2').c < colOf(ci, 'g-1.3.1').c && colOf(ci, 'g-1.3.1').c < colOf(ci, 'g-1.3.2').c && !ci.includes('data-nx=') && /data-of="g-1\.3\.1">[\s\S]*?接着办：<a data-go="fn:样例系统\/g5\/h-1">申报行审核通过以后提请扣款<\/a>/.test(ci));
 APP.select(APP.K.item(g2, 'g-2'));
-ok('g2 各办各的事项：不分段 · 2 步，两步之间不连箭头', canvas().includes('不分段 · 2 步') && !canvas().includes('data-nx='));
+ok('g2 各办各的事项：不分段 · 2 步，图顶上写一句各办各的，每一列各用一个虚线框框住', canvas().includes('不分段 · 2 步') && canvas().includes('各办各的：碰到哪一样办哪一样，不分先后') && (canvas().match(/class="fg-fr par"/g) || []).length === 2 && !canvas().includes('data-nx='));
 APP.select(APP.K.theme(g5));
 ok('g5 主题：中间的框里分了段的事项把三段连成一串，中间是箭头；没有分段的列步骤', /data-tf="it:g-1"[^>]*>.*?<span class="tch">(<a data-go="stage:样例系统\/g5\/g-1\.\d">[^<]+<\/a>(<em>→<\/em>)?){3}<\/span>/.test(canvas()) && /data-tf="it:g-2"[^>]*>.*?<span class="tch"><a data-go="step:/.test(canvas()));
 APP.select(APP.K.theme(g2));
@@ -954,12 +963,12 @@ let thrown = false; try { APP.select('step:样例系统/g5/g-9') } catch { throw
 ok('选一样不存在的会报出来', thrown);
 })();
 
-// ---- 树上一步的 who 写成一列（同一步照规矩有几个角色各办各的）：画在第一个角色的泳道里，别处写全几个角色 ----
+// ---- 树上一步的 who 写成一列（同一步照规矩有几个角色各办各的）：事项的图里画在第一个角色那一行，别处写全几个角色 ----
 // 画第一遍之前临时改页面里那份样板：g5 的 c-3 那一步写成 [照护伙伴, 财务]（命令也许这两个角色），它的下一步（「申报」那一段的 ① c-6）写成 [财务, 照护伙伴]。sample/ 不动
 (() => {
 const ok = (name, cond, more) => { if (cond) mlPass++; else { mlFail++; console.log('不过：' + name + (more ? '\n  ' + more : '')); } };
 const canvas = () => els.canvas.innerHTML, biz = () => els['col-biz'].innerHTML;
-const lanesOf = (c) => [...c.matchAll(/<div class="capw" data-lane="([^"]+)"/g)].map((m) => m[1]).join();
+const lanesOf = (c) => [...c.matchAll(/<div class="fg-l" data-lane="([^"]+)"/g)].map((m) => m[1]).join();
 const boxCol = (c, gid) => { const m = c.match(new RegExp('grid-column:(\\d+)" data-go="step:样例系统/g5/' + gid.replace(/\./g, '\\.') + '"')); return m ? +m[1] : null };
 global.window = { addEventListener() {}, DATA: undefined }; global.location.search = '';
 run('#样例系统/map', "global.__ML = { app: ML() }");
@@ -972,13 +981,13 @@ APP = global.__ML.app; g5 = APP.TH['样例系统/g5'];
 const e3 = g5.entryOf['g-1.1.2.1.2'], e6 = g5.entryOf['g-1.2'];
 ok('who 写成一列：那一步记着两个角色，泳道是第一个角色的', e3.roles.join() === '照护伙伴,财务' && e3.lane.key === 'role:照护伙伴' && e6.roles.join() === '财务,照护伙伴' && e6.lane.key === 'role:财务');
 APP.select(APP.K.item(g5, 'g-1'));
-ok('who 写成一列：事项的泳道还是原来那几道，步骤框落在第一个角色那一道', lanesOf(canvas()) === baseLanes && baseC3 !== null && boxCol(canvas(), 'g-1.1.2.1.2') === baseC3 && boxCol(canvas(), 'g-1.2') === baseC6, lanesOf(canvas()) + ' / ' + baseLanes);
+ok('who 写成一列：事项的图还是原来那几行，框落在第一个角色那一行', lanesOf(canvas()) === baseLanes && baseC3 !== null && boxCol(canvas(), 'g-1.1.2.1.2') === baseC3 && boxCol(canvas(), 'g-1.2') === baseC6, lanesOf(canvas()) + ' / ' + baseLanes);
 APP.select(APP.K.step(g5, 'g-1.1.2.1.2'));
 const c3 = canvas();
 ok('who 写成一列：步骤的标题里几个角色用顿号连', c3.includes('② 照护伙伴、财务：核对发票行并依据它记录服务'));
-ok('who 写成一列：步骤的泳道图里命令从第一个角色那一道发到系统，灰横条后面写全几个角色', c3.includes('data-from="role:照护伙伴" data-to="sys" data-fn="c-3"') && c3.includes('<span class="who">（照护伙伴、财务）</span>') && !/data-from="role:财务" data-to="sys" data-fn="c-3"/.test(c3));
-ok('who 写成一列：「能办的人」里两个角色都标着照规矩来办，后面说画在第一个角色那一道', c3.includes('<span class="pill main">照护伙伴</span><span class="pill main">财务</span> <span class="mut">照规矩由照护伙伴、财务各办各的，泳道里画在照护伙伴那一道</span>'));
-ok('who 写成一列：下一步有两个角色时，交给下一步的虚线指向它的第一个角色，线上写全几个角色', c3.includes('交给 申报 ① 财务、照护伙伴：将待申报的服务记录生成申报行并报送政府') && /class="msg [^"]*dash[^"]*"[^>]*data-from="role:照护伙伴" data-to="role:财务"/.test(c3));
+ok('who 写成一列：步骤页画的是 c-3 这条命令的图，不画泳道', c3.includes('c-3 · 命令 · <a data-go="fn:样例系统/g5/c-3">') && !c3.includes('data-lane='));
+ok('who 写成一列：「能办的人」里两个角色都标着照规矩来办，后面说事项的图里画在第一个角色那一行', c3.includes('<span class="pill main">照护伙伴</span><span class="pill main">财务</span> <span class="mut">照规矩由照护伙伴、财务各办各的，事项的图里画在照护伙伴那一行</span>'));
+ok('who 写成一列：下一步有两个角色时，「办完交给」那一行写全几个角色', c3.includes('data-go="step:样例系统/g5/g-1.2">申报 ① 财务、照护伙伴：将待申报的服务记录生成申报行并报送政府</a>'));
 ok('who 写成一列：左边栏树上那一步后面的灰字写全几个角色', biz().split('<div class="tr').some((r) => r.includes('data-go="step:样例系统/g5/g-1.1.2.1.2"') && r.includes('<small title="照护伙伴、财务">照护伙伴、财务</small>')), biz().slice(0, 600));
 APP.select(APP.K.stage(g5, 'g-1.1'));
 ok('who 写成一列：段的「谁来办」里每个角色只列一次', canvas().includes('<p class="meta">谁来办：照护伙伴、财务</p>'), (canvas().match(/<p class="meta">谁来办：[^<]*<\/p>/) || [''])[0]);
