@@ -1,6 +1,7 @@
 // tools/target.js 的检查：对着样板印一遍，看印出来的和「架构与代码」页的数据是同一份。
 // 用法：node tools/target.check.js   （全过退出码 0；有不过的退出码 1）
 const path = require('path'), fs = require('fs')
+const { copyDir } = require('../lib/copy.js')   // 不用 fs.cpSync：Windows 上有的 node 版本拿它复制带中文的路径会直接退出
 const { spawnSync } = require('child_process')
 const ROOT = path.join(__dirname, '..'), SAMPLE = path.join(ROOT, 'sample')
 const { render } = require('./target.js')
@@ -27,7 +28,7 @@ const cases = [
   ['对着它的文件有没写 has 的：说一句还没有核，缺的不标', () => {
     const os = require('os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'target-check-'))
     try {
-      fs.cpSync(SAMPLE, tmp, { recursive: true })
+      copyDir(SAMPLE, tmp)
       const mf = path.join(tmp, '上下文', '样例系统', '代码', '对照.json'), m = JSON.parse(fs.readFileSync(mf, 'utf8'))
       delete m.files.find((x) => x.path === 'src/fund/fund-account.ts').has
       fs.writeFileSync(mf, JSON.stringify(m, null, 2))
@@ -46,7 +47,7 @@ const cases = [
   ['同一个错误由一个事项里两段的命令发出：只印一次，排在事项那一层，说明是哪几处发出的', () => {
     const os = require('os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'target-check-'))
     try {
-      fs.cpSync(SAMPLE, tmp, { recursive: true })
+      copyDir(SAMPLE, tmp)
       const f = path.join(tmp, '上下文', '样例系统', '业务', '模块业务', 'g5', '应用层.json'), d = JSON.parse(fs.readFileSync(f, 'utf8'))
       for (const id of ['c-1', 'c-6']) d.commands.find((c) => c.id === id).steps.push({ kind: '规则的检查', rule: '这位老人这个月已经结过账。', error: '这个月已经结账' })
       fs.writeFileSync(f, JSON.stringify(d, null, 2))

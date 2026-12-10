@@ -47,7 +47,7 @@ const KEYS = {
   handlers: ['id', 'name', 'listen', 'steps', 'tests', 'note', 'made'],
   'scheduled-sys-jobs': ['id', 'name', 'at', 'steps', 'tests', 'note', 'made'],
   event: ['id', 'name', 'by', 'carries', 'exposed-to', 'note'],
-  step: ['kind', 'ref', 'when', 'note', 'from', 'rule', 'short', 'error'],
+  step: ['kind', 'ref', 'when', 'note', 'from', 'rule', 'short', 'error', 'say', 'attrs'],
   test: ['id', 'guards', 'given', 'when', 'then'],
   input: ['name', 'note'],
   member: ['name', 'note', 'attrs', 'children', 'behaviors'],
@@ -130,6 +130,7 @@ const CHECKS = [
   ['行4', '搬', '错', '公式没有副作用；每个公式都有行为或者领域服务用'],
   ['行5', '补', '错', '副作用里状态的 from、to 是这个成员状态那一栏的取值；成员没有状态那一栏的不写 state'],
   ['行6', '补', '提醒', '修改的行为写了副作用'],
+  ['行7', '补', '错', '行为里写了它自己改哪几栏的一步（{ say, attrs }）：say 是一句话，attrs 是不空的数组，里面每一栏都在这个行为副作用的 attrs 里'],
   ['事1', '搬', '错', '事件的 by 写的是发出它的命令（不写行为），那条命令存在，里面真有一步发出它；外面的事件有响应听'],
   ['事2', '搬', '提醒', '这边发出的事件有响应听；写了 exposed-to（给别的主题听）的不提'],
   ['事4', '补', '错', '事件的 exposed-to（给哪几个主题或者外面的系统听）写成数组'],
@@ -567,6 +568,15 @@ function check(dir) {
         if (typeof s === 'string') { if (isFeat && r.type !== 'queries') warn('步3', file, here + '只是一句话，没有写种类。' + TYPE_NAME[r.type] + '的每一步是六种里的一种：' + STEP_KINDS.join('、') + '。'); return; }
         if (!isObj(s)) { err('文3', file, here + '不是一句话，也不是一个对象。'); return; }
         unk(s, 'step', file, here);
+        // 行为里写了它自己改哪几栏的一步：{ say, attrs }，没有种类。只在成员的行为里有
+        if (s.kind === undefined && ('say' in s || 'attrs' in s)) {
+          if (isFeat) { err('步1', file, here + '写成了 { say, attrs }。这种写法只在成员的行为里有，' + TYPE_NAME[r.type] + '的每一步要写种类。'); return; }
+          if (!str(s.say)) err('行7', file, here + '写了 attrs，没有写 say（这一步做什么的那句话）。');
+          if (!Array.isArray(s.attrs) || !s.attrs.length || !s.attrs.every(str)) err('行7', file, here + '的 attrs 该是一个不空的数组，列出这一步改的那几栏；这一步不改哪一栏的，写成一句话。');
+          else { const all = new Set(arr((isObj(o.effects) ? o.effects : {}).attrs)); for (const a of s.attrs) if (!all.has(a)) err('行7', file, here + '的 attrs 里写的「' + a + '」，不在这个行为副作用的 attrs 里。整个行为改了哪几栏在副作用里列全，步骤上写的只是其中哪几栏是这一步改的。'); }
+          return;
+        }
+        if ('say' in s || 'attrs' in s) err(isFeat ? '步1' : '行7', file, here + '带着种类，又写了 say 或者 attrs。say、attrs 只写在行为里不带种类的那一种步骤上。');
         if (isFeat) {
           if (s.kind === '用公式') err('步1', file, here + '直接用了公式。命令不直接用公式，公式由成员的行为用。');
           else if (s.kind === '计算') err('服8', file, here + '是一步计算。命令里没有「计算」这一种步骤：要几样东西一起才算得出的值，由一项领域服务来算，命令调用那项领域服务。');

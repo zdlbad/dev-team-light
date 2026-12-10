@@ -856,6 +856,14 @@ ok('g5 c-3 命令：回答树上 g-1.1.2.1.2，用在「记录服务」那一段
 ok('g5 c-3 命令：每一步细说里规则的检查写整句、拦下时发出的错误、为了什么（守着约束）', f3.includes('<span class="dl">整句</span><span class="dv">只有处于「待核对」的发票行才能核对') && f3.includes('<span class="dl">拦下时发出的错误</span><span class="dv"><span class="errt">发票行不是待核对') && f3.includes('守着约束 g-1.1.2.1.2.1/c1「发票行上的一行只记成一次服务。」'.replace('发票行上的一行', '发票上的一行')));
 ok('g5 c-3 命令：副作用挂在引起它的那一步下面（新建凭据、状态改变、事件），右边有汇总', f3.includes('<i>状态改变</i></span><span>发票行：待核对 → 已核对') && f3.includes('<i>新记录</i></span><span>新建一份凭据') && f3.includes('<span class="fl2 ev"><i>事件</i></span><span>服务已记录') && f3.includes('副作用汇总'));
 ok('g5 c-3 命令：说明照 note 写', f3.includes('核对、记成凭据、留下记录在这一步里一起办成'));
+// 行为的一步写了它自己改哪几栏的（{ say, attrs }）：这几栏挂在这一步下面，最后一步下面不再把整个行为改的栏列全
+APP.select(APP.K.beh(g2, 'b-6'));
+const b6 = canvas(), b6cells = b6.split('class="cg-cell"').slice(1).map((x) => x.split('class="cg-out"')[0]);
+ok('g2 b-6 行为：两步各自改的栏挂在各自下面，新记录挂在最后一步下面；右边的副作用汇总是整个行为的；每一步细说里写着改了哪几栏', b6cells.length === 2
+  && b6cells[0].includes('<i>记下</i></span><span>基金账户：哪位老人名下的、她名下的基金、服务类型</span>') && !b6cells[0].includes('余额</span>') && !b6cells[0].includes('新记录')
+  && b6cells[1].includes('<i>记下</i></span><span>基金账户：余额</span>') && b6cells[1].includes('<i>新记录</i></span><span>新建一个基金账户') && !b6cells[1].includes('服务类型')
+  && b6.split('class="cg-out"')[1].includes('基金账户：哪位老人名下的、她名下的基金、服务类型、余额</span>') && !b6.includes('没有写是哪一步改的')
+  && b6.includes('<span class="dl">改了哪几栏</span><span class="dv">余额</span>'));
 APP.select(APP.K.fn(g5, 'q-1'));
 ok('g5 q-1 查询：树上没有对着它的目的，被 c-6 第 1 步调用', canvas().includes('树上没有对着它的目的') && canvas().includes('c-6 将待申报的服务记录生成申报行并报送政府 第 1 步'));
 APP.select(APP.K.fn(g5, 'h-1'));

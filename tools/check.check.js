@@ -3,6 +3,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { copyDir } = require('../lib/copy.js')   // 不用 fs.cpSync：Windows 上有的 node 版本拿它复制带中文的路径会直接退出
 const { spawnSync } = require('node:child_process')
 
 const P = fs.mkdtempSync(path.join(os.tmpdir(), 'check-check-'))
@@ -73,7 +74,7 @@ const UI1 = A + '界面/g1/g-1.json'
 broken('JSON 读不出', () => write(UI1, '{ "topic": '), 'JSON 读不出', 'g-1.json')
 broken('屏的小样文件不在', () => fs.rmSync(path.join(P, A, '界面/g1/g-1/b.html')), '屏 b 的小样文件不在')
 broken('does 的 to 指不到屏', () => edit(UI1, (d) => d.views[0].screens[0].does[0].to = 'zz'), '指到的屏 zz')
-broken('小样放在不是主题的文件夹里', () => { fs.cpSync(path.join(P, A, '界面/g1'), path.join(P, A, '界面/g9'), { recursive: true }) }, '界面/g9/ 这个文件夹的名字不是照新结构写的主题')
+broken('小样放在不是主题的文件夹里', () => { copyDir(path.join(P, A, '界面/g1'), path.join(P, A, '界面/g9')) }, '界面/g9/ 这个文件夹的名字不是照新结构写的主题')
 broken('topic 和文件夹名对不上', () => edit(UI1, (d) => d.topic = 'g2'), 'topic 要写主题号 g1（和文件夹名一样），写的是 "g2"')
 broken('goal 和文件名对不上', () => edit(UI1, (d) => d.goal = 'g-2'), 'goal 要写这一份对着的派活的单位的号 g-1（和文件名一样），写的是 "g-2"')
 broken('文件名的号不是一个派活的单位', () => { fs.renameSync(path.join(P, UI1), path.join(P, A, '界面/g1/g-1.1.json')); fs.renameSync(path.join(P, A, '界面/g1/g-1'), path.join(P, A, '界面/g1/g-1.1')); edit(A + '界面/g1/g-1.1.json', (d) => d.goal = 'g-1.1') }, 'g-1.1 不是主题 g1 里的一个派活的单位', 'g-1「参与者建档与资金分配登记」')
@@ -415,6 +416,8 @@ const THEME_CASES2 = [
   ['走到两个状态里的一个，其中一个不是状态的取值：b-7 的 state.to 写成 [审核通过, 审完了]', '行5', 'g5', (d) => { beh(d, 'b-7').effects.state.to = ['审核通过', '审完了'] }],
   ['没有状态那一栏的成员写了 state：基金账户的 b-7', '行5', 'g2', (d) => { beh(d, 'b-7').effects.state = { to: '扣过了' } }],
   ['修改的行为没有写副作用（只提醒）：去掉 b-8 的 effects', '行6', 'g2', (d) => { delete beh(d, 'b-8').effects }, '提醒'],
+  ['一步改的栏不在这个行为的副作用里：b-6 第 2 步的 attrs 加上「开立的日子」', '行7', 'g2', (d) => { beh(d, 'b-6').steps[1].attrs.push('开立的日子') }],
+  ['一步写了 attrs 没有写 say：去掉 b-6 第 2 步的 say', '行7', 'g2', (d) => { delete beh(d, 'b-6').steps[1].say }],
   // 事件
   ['事件没有命令发出：去掉 c-2 里发出 e-1 的那一步', '事1', 'g2', (d) => { const c = feat(d, 'c-2'); c.steps = c.steps.filter((s) => !(s.kind === '发出事件' && s.ref === 'e-1')) }],
   ['事件的 by 写成了行为（by 写发出它的命令）：e-1 的 by 改成 b-2', '事1', 'g2', (d) => { ev(d, 'e-1').by = 'b-2' }],
@@ -517,12 +520,12 @@ for (const [what, code, t, mutate, level] of THEME_CASES2) {
 clean(); write(A + '业务/模块业务/g2.json', { topic: 'g9', groups: [], asks: [{ id: 'q-1' }, { id: 'q-1' }] })
 r = run()
 check('旧写法的主题（一个主题一个文件）：只提醒一句还是旧写法，里面的毛病不再查', r.code === 0 && r.out.includes('这个主题还是旧写法，要照新结构改写') && r.out.includes('模块业务/g2.json') && r.out.includes('0 处错，1 处提醒'), r.out)
-broken('文件夹的名字不是全局图上的主题', () => fs.cpSync(path.join(P, T1), path.join(P, A, '业务/模块业务/g7'), { recursive: true }), 'g7 不是全局图上的主题', '模块业务/g7/主题.json')
+broken('文件夹的名字不是全局图上的主题', () => copyDir(path.join(P, T1), path.join(P, A, '业务/模块业务/g7')), 'g7 不是全局图上的主题', '模块业务/g7/主题.json')
 broken('同一个主题又有文件夹又有旧写法的文件', () => write(A + '业务/模块业务/g1.json', { topic: 'g1', groups: [] }), '主题 g1 已经有新写法的文件夹', '模块业务/g1.json')
 clean(); write(A + '业务/概念/g1.json', { topic: 'g1', title: '开户', concepts: [], external: [], edges: [] })
 r = run()
 check('新写法的主题还留着概念文件：只提醒拿掉', r.code === 0 && r.out.includes('概念图由页面照成员文件（成员.json）算，这一份概念文件拿掉') && r.out.includes('业务/概念/g1.json') && r.out.includes('0 处错，1 处提醒'), r.out)
-clean(); fs.cpSync(path.join(P, T1), path.join(P, A, '业务/模块业务/g2'), { recursive: true })
+clean(); copyDir(path.join(P, T1), path.join(P, A, '业务/模块业务/g2'))
 for (const t of ['g1', 'g2']) edit(A + '业务/模块业务/' + t + '/问题空间解构.json', (d) => { d.goals[0].source = '代码 src/account/open.ts' })
 r = run()
 check('目的的出处里写着的代码文件也在别的主题的出处里：只提醒，写着文件和主题', r.code === 0 && r.out.includes('出处里写着的 src/account/open.ts 也在别的主题（g2）的出处里') && r.out.includes('出处里写着的 src/account/open.ts 也在别的主题（g1）的出处里') && r.out.includes('0 处错，2 处提醒'), r.out)
