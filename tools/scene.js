@@ -146,10 +146,12 @@ if (cmd === 'dispatch') {
   const cms = require('../lib/project.js').pendingComments(P)
   if (!cms.length) console.log('没有待处理的留言')
   // 业务页上指着一处留的话：一个主题一组，有就派业务建模
-  for (const key of [...new Set(cms.map((x) => x.context + '/' + x.topic))]) {
-    const list = cms.filter((y) => y.context + '/' + y.topic === key)
-    console.log(`「${list[0].context}」业务 · ${list[0].title}（模块业务/${list[0].topic}/留言.json）`)
-    for (const x of list) console.log(`  ${x.id}  指着 ${JSON.stringify(x.about)}：${x.text}${x.from ? `（${x.from} 说的，指挥记）` : ''}  （${x.at ?? ''}${x.again ? '，处理过以后他又改了' : ''}）`)
+  // 界面页上指着一屏留的话（带 screen）：一份小样一组，有就派 UI 设计（是业务上的事再派业务建模）
+  const keyOf = (x) => x.context + '/' + (x.screen ? 'ui:' + x.title : x.topic)
+  for (const key of [...new Set(cms.map(keyOf))]) {
+    const list = cms.filter((y) => keyOf(y) === key), h = list[0]
+    console.log(h.screen ? `「${h.context}」界面 · 小样 ${h.title}（${h.file}）` : `「${h.context}」业务 · ${h.title}（模块业务/${h.topic}/留言.json）`)
+    for (const x of list) console.log(`  ${x.id}  指着 ${x.screen ? '屏 ' + x.screen.split('/').pop() : JSON.stringify(x.about)}：${x.text}${x.from ? `（${x.from} 说的，指挥记）` : ''}  （${x.at ?? ''}${x.again ? '，处理过以后他又改了' : ''}）`)
   }
 } else if (cmd === 'note') {
   const [where, text] = rest.filter((x, i) => !x.startsWith('--') && !['--about', '--from'].includes(rest[i - 1]))

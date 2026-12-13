@@ -85,7 +85,7 @@ const cases = [
   // ---- 单开：照报销编的样例 ----
   ['首页：进报销系统第一份小样（费用报销 › 费用报销的提交与支付 › 填单提交）的第一屏；页头念主题、事项、段名，键小字；一句说明；没有「发现了什么」', '', ({ main }) => main.includes('<iframe class="mock" title="填一张报销单" srcdoc="') && main.includes('申请人&lt;/i&gt;填一张报销单') && main.includes('parent.postMessage')
     && main.includes('<h1><span class="up">费用报销</span><span class="sep">›</span><span class="up">' + ITEM1 + '</span><span class="sep">›</span>填单提交 <span class="key">报销系统/r1/g-1.1</span><span class="cnt">已定 2/2 屏</span></h1>')
-    && main.includes('一段是一个业务事项里办成一个阶段性目的的那几步。照着小样把操作按一遍') && main.includes('到业务页在这个主题上留言，或者在对话里说给指挥记下')
+    && main.includes('一段是一个业务事项里办成一个阶段性目的的那几步。照着小样把操作按一遍') && main.includes('在右边一栏最下面的「留言」里写，或者在对话里说给指挥记下')
     && !main.includes(GATE) && main.includes('<div class="scrhead"><span class="n">①</span>填一张报销单<span class="stp">对着 g-1.1.1</span><span class="gate"><span class="badge ok">已定 2026-12-08</span></span></div>')
     && main.includes('class="vw on" data-go="fill">申请人<small>2/2</small>') && count(main, /class="vw( on)?" data-go=/g) === 1
     && !main.includes('发现了什么') && !main.includes('需求') && main.includes('<span class="none">没有要问的</span>') && main.includes('disabled>‹ 上一屏</button>') && main.includes('data-go="sent">下一屏 交上去了 ›')],

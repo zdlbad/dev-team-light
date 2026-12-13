@@ -190,6 +190,12 @@ svg.glob text.rw{font-size:11.5px;fill:var(--ink-3);letter-spacing:.12em}
 table.qa td.q{font-weight:600;white-space:nowrap;width:1%}
 .qa .dflt{font-size:12px;color:var(--ink-3);margin-top:2px}
 .ask{font-size:12px;margin-top:4px;padding:4px 8px;border-radius:4px;background:var(--badge);border:1px solid var(--badge-line);color:var(--badge-ink)}
+.ask.done{background:transparent;border-color:var(--line);color:var(--ink-3)}
+.ask .act{font-size:12px;padding:3px 12px;border:1px solid var(--accent);color:var(--accent);background:var(--panel);border-radius:4px;cursor:pointer}
+.ask .act.sm{padding:1px 8px;margin-left:6px}
+.ask .ans{margin-top:4px;color:var(--ink)}
+.ask .ansbox{display:flex;gap:6px;align-items:flex-end;margin-top:6px}
+.ask .ansbox textarea{flex:1;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);resize:vertical}
 .qa .chip{font-size:11px;color:var(--accent);margin-left:6px}
 pre.code.ps{font-size:13px;line-height:1.7;white-space:normal}
 .spec h1{font-size:22px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
@@ -223,6 +229,13 @@ const DATA = (typeof window !== 'undefined' && window.DATA) || {}
 const CONTEXTS = DATA.CONTEXTS ?? ['样例系统']
 const TARGET = DATA.TARGET ?? {}
 const LIVE = !!DATA.WB
+// 规范上拿不准的：OPEN 是每样规范还没答的条数（键 <上下文>/规范/<哪一样>），左边栏那一行后面写出来；reAsk 是正在改答案的（<哪一样>/<第几条>）
+const OPEN = DATA.OPEN ?? {}
+const reAsk = new Set()
+function answerSpecAsk(i, text, change) {
+  const x = (SPECS[cx]?.[specKind]?.asks ?? [])[i]; if (!x || !text.trim()) return
+  fetch('api/答', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ context: cx, spec: specKind, index: i, q: x.q, text: text.trim(), ...(change ? { change: true } : {}) }) }).then((r) => r.json()).then((o) => { if (o.ok) location.reload(); else alert(o.error ?? '没答上') })
+}
 // 规范：SPECS 一个上下文一份（定了哪几样有哪几样）；TEMPLATES 是还没定时画的模板；GLOBAL 是整个项目的全局结构（还没定的带 fromTemplate）
 const SPECS = DATA.SPECS ?? {}
 const TEMPLATES = DATA.TEMPLATES ?? { 结构设计: {}, '结构设计-前端': {}, 文件命名: { sample: [] }, '文件命名-前端': { sample: [] }, 技术选型: [] }
@@ -260,11 +273,13 @@ const hashOf = (...xs) => '#' + xs.map(encodeURIComponent).join('/')
 
 Shell.init({ contexts: CONTEXTS, page: {
   top: () => [{ href: '#全局结构', text: '全局结构', on: view === 'global' }],
+  // todo：这个上下文几样规范里还没答的条数，壳子在上下文那一行后面画成红底的「N 条待答」，收着的时候也看得到
   badge: (c) => (TARGET[c] ? TARGET[c].themes.length + ' 个业务主题' : c === '共享内核' ? '共用的概念' : ''),
+  todo: (c) => Object.entries(OPEN).filter(([k]) => k.startsWith(c + '/规范/')).reduce((s, [, v]) => s + v, 0),
   items: (c) => {
     if (c === '共享内核') return Shell.line('共享内核没有代码，只有概念', true)
     const ts = (TARGET[c]?.themes ?? []).map((t) => Shell.link(hashOf(c, t.id), t.title, view === 'topic' && c === cx && t.id === topic)).join('') || Shell.line('还没有照新写法写的主题', true)
-    return ts + Shell.group('规范') + KINDS.filter((k) => !isFront(k) || hasFront(c)).map((k) => Shell.link(hashOf(c, '规范', k), kindLabel(k) + (SPECS[c]?.[k] ? '' : '（模板）'), view === 'spec' && c === cx && specKind === k)).join('')
+    return ts + Shell.group('规范') + KINDS.filter((k) => !isFront(k) || hasFront(c)).map((k) => { const n = OPEN[c + '/规范/' + k]; return `<a href="${esc(hashOf(c, '规范', k))}" class="sub${view === 'spec' && c === cx && specKind === k ? ' on' : ''}">${esc(kindLabel(k) + (SPECS[c]?.[k] ? '' : '（模板）'))}${n ? `<i class="open" title="${n} 条等你答">${n} 条待答</i>` : ''}</a>` }).join('')
   },
   pick: (c) => { if (c !== cx && c !== '共享内核') location.hash = encodeURIComponent(c); else Shell.nav() } },
   topbar: { project: DATA.WB?.project ?? '样例项目', pages: DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码'], current: '架构与代码', live: LIVE } })
@@ -766,14 +781,19 @@ function specView(k, own) {
   const an = own ?? ANSWERS[k] ?? { answers: {} }
   // 模板的问题照排，文件里多出来的接在后面；拿不准的挂在它问的那题上，哪题都对不上的另起一行
   const asks = an.asks ?? []
-  const askHtml = (q) => asks.filter((x) => x.q === q).map((x) => `<div class="ask">拿不准：${esc(x.text)}</div>`).join('')
+  // 拿不准的一条：没答的下面一个框、一个「答」；答过的写出答的，可以「改答案」。单开小样时只看不答
+  const askOne = (x) => { const i = asks.indexOf(x), re = reAsk.has(k + '/' + i)
+    const box = LIVE && SPECS[cx]?.[k] && (!x.answer || re) ? `<div class="ansbox"><textarea data-i="${i}" rows="2" placeholder="照偏向就写「照偏向」，或者写你定的">${re ? esc(x.answer) : ''}</textarea><button class="act" data-ans="${i}"${re ? ' data-change="1"' : ''}>答</button></div>` : ''
+    const done = x.answer ? `<div class="ans">答的（${esc(x.answeredAt ?? '')}）：<b>${esc(x.answer)}</b>${LIVE && SPECS[cx]?.[k] ? ` <button class="act sm" data-re="${i}">${re ? '不改了' : '改答案'}</button>` : ''}</div>` : ''
+    return `<div class="ask${x.answer ? ' done' : ''}">拿不准：${esc(x.text)}${done}${box}</div>` }
+  const askHtml = (q) => asks.filter((x) => x.q === q).map(askOne).join('')
   const extra = Object.keys(an.answers).filter((q) => !QUESTIONS[k].some((x) => x.q === q)).map((q) => ({ q, a: null }))
   const all = [...QUESTIONS[k], ...extra]
   const rows = all.map(({ q, a }) => {
     const mine = an.answers[q]
     const ans = mine != null ? `${esc(mine)}<span class="chip">改过</span>${a != null ? `<div class="dflt">模板：${esc(a)}</div>` : '<div class="dflt">模板里没有这题</div>'}` : esc(a)
     return `<tr><td class="q">${esc(q)}</td><td>${ans}${askHtml(q)}</td></tr>`
-  }).join('') + asks.filter((x) => !all.some((y) => y.q === x.q)).map((x) => `<tr><td class="q">${esc(x.q)}</td><td><div class="ask">拿不准：${esc(x.text)}</div></td></tr>`).join('')
+  }).join('') + asks.filter((x) => !all.some((y) => y.q === x.q)).map((x) => `<tr><td class="q">${esc(x.q)}</td><td>${askOne(x)}</td></tr>`).join('')
   return `<p class="sub">${k === '技术选型' ? '用什么，各一条；原型阶段仓储默认内存，先把原型走通。' : '几个问题，答一遍就定了。'}问题和默认答案是 dev-team 的（templates/${esc(k)}.md），答案是这个上下文的，存 代码/规范/${esc(k)}.json；一个上下文定一次。</p>
     <div class="card"><table class="t qa">${rows}</table></div>`
 }
@@ -1088,6 +1108,8 @@ function clear() {
 
 document.getElementById('main').addEventListener('click', (e) => {
   const at = (sel) => e.target.closest?.(sel)
+  if (at('button[data-ans]')) { const b = at('button[data-ans]'); return answerSpecAsk(+b.dataset.ans, b.parentNode.querySelector('textarea').value, !!b.dataset.change) }
+  if (at('button[data-re]')) { const key = specKind + '/' + at('button[data-re]').dataset.re; reAsk.has(key) ? reAsk.delete(key) : reAsk.add(key); return render() }
   const wrap = document.getElementById('wrap')
   if (at('a.see')) return showFile(at('a.see').dataset.file)
   if (at('#only')) { ONLY = at('#only').checked; wrap.classList.toggle('only', ONLY); return draw() }

@@ -187,6 +187,21 @@ const cases = [
   ['点右边一个文件，下面摆出它的路径，去取全文', () => { showFile('file:src/fund/fund.ts'); return els.codebox.innerHTML.includes('src/fund/fund.ts') && els.codebox.innerHTML.includes('在取') }],
   ['左边栏每个上下文下面有「规范」一组，没定的标模板；最上面是全局结构', () => els.nav.innerHTML.includes('规范') && els.nav.innerHTML.includes('>结构设计<') && els.nav.innerHTML.includes('技术选型') && els.nav.innerHTML.includes('全局结构')],
   ['规范：技术选型是问答表，文件命名是文件结构小样', () => { const go = (h) => { global.location.hash = '#' + h; global.window.handlers.hashchange() }; go(encodeURIComponent('样例系统') + '/' + encodeURIComponent('规范') + '/' + encodeURIComponent('技术选型')); const a = main().includes('class="t qa"') && main().includes('技术选型'); go(encodeURIComponent('样例系统') + '/' + encodeURIComponent('规范') + '/' + encodeURIComponent('文件命名')); const b = main().includes('tree-sample') && main().includes('participant-file'); go(encodeURIComponent('样例系统') + '/' + encodeURIComponent('规范') + '/' + encodeURIComponent('结构设计')); const c = main().includes('<svg') && !main().includes('画的是模板'); go(encodeURIComponent('全局结构')); const d = main().includes('全局结构') && main().includes('<svg') && main().includes('画的是模板'); go(encodeURIComponent('样例系统/g5')); return a && b && c && d }],
+  ['规范上拿不准的：没答的带一个框和「答」，左边栏那一样规范和上下文那一行都写几条待答，按「答」发给工作台；答过的写出答的，按「改答案」再答带 change', () => {
+    const go = (h) => { global.location.hash = '#' + h; global.window.handlers.hashchange() }
+    const sp = global.window.DATA.SPECS['样例系统'].技术选型, keepAsks = sp.asks, O = global.window.DATA.OPEN, sent = []
+    const keepFetch = global.fetch; global.fetch = (u, o) => { sent.push([u, JSON.parse(o.body)]); return { then: () => ({ then: () => {} }) } }
+    const click = (sel, btn) => els.main.handlers.click({ target: { closest: (s) => (s === sel ? btn : null) } })
+    sp.asks = [{ q: '新的一问', text: '办法一还是办法二，偏向一' }, { q: '另一问', text: '甲还是乙', answer: '甲', answeredAt: '2026-12-13' }]; O['样例系统/规范/技术选型'] = 1
+    go(encodeURIComponent('样例系统') + '/' + encodeURIComponent('规范') + '/' + encodeURIComponent('技术选型'))
+    const h = main(), a = h.includes('data-ans="0"') && !h.includes('data-ans="1"') && h.includes('答的（2026-12-13）：<b>甲</b>') && h.includes('data-re="1"') && /技术选型<i class="open"[^>]*>1 条待答<\/i>/.test(els.nav.innerHTML) && /个业务主题<\/small><i class="open"[^>]*>1 条待答<\/i>/.test(els.nav.innerHTML)
+    click('button[data-ans]', { dataset: { ans: '0' }, parentNode: { querySelector: () => ({ value: ' 照偏向 ' }) } })
+    click('button[data-re]', { dataset: { re: '1' } })
+    const b = main().includes('data-ans="1" data-change="1"') && main().includes('不改了')
+    click('button[data-ans]', { dataset: { ans: '1', change: '1' }, parentNode: { querySelector: () => ({ value: '乙' }) } })
+    sp.asks = keepAsks; delete O['样例系统/规范/技术选型']; global.fetch = keepFetch; click('button[data-re]', { dataset: { re: '1' } })
+    return a && b && sent.length === 2 && sent[0][0] === 'api/答' && sent[0][1].spec === '技术选型' && sent[0][1].index === 0 && sent[0][1].q === '新的一问' && sent[0][1].text === '照偏向' && !sent[0][1].change && sent[1][1].change === true && sent[1][1].text === '乙'
+  }],
   ['前端的两份规范：没有前端的上下文，左边栏不列；定了前端的规范，左边栏列「结构设计（前端）」「文件命名（前端）」，各照前端画，写明存在 -前端 的文件里', () => {
     const go = (k) => { global.location.hash = '#' + encodeURIComponent('样例系统') + '/' + encodeURIComponent('规范') + '/' + encodeURIComponent(k); global.window.handlers.hashchange() }
     const D0 = global.window.DATA, sp = D0.SPECS['样例系统']

@@ -90,6 +90,28 @@ h4.doneh small{font-weight:400;color:var(--ink-3)}
 .ask .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .ask .opt{font:inherit;font-size:12px;text-align:left;padding:3px 9px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer}
 .ask .opt.b{border-color:var(--accent);color:var(--accent);font-weight:600}
+/* 问了什么放进右边拉出来的抽屉：右边一栏只留一张小卡和一个按钮，按了从右边拉出来，点外面、按 ×、按 Esc 收回；开着没开记在这个标签页里，答完重载照旧开着 */
+.askbar .drawer-btn{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--accent);color:var(--accent);background:var(--panel);border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.askbar .drawer-btn i.open{font-style:normal;background:var(--red);color:#fff;border-radius:3px;padding:0 6px;font-size:11.5px;font-weight:600;line-height:18px}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .15s;z-index:40}
+.drawer-bg.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,94vw);background:var(--bg);border-left:1px solid var(--line);box-shadow:-6px 0 18px rgba(0,0,0,.12);transform:translateX(102%);transition:transform .18s;z-index:41;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .dhead{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel);font-weight:600}
+.drawer .dhead small{color:var(--ink-3);font-weight:400}
+.drawer .dhead .x{margin-left:auto;font:inherit;font-size:18px;line-height:1;border:0;background:none;color:var(--ink-3);cursor:pointer;padding:2px 6px}
+.drawer .dbody{overflow:auto;padding:12px 16px 24px}
+/* 留言：人对着这一屏说的话。一条一块：原话、什么时候留的、处理了没有（处理过的带角色回的那一句，淡下去）、改、删；最下面一个框写新的 */
+.notes .nt{border:1px solid var(--line);border-radius:3px;padding:7px 10px;margin:0 0 8px;font-size:13px}
+.notes .nt.dn{opacity:.65}
+.notes .nt .tx{white-space:pre-wrap}
+.notes .nt .mt{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:11.5px;color:var(--ink-3)}
+.notes .nt .mt .st{color:var(--warn)}
+.notes .nt.dn .mt .st{color:var(--data-line)}
+.notes .nt .mt button{font:inherit;font-size:11.5px;border:0;background:none;color:var(--accent);cursor:pointer;padding:0}
+.notes .nt .say{margin-top:4px;font-size:12px;color:var(--ink-2);border-left:3px solid var(--data-line);padding-left:8px}
+.notes textarea{width:100%;min-height:64px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--ink);resize:vertical}
+.notes .add{display:flex;justify-content:flex-end;margin-top:6px}
 .scrhead .stp{font-size:12px;font-weight:400;color:var(--ink-3)}
 .fin{display:flex;align-items:flex-start;gap:8px;margin:4px 0}
 .fin .badge{margin-top:3px}
@@ -338,6 +360,14 @@ let context = CONTEXTS.find((c) => mockupsOf(c).length) ?? CONTEXTS[0]   // 地�
 let view = ''          // 地址里上下文后面的那一截：'<主题>/<号>/<屏 id>'
 let finished = false   // 小样里按到了「完」
 let missing = null     // 小样里按到了指着别的小样的按钮，那一份还没有出：{ act, name }
+// 「问了什么」的抽屉开着没有：记在这个标签页里（sessionStorage），答一条重载以后照旧开着
+let drawerOpen = (() => { try { return sessionStorage.getItem('界面.抽屉') === '1' } catch { return false } })()
+function setDrawer(on) {
+  drawerOpen = on
+  try { sessionStorage.setItem('界面.抽屉', on ? '1' : '0') } catch {}
+  // 只换两个元素的 class，不整页重画：重画会把小样的 iframe 重载一遍
+  if (typeof document.querySelectorAll === 'function') document.querySelectorAll('.drawer, .drawer-bg').forEach((e) => e.classList.toggle('on', on))
+}
 let pendingFlash = null   // 右边一栏点了一条：{ screen, ask }，下一次画到那一屏时在小样上闪那个圆点、弹出气泡
 const dfltOf = (cx) => { const m = mockupsOf(cx)[0]; return m ? m.path + '/' + firstOf(m) : '' }
 const viewOf = (m, id) => viewsOf(m).find((v) => v.screens.some((s) => s.id === id)) ?? null   // 屏在哪个视角
@@ -497,12 +527,47 @@ function sideView(m, vw, sc) {
     const hand = toView && toView !== vw ? ` <span class="hand">→ ${esc(toView.who)}</span>` : ''
     return `<li>${esc(d.act)} <span class="to">→ <b>${esc(scTitle(m, d.to))}</b></span>${hand}${note}</li>`
   }
+  const askList = `${asks.length ? asks.map(askView).join('') : '<span class="none">没有要问的</span>'}${done.length ? `<h4 class="doneh">答过的 <small>${done.length} 条</small></h4>${done.map(doneView).join('')}` : ''}`
+  const small = `<small>${asks.length ? `${asks.length} 条，带着偏向` : ''}</small>`
+  // 一条都没有（没问、也没答过的）就照旧一张卡写「没有要问的」；有的放进抽屉，右边一栏留一个按钮
+  // 没有要答的：卡上照旧写「没有要问的」，答过的有几条另给一个按钮拉开看
+  const askCard = !asks.length && !done.length ? `<div class="card"><h3>问了什么 ${small}</h3>${askList}</div>`
+    : `<div class="card askbar"><h3>问了什么 ${small}</h3>${asks.length ? '' : '<span class="none">没有要问的</span> '}<button class="drawer-btn" data-drawer="open">${asks.length ? `打开 <i class="open">${asks.length} 条待答</i>` : `看答过的 ${done.length} 条`}</button></div>
+    <div class="drawer-bg${drawerOpen ? ' on' : ''}" data-drawer="close"></div>
+    <aside class="drawer${drawerOpen ? ' on' : ''}"><div class="dhead">问了什么 ${small}<button class="x" data-drawer="close" title="收起（Esc）">×</button></div><div class="dbody">${askList}</div></aside>`
   return `<div class="side">
     <div class="card"><h3>谁在用</h3><span class="who">${esc(vw.who)}</span></div>
     <div class="card"><h3>这一屏显示什么</h3><ul>${(sc.shows ?? []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
     <div class="card"><h3>能按什么</h3><ul>${sc.does.map(doesLi).join('')}</ul></div>
-    <div class="card"><h3>问了什么 <small>${asks.length ? `${asks.length} 条，带着偏向` : ''}</small></h3>${asks.length ? asks.map(askView).join('') : '<span class="none">没有要问的</span>'}${done.length ? `<h4 class="doneh">答过的 <small>${done.length} 条</small></h4>${done.map(doneView).join('')}` : ''}</div>
+    ${askCard}
+    ${notesCard(m, sc)}
   </div>`
+}
+// 留言：人对着这一屏说的话（工作台从 界面/<主题>/<号>/留言.json 读进 m.notes）。没处理的在前；处理过的带 UI 设计回的那一句；改一条处理过的，它变回没处理
+const noteOpen = (c) => !c.done || !!c.again
+function notesCard(m, sc) {
+  const list = (m.notes ?? []).filter((c) => c.screen === sc.id).sort((a, b) => noteOpen(b) - noteOpen(a))
+  const n = list.filter(noteOpen).length
+  const row = (c) => `<div class="nt${noteOpen(c) ? '' : ' dn'}"><div class="tx">${esc(c.text)}</div>
+    <div class="mt"><span>${esc(String(c.at ?? '').slice(5, 16))}</span><span class="st">${!c.done ? '还没处理' : c.again ? '处理过以后又改了' : '已处理'}</span><button data-note-edit="${esc(c.id)}">改</button><button data-note-del="${esc(c.id)}">删</button></div>
+    ${c.done?.say ? `<div class="say">${esc(c.done.say)}</div>` : ''}</div>`
+  const lock = m.locked ? `<p class="none">${esc(m.locked.role)}正在改这一段，等它交回再留言。</p>` : `<textarea id="noteBox" placeholder="对这一屏说点什么：哪里不对、想怎么改、冒出来的「那这个呢」"></textarea><div class="add"><button class="act" data-note-add="1">留言</button></div>`
+  return `<div class="card notes"><h3>留言 <small>${n ? n + ' 条没处理' : list.length ? list.length + ' 条都处理了' : ''}</small></h3>${list.map(row).join('')}${lock}</div>`
+}
+// 留言的增、改、删：工作台上发给后端写进 留言.json、重载；单开时只改内存里的、重画
+function noteAct(op, id) {
+  const c = current(); if (!c) return
+  const old = (c.m.notes ?? []).find((x) => x.id === id)
+  let text = ''
+  if (op === 'add') { text = (document.getElementById('noteBox')?.value ?? '').trim(); if (!text) return }
+  if (op === 'edit') { text = typeof prompt === 'function' ? (prompt('改成：', old?.text ?? '') ?? '').trim() : ''; if (!text || text === old?.text) return }
+  if (op === 'del' && typeof confirm === 'function' && !confirm('删掉这条留言？')) return
+  if (LIVE) return post('界面留言', { context, mockup: c.m.mockup, screen: c.sc.id, op, ...(id ? { id } : {}), ...(text ? { text } : {}) })
+  c.m.notes ??= []
+  if (op === 'add') c.m.notes.push({ id: 'cm-' + (c.m.notes.length + 1), screen: c.sc.id, text, at: today() })
+  else if (op === 'edit' && old) { old.text = text; if (old.done) old.again = today() }
+  else if (op === 'del') c.m.notes = c.m.notes.filter((x) => x !== old)
+  render()
 }
 // 小样上方一行：这一屏钉了几条要问的；没有要问的就不要这一行
 function pinBar(sc) {
@@ -530,7 +595,7 @@ function render() {
   const cnt = `<span class="cnt">已定 ${decidedCount(m)}/${screensOf(m).length} 屏</span>`
   const who = viewsOf(m).map((v) => `<span class="who">${esc(v.who)}</span>`).join(' ')
   const h1 = `<h1>${headOf(m)} <span class="key">${esc(m.key)}</span>${m.unknown ? '<span class="badge">树上找不到这一段</span>' : ''}${cnt}</h1>`
-  const sub = `${who} 一段是一个业务事项里办成一个阶段性目的的那几步${m.whole ? '；这个业务事项没有分段，整个当一段' : m.kind === '事项' && !m.unknown ? '；这几步不在哪一段里，多半是随时都可能进来的可选的一步，合起来出一份小样' : ''}。照着小样把操作按一遍：按得通就是这一屏说清了，按「定下」；按不通的改小样再按；冒出来的「那这个呢」，到业务页在这个主题上留言，或者在对话里说给指挥记下。`
+  const sub = `${who} 一段是一个业务事项里办成一个阶段性目的的那几步${m.whole ? '；这个业务事项没有分段，整个当一段' : m.kind === '事项' && !m.unknown ? '；这几步不在哪一段里，多半是随时都可能进来的可选的一步，合起来出一份小样' : ''}。照着小样把操作按一遍：按得通就是这一屏说清了，按「定下」；按不通的改小样再按；哪一屏不对、冒出来的「那这个呢」，在右边一栏最下面的「留言」里写，或者在对话里说给指挥记下。`
   const done = !finished ? '' : `<div class="done">这一段走完了：${esc(vw.who)}按到「${esc(endAct?.act ?? '')}」${endAct?.note ? '，' + esc(endAct.note) : ''}。<a href="#${esc(m.path + '/' + vw.screens[0].id)}">回第一屏 ›</a></div>`
   main.innerHTML = `${h1}
     <p class="sub">${sub}</p>
@@ -561,6 +626,10 @@ function answerAsk(d) {
 function onHash() { const { cx, v } = parseHash(); if (cx !== context || v !== view) { context = cx; Shell.show(cx); view = v; finished = false; missing = null; render() } }
 function bind() {
   document.getElementById('main').addEventListener('click', (ev) => {
+    const dw = ev.target.closest('[data-drawer]')   // 「问了什么」的抽屉：打开、点外面或 × 收回
+    if (dw) { setDrawer(dw.dataset.drawer === 'open'); return }
+    const nb = ev.target.closest('[data-note-add], [data-note-edit], [data-note-del]')   // 这一屏的留言：留、改、删
+    if (nb) { const d = nb.dataset; noteAct(d.noteAdd ? 'add' : d.noteEdit ? 'edit' : 'del', d.noteEdit ?? d.noteDel); return }
     if (ev.target.closest('.gate button.act')) {   // 定下只定当前这一屏
       const c = current(); if (!c) return
       // 工作台记好了就在这一屏上标定下、重画，不整页重载：重载要把所有小样重读一遍，小样多了要等好几秒。这一屏的记号不算定下的日子，标完照旧能答问题
@@ -596,6 +665,7 @@ function bind() {
   })
   document.addEventListener('click', (ev) => { if (ev.defaultPrevented) return; const a = ev.target.closest && ev.target.closest('a[href^="#"]'); if (!a) return; const v = decodeURIComponent(a.getAttribute('href').slice(1)); if (v.indexOf('/') > 0 && CONTEXTS.includes(v.slice(0, v.indexOf('/')))) return; ev.preventDefault(); go(v) })
   window.addEventListener('hashchange', onHash)
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && drawerOpen) setDrawer(false) })
   // 小样里按了跳屏的链接：iframe 里那段脚本发 { go: to }。「完」就标走完了；to 在别的视角就是交棒，切过去视角自然跟着换；
   // to 带斜杠的指着别的小样：那一份有了就换到那一份的那一屏（地址跟着换），还没有出就提示一句
   window.addEventListener('message', (ev) => {

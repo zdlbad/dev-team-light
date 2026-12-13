@@ -89,6 +89,21 @@ reset(); sig = screen('g-1.1', 'b').sig
 { const d = read(M1); d.views[0].screens[0].shows.push('手机号'); write(M1, d) }
 check('别的屏改了不碍这一屏', act('定下', { mockup: 'g1/g-1.1', screen: 'b', sig }).ok)
 
+// —— 界面留言：人对着一屏说的话，写在 界面/<主题>/<号>/留言.json；不碍这一屏的定下 ——
+reset(); sig = screen('g-1.1', 'a').sig
+{ const notesOf = () => read(UI + 'g1/g-1.1/留言.json').comments
+  r = act('界面留言', { mockup: 'g1/g-1.1', screen: 'a', op: 'add', text: '按钮太小' })
+  check('界面留言：记在那一份小样的文件夹里，指着那一屏', r.ok && notesOf().length === 1 && notesOf()[0].screen === 'a' && notesOf()[0].id === 'cm-1' && notesOf()[0].text === '按钮太小', r)
+  check('界面留言：日志记一条「留言」，task 是派活的单位的键', logRows().at(-1).kind === '留言' && logRows().at(-1).task === '后台/g1/g-1.1' && logRows().at(-1).q === 'ui/g1/g-1.1/a/cm-1', logRows().at(-1))
+  check('界面留言：界面页读进 notes；scene notes 列得出来，带屏和文件', mockOf('g-1.1').notes.length === 1 && require('../lib/project.js').pendingComments(P).some((x) => x.screen === 'g1/g-1.1/a' && x.file === '界面/g1/g-1.1/留言.json'))
+  check('界面留言：留了以后这一屏照旧能定下（记号不算留言）', screen('g-1.1', 'a').sig === sig && act('定下', { mockup: 'g1/g-1.1', screen: 'a', sig }).ok)
+  check('界面留言：没有的屏、空的话不记', !act('界面留言', { mockup: 'g1/g-1.1', screen: 'zz', op: 'add', text: '嗯' }).ok && !act('界面留言', { mockup: 'g1/g-1.1', screen: 'a', op: 'add', text: '  ' }).ok)
+  { const d = read(UI + 'g1/g-1.1/留言.json'); d.comments[0].done = { at: 'x', say: '改大了' }; write(UI + 'g1/g-1.1/留言.json', d) }
+  r = act('界面留言', { mockup: 'g1/g-1.1', op: 'edit', id: 'cm-1', text: '还是太小' })
+  check('界面留言：改一条处理过的，算要再处理', r.ok && notesOf()[0].text === '还是太小' && !!notesOf()[0].again, notesOf())
+  r = act('界面留言', { mockup: 'g1/g-1.1', op: 'del', id: 'cm-1' })
+  check('界面留言：删', r.ok && notesOf().length === 0, r) }
+
 reset(); sig = screen('g-1.1', 'a').sig
 r = act('答', { mockup: 'g1/g-1.1', screen: 'a', ask: 'a-1', text: '两栏', sig })
 const r2 = act('答', { mockup: 'g1/g-1.1', screen: 'a', ask: 'a-1', text: '三栏', sig }), r3 = act('答', { mockup: 'g1/g-1.1', screen: 'a', ask: 'a-1', text: '三栏', sig, change: true })
@@ -225,8 +240,14 @@ check('点开文件：对照里列着的，照 base 去代码库里取全文', c
 check('点开文件：对照里没列的、往外指的，一律不给', codeText(P, '后台', 'src/b.ts') === null && codeText(P, '后台', '../../项目.json') === null && codeText(P, '没有的上下文', 'src/a.ts') === null)
 fs.rmSync(path.join(P, '..', path.basename(P) + '-代码库'), { recursive: true, force: true })
 fs.rmSync(path.join(P, '上下文/后台/代码/对照.json'))
-check('「等你答」只数业务页、界面页上的问题', JSON.stringify(Object.keys(pageData(P, '总览').PAGE_ASKS)) === JSON.stringify(['业务', '界面']), pageData(P, '总览').PAGE_ASKS)
-write('上下文/后台/代码/规范/技术选型.json', { answers: { 语言: 'TypeScript' } })
+check('「等你答」数业务页、界面页、架构与代码页上的问题', JSON.stringify(Object.keys(pageData(P, '总览').PAGE_ASKS)) === JSON.stringify(['业务', '界面', '架构与代码']), pageData(P, '总览').PAGE_ASKS)
+write('上下文/后台/代码/规范/技术选型.json', { answers: { 语言: 'TypeScript' }, asks: [{ q: '语言', text: '拿不准用哪一版' }] })
+{ const sp = () => JSON.parse(fs.readFileSync(path.join(P, '上下文/后台/代码/规范/技术选型.json'), 'utf8')).asks[0]
+  const open = () => [pageData(P, '总览').PAGE_ASKS['架构与代码'], pageData(P, '架构与代码').OPEN['后台/规范/技术选型'] ?? 0]
+  const b = { context: '后台', spec: '技术选型', index: 0, q: '语言', text: '用 5' }
+  const n0 = open(), bad = applyAction(P, '答', { ...b, q: '别的' }), r1 = applyAction(P, '答', b), a1 = sp().answer, n1 = open()
+  const r2 = applyAction(P, '答', { ...b, text: '用 6' }), r3 = applyAction(P, '答', { ...b, text: '用 6', change: true })
+  check('规范上拿不准的：数进「等你答」和左边栏；页面上答，写回那一条；q 对不上的不写；答过的再答要带 change', n0[0] === 1 && n0[1] === 1 && !bad.ok && r1.ok && a1 === '用 5' && n1[0] === 0 && n1[1] === 0 && !r2.ok && r3.ok && sp().answer === '用 6' && sp().text === '拿不准用哪一版', { n0, bad, r1, n1, r2, r3 }) }
 { const d = pageData(P, '架构与代码')
   check('架构与代码页：带着各上下文定了的规范、全局结构（还没定的标模板）、模板', d.SPECS['后台']?.技术选型?.answers?.语言 === 'TypeScript' && d.GLOBAL.fromTemplate === true && Array.isArray(d.TEMPLATES.技术选型) && d.TEMPLATES.技术选型.length > 0, Object.keys(d)) }
 check('没有建模页、编码页、项目管理页了；成员属性后面的留言也没有了', (() => { for (const pg of ['建模', '编码', '项目管理']) { try { pageData(P, pg); return false } catch { } } try { applyAction(P, '留言', { context: '后台' }); return false } catch { return true } })())

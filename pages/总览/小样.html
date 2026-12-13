@@ -475,7 +475,7 @@ const hashHref = (page, hash) => pageHref(page) + (hash ? '#' + hash.split('/').
 // goto 指着的页不在工作台的四页里（老现场里指着已经拿掉的「项目管理」页的），当作没写：只摆问题，不给跳转
 const PAGES = DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码']
 const gotoOf = (q) => { if (!q.goto) return null; const page = q.goto.page ?? q.goto; return typeof page === 'string' && PAGES.includes(page) ? { page, hash: q.goto.hash ?? '' } : null }
-// 问题留在各自页上的角色（业务建模：问题记在主题的待定文件里；UI 设计：问题挂在小样那一屏上），这里一页一行几条、链过去
+// 问题留在各自页上的角色（业务建模：问题记在主题的待定文件里；UI 设计：问题挂在小样那一屏上；软件工程师：拿不准的记在规范文件里），这里一页一行几条、链过去
 const PAGE_ASKS = DATA.PAGE_ASKS ?? { '业务': 3, '界面': 2 }
 function asksView() {
   const qs = SCENE.waiting.filter((q) => !answered[q.id])
