@@ -103,6 +103,21 @@ svg .live{animation:pulse 1.2s ease-in-out infinite}
 .undecided{margin:0 0 8px;font-size:13px}
 .undecided a{color:var(--warn);text-decoration:none}
 .undecided a:hover{text-decoration:underline}
+.undecided .act{margin-left:8px}
+.pick{margin-bottom:12px}
+.pick h4{margin:10px 0 2px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.pick h4:first-child{margin-top:0}
+.pick h4{margin-top:16px;padding-top:10px;border-top:1px solid var(--line)}
+.pick h4:first-child{border-top:0;padding-top:0}
+.pick h5{margin:8px 0 0 10px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.pick h4 small,.pick h5 small{font-weight:400;color:var(--ink-3)}
+.pick table.m{margin-left:10px;width:calc(100% - 10px)}
+.pick h4,.pick h5{cursor:pointer;user-select:none}
+.pick i.car{font-style:normal;display:inline-block;width:14px;color:var(--ink-3)}
+.pick tr.no td.nm{opacity:.55}
+.pick table.m td.dz{white-space:nowrap;text-align:right}
+td.dz .act.sm{margin-left:4px}
+table.m tr.it td.dz{white-space:nowrap;text-align:right}
 table.m{border-collapse:collapse;font-size:13px;width:100%;margin-bottom:8px}
 table.m td{padding:4px 14px 4px 0;vertical-align:top;border-top:1px solid var(--line)}
 table.m tr:first-child td{border-top:0}
@@ -260,7 +275,9 @@ const SAMPLE = (() => {
   }
   const todo = items.filter((it) => it.decision === '做').sort((a, b) => a.order - b.order)
   const done = (it) => it.units.length > 0 && it.units.every((u) => u.progress.done)
-  const PROGRESS = { undecided: items.filter((it) => !it.decision).length, items: todo.map((it) => ({ key: it.key, context: it.context, topic: it.topic, topicTitle: it.topicTitle, goal: it.goal, name: it.name, desc: it.desc, listed: it.listed, order: it.order,
+  const pendRank = (it) => (!it.decision ? 0 : it.decision === '再看' ? 1 : 2)
+  const pending = items.filter((it) => it.decision !== '做').sort((a, b) => pendRank(a) - pendRank(b)).map((it) => ({ key: it.key, context: it.context, topic: it.topic, topicTitle: it.topicTitle, goal: it.goal, name: it.name, desc: it.desc, decision: it.decision ?? null }))
+  const PROGRESS = { undecided: items.filter((it) => !it.decision).length, pending, items: todo.map((it) => ({ key: it.key, context: it.context, topic: it.topic, topicTitle: it.topicTitle, goal: it.goal, name: it.name, desc: it.desc, listed: it.listed, order: it.order,
     units: it.units.map((u) => ({ key: u.key, goal: u.goal, kind: u.kind, name: u.name, ...(u.whole ? { whole: true } : {}), label: u.label, mockup: u.mockup, ...u.progress })),
     unitsDone: it.units.filter((u) => u.progress.done).length, unitsTotal: it.units.length, done: done(it) })) }
   const BY_CONTEXT = Object.fromEntries(['报销系统', '消息通知'].map((cx) => { const us = todo.filter((it) => it.context === cx).flatMap((it) => it.units); return [cx, { units: { total: us.length, done: us.filter((u) => u.progress.done).length } }] }))
@@ -277,7 +294,8 @@ const SAMPLE = (() => {
 const TASKS = DATA.TASKS ?? SAMPLE.TASKS
 // 等你定：一个派活的单位一行 { page: '界面', title: 念出来的样子, hash: 第一屏没定的全称, ref: 派活的单位的键, note }；点了去界面页那一屏按定下
 const DECIDES = DATA.DECIDES ?? SAMPLE.DECIDES
-// 进度：{ items: 定了做的业务事项照先后，一个带它的派活的单位和每个的四个阶段, undecided: 还没定做不做的业务事项几个 }
+// 进度：{ items: 定了做的业务事项照先后，一个带它的派活的单位和每个的四个阶段, undecided: 还没定做不做的业务事项几个,
+//   pending: 不在「做」里的业务事项（还没定的、再看的、不做的），人在这一页直接选做不做用, sig: 做不做和先后这一版的记号 }
 const PROGRESS = DATA.PROGRESS ?? SAMPLE.PROGRESS
 // 左边栏每个上下文：定了做的派活的单位做完几个、一共几个
 const BY_CONTEXT = DATA.BY_CONTEXT ?? SAMPLE.BY_CONTEXT
@@ -296,7 +314,13 @@ let lzoom = 0       // 泳道看多宽：0 全天，60 一小时，180 三小时
 const hashNow = () => { try { return decodeURIComponent((typeof location !== 'undefined' && location.hash) || '').slice(1) } catch { return '' } }
 let view = hashNow() === '所有项目' ? 'projects' : 'main'
 const setHash = (h) => { try { history.replaceState(null, '', h ? '#' + encodeURIComponent(h) : location.pathname + location.search) } catch {} }
-let pgOpen = null   // 进度里展开的业务事项（键）；头一次画的时候，有人在干的那几个展开
+let pgOpen = null   // 进度里展开的业务事项（键）；头一次画的时候全部展开
+// 「在这里选」那张表开没开：按一下做不做页面会重新载入，所以记在 sessionStorage 里，载回来还开着
+let pickOpen = (() => { try { return sessionStorage.getItem('dt.pick') === '1' } catch { return false } })()
+const setPick = (v) => { pickOpen = v; try { sessionStorage.setItem('dt.pick', v ? '1' : '0') } catch {} }
+// 「在这里选」那张表里收起来的组（业务模块记 cx:名，业务主题记 tp:模块/主题）；默认都展开
+const pickFold = (() => { try { return new Set(JSON.parse(sessionStorage.getItem('dt.pickFold') || '[]')) } catch { return new Set() } })()
+const toggleFold = (k) => { pickFold.has(k) ? pickFold.delete(k) : pickFold.add(k); try { sessionStorage.setItem('dt.pickFold', JSON.stringify([...pickFold])) } catch {} }
 const DATE = NOW_TS.slice(0, 10), NOW = +new Date(NOW_TS.replace(' ', 'T'))
 const T = (hm) => +new Date(`${DATE}T${hm}:00`)
 const hm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
@@ -482,9 +506,9 @@ const unitsCell = (it) => it.done ? `做完了<span class="pbar"><i style="width
 const whoOf = (it) => [...new Set([...it.units.flatMap((u) => Object.values(u.by ?? {})), ...SCENE.now.filter((n) => n.task === it.key).map((n) => n.role)])]
 function progressView() {
   const items = PROGRESS.items ?? []
-  pgOpen ??= new Set(items.filter((it) => whoOf(it).length).map((it) => it.key))
-  const und = PROGRESS.undecided ? `<p class="undecided"><a href="${esc(pageHref('业务'))}">还有 ${PROGRESS.undecided} 个业务事项没定做不做，去业务页填 ›</a></p>` : ''
-  if (!items.length) return `${und}<div class="card"><p class="idle" style="margin:0">还没有定了做的业务事项。你在业务页「做不做和先后」那张表里把要做的标成「做」、排好先后，这里就照先后列出来。</p></div>`
+  pgOpen ??= new Set(items.map((it) => it.key))
+  const und = pickView()
+  if (!items.length) return `${und}<div class="card"><p class="idle" style="margin:0">还没有定了做的业务事项。你在上面「在这里选」或者业务页「做不做和先后」那张表里把要做的标成「做」，这里就照先后列出来。</p></div>`
   const rows = items.map((it) => {
     const open = pgOpen.has(it.key), who = whoOf(it)
     const head = `<tr class="it${open ? ' open' : ''}${it.done ? ' done' : ''}" data-it="${esc(it.key)}">
@@ -492,14 +516,51 @@ function progressView() {
       <td class="nm"><b>${esc(it.name)}</b>${it.listed ? ' <span class="badge">只列了</span>' : ''}<div class="x">${esc(it.desc ?? '')}</div></td>
       <td>${cxt(it.context)} <span class="x">${esc(it.topicTitle)}</span></td>
       <td class="n">${unitsCell(it)}</td>
-      <td class="who">${who.map((r) => `<svg width="9" height="9" style="display:inline-block;vertical-align:middle"><circle cx="4.5" cy="4.5" r="3.5" class="live" style="fill:${colorOf(r)}"><title>${esc(r + ' 在干')}</title></circle></svg>`).join(' ')}</td></tr>`
+      <td class="who">${who.map((r) => `<svg width="9" height="9" style="display:inline-block;vertical-align:middle"><circle cx="4.5" cy="4.5" r="3.5" class="live" style="fill:${colorOf(r)}"><title>${esc(r + ' 在干')}</title></circle></svg>`).join(' ')}</td>
+      <td class="dz">${dzBtns(it.key, '做', ['不做', '再看'])}</td></tr>`
     if (!open) return head
-    const units = it.units.length ? it.units.map((u) => `<tr class="un"><td></td><td class="nm">${esc(u.name)}<span class="ref">${esc(u.key)}</span></td><td colspan="3">${stageChips(u, u.mockup)}</td></tr>`).join('')
-      : `<tr class="un"><td></td><td class="nm idle" colspan="4">${it.listed ? '这个业务事项只列了，还没有往下写，还没有段' : '还没有段'}${who.length ? `：${who.map(role).join('')} 在干` : ''}</td></tr>`
+    const units = it.units.length ? it.units.map((u) => `<tr class="un"><td></td><td class="nm">${esc(u.name)}<span class="ref">${esc(u.key)}</span></td><td colspan="4">${stageChips(u, u.mockup)}</td></tr>`).join('')
+      : `<tr class="un"><td></td><td class="nm idle" colspan="5">${it.listed ? '这个业务事项只列了，还没有往下写，还没有段' : '还没有段'}${who.length ? `：${who.map(role).join('')} 在干` : ''}</td></tr>`
     return head + units
   }).join('')
   return `${und}<div class="card"><table class="m">${rows}</table>
-    <div class="legend"><span><span class="sg done">业务 ✓</span> 做完了</span><span><span class="sg doing">架构 ●</span> 在做</span><span><span class="sg">界面 ○</span> 没到</span><span>点一行展开它的段；● 谁在干</span></div></div>`
+    <div class="legend"><span><span class="sg done">业务 ✓</span> 做完了</span><span><span class="sg doing">架构 ●</span> 在做</span><span><span class="sg">界面 ○</span> 没到</span><span>点一行收起或者展开它的段；● 谁在干；行尾可以改成不做、再看</span></div></div>`
+}
+// 做不做的几个按钮：now 是这个业务事项现在的（做、不做、再看，还没定的是 null），opts 是给哪几个；现在的那一个标出来
+const dzBtns = (key, now, opts) => opts.map((d) => `<button class="act sm${d === now ? ' on' : ''}" data-dz="${esc(d)}" data-key="${esc(key)}">${esc(d)}</button>`).join('')
+// 进度上面的一行：还有几个业务事项没定做不做，按「在这里选」展开一张表，一个业务事项一行，直接选做、不做、再看；先后和为什么去业务页改
+function pickView() {
+  const pend = PROGRESS.pending ?? []
+  if (!PROGRESS.undecided && !pend.length) return ''
+  const n = PROGRESS.undecided, rest = pend.length - n
+  const say = n ? `还有 ${n} 个业务事项没定做不做` : `没有还没定的业务事项${rest ? `，再看和不做的有 ${rest} 个` : ''}`
+  const line = `<p class="undecided"><a href="${esc(pageHref('业务'))}">${say}，去业务页填 ›</a>${pend.length ? `<button class="act sm" data-pick="1">${pickOpen ? '收起 ▴' : '在这里选 ▾'}</button>` : ''}</p>`
+  if (!pickOpen || !pend.length) return line
+  // 照业务模块分组，一组里再照业务主题分小组，点组名收起或展开；一个主题里还没定的在前，再看、不做的在后，现在选的那一个按钮标出来
+  const by = (rows, k) => { const m = new Map(); for (const r of rows) (m.get(r[k]) ?? m.set(r[k], []).get(r[k])).push(r); return [...m] }
+  const cnt = (rows) => { const u = rows.filter((r) => !r.decision).length; return u ? `${u} 个没定` : '都定了' }
+  const hd = (tag, k, inner) => `<${tag} data-fold="${esc(k)}"><i class="car">${pickFold.has(k) ? '▸' : '▾'}</i>${inner}</${tag}>`
+  const body = by(pend, 'context').map(([cx, rows]) => `${hd('h4', `cx:${cx}`, `${cxt(cx)} <small>${cnt(rows)}</small>`)}${pickFold.has(`cx:${cx}`) ? '' : by(rows, 'topic').map(([tp, trs]) => `${hd('h5', `tp:${cx}/${tp}`, `${esc(trs[0].topicTitle)} <small>${cnt(trs)}</small>`)}${pickFold.has(`tp:${cx}/${tp}`) ? '' : `<table class="m">${trs.map((r) => `<tr${r.decision === '不做' ? ' class="no"' : ''}>
+      <td class="nm"><b>${esc(r.name)}</b><div class="x">${esc(r.desc ?? '')}</div></td>
+      <td class="dz">${dzBtns(r.key, r.decision, ['做', '不做', '再看'])}</td></tr>`).join('')}</table>`}`).join('')}`).join('')
+  return `${line}<div class="card pick">${body}</div>`
+}
+// 人按了做不做的一个按钮：工作台里写回 做不做和先后.json（改成「做」的排到最后一个，先后去业务页调）；单开时只改页面里这一份
+function decideHere(key, decision) {
+  const items = PROGRESS.items ?? [], pend = (PROGRESS.pending ??= [])
+  const r = items.find((x) => x.key === key) ?? pend.find((x) => x.key === key)
+  if (!r) return
+  const was = items.includes(r) ? '做' : r.decision ?? null
+  if (was === decision) return
+  let why = ''
+  if (decision === '不做') { why = typeof prompt === 'function' ? prompt('为什么不做（可以不写，直接确定）：') : ''; if (why === null) return }
+  if (LIVE) { post('做不做', { context: r.context, topic: r.topic, goal: r.goal, decision, ...(why ? { why } : {}), ...(PROGRESS.sig ? { sig: PROGRESS.sig } : {}) }); return }
+  if (was === '做') { items.splice(items.indexOf(r), 1); items.forEach((x, i) => (x.order = i + 1)) } else pend.splice(pend.indexOf(r), 1)
+  if (decision === '做') items.push({ ...r, order: items.length + 1, units: r.units ?? [], unitsDone: r.unitsDone ?? 0, unitsTotal: r.unitsTotal ?? 0, done: false })
+  else pend.push({ ...r, decision })
+  PROGRESS.undecided = pend.filter((x) => !x.decision).length
+  pgOpen?.add(key)
+  render()
 }
 
 // ---------- 所有项目：左边栏最上面那一行点开，主区换成这张表 ----------
@@ -561,6 +622,12 @@ function bind() {
     if (home) { ev.preventDefault?.(); view = 'main'; setHash(''); render(); return }
     const zb = ev.target.closest('button[data-z]')
     if (zb) { lzoom = +zb.dataset.z; render(); return }
+    const pk = ev.target.closest('button[data-pick]')
+    if (pk) { setPick(!pickOpen); render(); return }
+    const fd = ev.target.closest('[data-fold]')
+    if (fd) { toggleFold(fd.dataset.fold); render(); return }
+    const dz = ev.target.closest('button[data-dz]')
+    if (dz) { decideHere(dz.dataset.key, dz.dataset.dz); return }
     const it = ev.target.closest('tr[data-it]')
     if (it) { const k = it.dataset.it; pgOpen.has(k) ? pgOpen.delete(k) : pgOpen.add(k); render(); return }
     const g = ev.target.closest && ev.target.closest('.trip[data-i]')

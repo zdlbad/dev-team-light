@@ -256,7 +256,9 @@ html.shot.haspop .wrap{display:none}
 html.shot.haspop .pop{position:static;background:var(--bg);padding:20px 0 4px;overflow:visible}
 html.shot.haspop .pop .wn{position:static;transform:none!important;margin:0 auto 20px;padding-bottom:0}
 html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
-.akb .mbtn{margin-bottom:0}
+.akb{align-items:flex-start}.akb>span{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.akc{margin-left:12px;color:var(--accent);cursor:pointer;font-size:12px}.akc:hover{text-decoration:underline}
+.akb .mbtn{margin:0;height:auto;min-height:28px;max-width:100%;white-space:normal;text-align:left;line-height:1.5}
 /* 导出的一份顶上的那一条 */
 .expbar{flex:none;padding:7px 18px;border-bottom:1px solid var(--badge-line);background:var(--badge);color:var(--badge-ink);font-size:13px}
 .expbar b{margin-right:10px}
@@ -3066,6 +3068,8 @@ const secOpen = {}
 let flash = null, wins = []
 for (const k of qList('open')) secOpen[k] = true
 if (Q.get('open') === 'all') for (const k of ['asks', 'cms']) secOpen[k] = true
+const KEPT = keptAsks(CX + '/' + topicId)
+if (KEPT) secOpen.asks = true
 const popW = () => Math.min(1400, (typeof innerWidth === 'number' && innerWidth ? innerWidth : 1280) - 48) - 64
 const idTag = (id) => `<code class="idt">${esc(id)}</code>`
 // 被一条待定指着的那一样旁边的小记号，点了跳到最下面「待定」那一块的这一条
@@ -3180,17 +3184,20 @@ function cmClick(e) {
   return false
 }
 /** 待定：一条一块。问的话、它问的是哪一样（点了跳到或者打开那一样）、偏向、选项；答了的写出答的是什么。
- *  没答的最下面一排按钮：选项各一个、再一个「另说」，点一个就是答了（工作台上写回 待定.json） */
+ *  没答的最下面一排按钮：选项各一个、再一个「另说」，点一个就是答了（工作台上写回 待定.json）。
+ *  答了的那一行后面有「改答案」，点了下面重新摆出这一排按钮（现在答的那一个标着），再点一个就把答案换掉；「不改了」收回去 */
+const CHG = new Set()   // 正在改答案的那几条待定的号
 function asksView(hot) {
   if (!ASKS.length) return '<p class="none">没有待定。</p>'
-  const btn = (a, t, b, other) => `<button class="mbtn${b ? ' b' : ''}" data-module="${esc(topicId)}" data-ask="${esc(a.id)}"${other ? ' data-other="1"' : ` data-opt="${esc(t)}"`}>${esc(t)}</button>`
+  const btn = (a, t, b, other) => `<button class="mbtn${b ? ' b' : ''}" data-module="${esc(topicId)}" data-ask="${esc(a.id)}"${a.answer ? ' data-change="1"' : ''}${other ? ' data-other="1"' : ` data-opt="${esc(t)}"`}>${esc(t)}</button>`
+  const btns = (a, opts) => `<div class="akr akb"><i>${a.answer ? '改成' : '答'}</i><span>${opts.map((o, i) => btn(a, o, a.answer ? o === a.answer : i === 0)).join('')}${btn(a, '另说', false, true)}</span></div>`
   const one = (a) => {
     const opts = arr(a.options), isLean = (o) => !!a.lean && (o === a.lean || o.startsWith(a.lean) || a.lean.startsWith(o)), leanIn = opts.some(isLean)
     return `<div class="ak${hot === a.id ? ' hi' : ''}" data-ask-row="${esc(a.id)}"><div class="akq"><code>${esc(a.id)}</code><b>${esc(a.q ?? '')}</b></div>`
       + `<div class="akr"><i>问的是</i><span class="jc">${aboutLink(a.about)}</span></div>`
       + (a.lean && !leanIn ? `<div class="akr"><i>偏向</i><span>${esc(a.lean)}</span></div>` : '')
       + (opts.length ? `<div class="akr"><i>选项</i><ol>${opts.map((o) => `<li${isLean(o) ? ' class="ln"' : ''}>${esc(o)}${isLean(o) ? `<span class="akl">偏向${a.lean !== o ? '：' + esc(a.lean) : ''}</span>` : ''}</li>`).join('')}</ol></div>` : '')
-      + (a.answer ? `<div class="akr"><i>答了</i><span><b>${esc(a.answer)}</b>${a.answeredAt ? '　' + esc(a.answeredAt) : ''}</span></div>` : EXPORT ? '<div class="akr"><i>答</i><span class="none">还没答</span></div>' : `<div class="akr akb"><i>答</i><span>${opts.map((o, i) => btn(a, o, i === 0)).join('')}${btn(a, '另说', false, true)}</span></div>`) + '</div>'
+      + (a.answer ? `<div class="akr"><i>答了</i><span><b>${esc(a.answer)}</b>${a.answeredAt ? '　' + esc(a.answeredAt) : ''}${EXPORT ? '' : `<span class="akc" data-ask-change="${esc(a.id)}">${CHG.has(a.id) ? '不改了' : '改答案'}</span>`}</span></div>${!EXPORT && CHG.has(a.id) ? btns(a, opts) : ''}` : EXPORT ? '<div class="akr"><i>答</i><span class="none">还没答</span></div>' : btns(a, opts)) + '</div>'
   }
   return `${EXPORT ? '<p class="lock">这是导出的一份，只能看，不能在这里答：在这里答了不会存下来。要答，到工作台的业务页上答。</p>' : ''}${ASKS.map(one).join('')}`
 }
@@ -3326,6 +3333,7 @@ function click(e) {
     if (hit('[data-cm],[data-cm-edit],[data-cm-del]')) return cmClick(e)
     if ((n = hit('[data-pop-close-all]'))) { wins = []; return (drawPop(), true) }
     if ((n = hit('[data-pop-close]'))) { const w = n.closest('[data-win]'); wins = wins.filter((x) => x.key !== w.dataset.win); return (drawPop(), true) }
+    if ((n = hit('[data-ask-change]'))) { const id = n.dataset.askChange; if (CHG.has(id)) CHG.delete(id); else CHG.add(id); return (render(), true) }
     if ((n = hit('[data-ask]'))) return (jumpAsk(n.dataset.ask), true)
     if ((n = hit('[data-ask-open]'))) return (openAsked(n.dataset.askOpen), true)
     if ((n = hit('[data-goal]'))) return (jumpGoal(n.dataset.goal), true)
@@ -3399,6 +3407,7 @@ function start() {
   for (const x of qList('pop')) popFrom(x)
   if (Q.get('asked')) openAsked(Q.get('asked'))
   if (Q.get('ask')) jumpAsk(Q.get('ask'))
+  if (KEPT && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { const c = document.getElementById('canvas'), sec = document.querySelector('.sec[data-sec="asks"]'); if (c) c.scrollTop = KEPT.cv; if (sec) sec.scrollTop = KEPT.top })
 }
 return { J, more, start, click, esc: esc1, closeAll, popDown, dragMove, dragEnd, conceptMain, redraw: drawPop, marks: (key) => askMark(key) + cmMark(key), memTools }
 
@@ -3414,13 +3423,17 @@ function themeOf(cx, id) {
 }
 /** 旧写法的主题在旁边那份只读页面上的地址：工作台里是 <项目>/业务-旧写法，单开时是旁边的 旧写法.html */
 const oldHref = (cx, v) => (DATA.WB ? (DATA.WB.base ?? '') + '/' + encodeURIComponent('业务-旧写法') : '旧写法.html') + '#' + cx + '/' + v
-/** 答主题上的一条待定：工作台上发给后端写回这个主题的 待定.json、重载；单开时只改内存里的那条、重画 */
+// 答完一条待定页面要重新载入：先记下是哪个主题、「待定」的抽屉和画布各滚到哪里，重新载入以后抽屉照样开着，人接着答下一条
+const ASKKEEP = '业务页-答完待定留着'
+function keepAsks(module) { try { const sec = document.querySelector('.sec[data-sec="asks"]'), c = document.getElementById('canvas'); sessionStorage.setItem(ASKKEEP, JSON.stringify({ k: context + '/' + module, top: sec ? sec.scrollTop : 0, cv: c ? c.scrollTop : 0 })) } catch {} }
+function keptAsks(k) { try { const o = JSON.parse(sessionStorage.getItem(ASKKEEP) ?? 'null'); if (!o || o.k !== k) return null; sessionStorage.removeItem(ASKKEEP); return o } catch { return null } }
+/** 答主题上的一条待定：工作台上发给后端写回这个主题的 待定.json、重载（重载以后「待定」的抽屉照样开着）；单开时只改内存里的那条、重画 */
 function answerModule(d) {
   if (EXPORT) return   // 导出的一份只能看
   const text = d.other ? (typeof prompt === 'function' ? prompt('另说：') : '') : d.opt
   if (!text) return
   const item = (MODULES[d.module]?.asks ?? []).find((a) => a.id === d.ask)
-  if (LIVE) return post('答', { module: d.module, context, ask: d.ask, text, sig: item?.sig })
+  if (LIVE) { keepAsks(d.module); return post('答', { module: d.module, context, ask: d.ask, text, sig: item?.sig, ...(d.change ? { change: true } : {}) }) }
   if (!item) return
   item.answer = text; item.answeredAt = new Date().toISOString().slice(0, 10)
   render()

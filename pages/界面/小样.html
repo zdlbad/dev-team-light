@@ -77,6 +77,11 @@ iframe.mock{width:100%;height:600px;border:1px solid var(--line);border-radius:3
 .ask{position:relative;border:1.2px solid var(--red);background:var(--panel);border-radius:3px;padding:10px 32px 10px 12px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
 .ask .no{position:absolute;top:9px;right:9px;width:18px;height:18px;border-radius:3px;background:var(--red);color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center}
 .ask + .ask{margin-top:8px}
+.ask.done{border-color:var(--line);cursor:default;padding-right:12px}
+.ask.done .ans{font-size:12.5px;color:var(--ink-2)}
+.ask.done .ans button{display:block;margin-top:6px}
+h4.doneh{margin:14px 0 6px;font-size:12px;font-weight:600;color:var(--ink-2)}
+h4.doneh small{font-weight:400;color:var(--ink-3)}
 .ask .q{font-size:13.5px;font-weight:600}
 .ask .lean{font-size:12.5px;color:var(--ink-2);border-left:3px solid var(--red);padding-left:8px}
 .ask .lean b{color:var(--ink)}
@@ -135,7 +140,7 @@ const post = (action, body) => fetch('api/' + action, { method: 'POST', headers:
 //   工作台读那个主题的六个文件，推出几栏给页头念：stepKind（步、命令、查询、目的）、stepTitle（那一句目的，或者命令、查询的名字）、是树上一步的另有 stepItem（它所在的业务事项的名字）；
 //   页头写「对着事项「名」里的这一步：那一句目的」或者「对着命令「名」，树上没有对着它的一步」；单开时没有这几栏，只写「对着 号」
 // asks 是画的时候没说清的，挂在出问题的这一屏上，在这页答：id 在一份小样里不重复；options 第一个是偏向；答了写 answer 和 answeredAt。
-//   页面只摆没答的：答过的不列、不钉（角色照着改了屏就把它删掉，再有问题再问），碰到带 answer 的也当没有
+//   小样上只钉没答的；答过的在右边一栏「问了什么」底下另列一组，写着答的是什么，带一个「改答案」，按了再摆出选项重新选（角色照着改了屏就把这条删掉，再有问题再问）
 // 工作台给的：
 //   MOCKUPS { 上下文: [小样] }：小样文件原样，加上 key（<上下文>/<主题>/<号>）、mockup（<主题>/<号>）、topicTitle、item、itemName、kind（段、事项）、name、whole?（没有分段的事项）、label、
 //     itemIndex、unitIndex（左边栏照它排）、locked?（角色正在改这一份）；号不是一个派活的单位的带 unknown: true，name 是号本身。每一屏另带 sig（这一版的记号）
@@ -203,7 +208,7 @@ const MOCKUPS = DATA.MOCKUPS ?? {
           does: [{ act: '看明细', to: '完' }],
           asks: [{ id: 'a-1', q: '已经交上来、还没付的报销单，算不算占用了预算？', lean: '算占用', options: ['算占用', '付了才算'] }] } ] } ]) ] }
 
-// 屏的 html 写死在这里，键是一屏的全称 <上下文>/<主题>/<号>/<屏 id>；工作台里 DATA.MOCKS 从文件读进来，一样的键。粗线条：系统字体、白底、一屏一件事，顶上一行写谁在用
+// 屏的 html 写死在这里，键是一屏的全称 <上下文>/<主题>/<号>/<屏 id>；工作台里 DATA.MOCKS 从文件读进来，一样的键。这里写死的样例是粗线条的（系统字体、白底），一屏一件事，顶上一行写谁在用
 const MOCK_CSS = '<style>body{margin:0;padding:18px 24px;background:#fff;color:#222;font:14px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}h1{font-size:16px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid #ddd;font-weight:600}h1 i{font-style:normal;color:#888;font-weight:400;margin-right:8px}table{border-collapse:collapse;width:100%;margin-bottom:16px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e5e5e5}th{color:#666;font-weight:600;font-size:12px}label{display:block;margin:0 0 10px;color:#444}label span{display:block;font-size:12px;color:#777}input,select{font:inherit;padding:4px 6px;border:1px solid #bbb;border-radius:3px;min-width:260px;background:#fff;color:#222}input[readonly]{background:#f3f3f3;color:#555}.row{display:flex;gap:8px;align-items:center;margin-top:16px}.btn{display:inline-block;padding:5px 14px;border:1px solid #333;border-radius:4px;color:#222;background:#fff;text-decoration:none}.btn.pri{background:#222;color:#fff}.btn.sm{padding:2px 10px;font-size:12px}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 16px}dt{color:#777;font-size:12px;padding-top:3px}dd{margin:0}.box{border:1px solid #ddd;border-radius:3px;padding:10px 14px;margin-bottom:12px}.box h2{font-size:13px;margin:0 0 6px;color:#666}.chk{display:inline-block;margin-right:14px}.big{font-size:22px;font-weight:600}.muted{color:#777;font-size:12px}</style>'
 const mockDoc = (body) => '<!doctype html><html lang="zh"><head><meta charset="utf-8">' + MOCK_CSS + '</head><body>' + body + '</body></html>'
 const MOCKS = DATA.MOCKS ?? {
@@ -303,6 +308,7 @@ function pinScript(D) {
 }
 // 一屏要问的：没答的那几条；编号是它在这里的第几条，小样上的圆点和旁边一栏的卡用同一个
 const asksOf = (sc) => (sc.asks ?? []).filter((a) => !a.answer)
+const reAsk = new Set()   // 答过的问题里正摆着选项要改的：<屏 id>/<问题 id>
 // 这一屏要注进去的：跳屏那段，加上钉问题那段（这一屏没有要问的就不加）
 const injectFor = (sc, flash) => {
   const asks = asksOf(sc)
@@ -478,6 +484,9 @@ function sideView(m, vw, sc) {
   const head = (x, s) => { const at = s ?? sc; return ` data-pin="${esc(at.id + '/' + x.id)}" title="点一下，在小样上找到它"><span class="no">${asksOf(at).indexOf(x) + 1}</span>` }
   const lean = (x) => x.lean ? `<div class="lean">偏向 <b>${esc(x.lean)}</b></div>` : ''
   const askView = ({ x, v, s }) => `<div class="ask"${head(x, s)}${tag(v, s)}<div class="q">${esc(x.q)}</div>${lean(x)}${optsView((s ?? sc).id, x)}</div>`
+  // 答过的：这一份各屏的都列，写着答的是什么；按「改答案」摆出选项（现在答的那个标出来），再按一个就换掉
+  const done = viewsOf(m).flatMap((v) => v.screens.flatMap((s) => (s.asks ?? []).filter((x) => x.answer).map((x) => ({ x, v, s }))))
+  const doneView = ({ x, v, s }) => { const k = s.id + '/' + x.id, open = reAsk.has(k); return `<div class="ask done">${s.id === sc.id ? '' : tag(v, s)}<div class="q">${esc(x.q)}</div><div class="ans">答的 <b>${esc(x.answer)}</b><button class="act sm" data-re="${esc(k)}">${open ? '不改了' : '改答案'}</button></div>${open ? optsView(s.id, x).replace(/data-ask=/g, 'data-change="1" data-ask=') : ''}</div>` }
   const doesLi = (d) => {
     const note = d.note ? ` <span class="badge nt">${esc(d.note)}</span>` : ''
     if (d.to !== '完' && String(d.to).includes('/')) {
@@ -492,7 +501,7 @@ function sideView(m, vw, sc) {
     <div class="card"><h3>谁在用</h3><span class="who">${esc(vw.who)}</span></div>
     <div class="card"><h3>这一屏显示什么</h3><ul>${(sc.shows ?? []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
     <div class="card"><h3>能按什么</h3><ul>${sc.does.map(doesLi).join('')}</ul></div>
-    <div class="card"><h3>问了什么 <small>${asks.length ? `${asks.length} 条，带着偏向` : ''}</small></h3>${asks.length ? asks.map(askView).join('') : '<span class="none">没有要问的</span>'}</div>
+    <div class="card"><h3>问了什么 <small>${asks.length ? `${asks.length} 条，带着偏向` : ''}</small></h3>${asks.length ? asks.map(askView).join('') : '<span class="none">没有要问的</span>'}${done.length ? `<h4 class="doneh">答过的 <small>${done.length} 条</small></h4>${done.map(doneView).join('')}` : ''}</div>
   </div>`
 }
 // 小样上方一行：这一屏钉了几条要问的；没有要问的就不要这一行
@@ -541,9 +550,10 @@ function answerAsk(d) {
   const c = current(); if (!c) return
   const text = d.other ? (typeof prompt === 'function' ? prompt('另说：') : '') : d.opt
   if (!text) return
-  if (LIVE) return post('答', { mockup: c.m.mockup, screen: d.screen, ask: d.ask, context, text, sig: screensOf(c.m).find((s) => s.id === d.screen)?.sig })
+  reAsk.delete(d.screen + '/' + d.ask)
+  if (LIVE) return post('答', { mockup: c.m.mockup, screen: d.screen, ask: d.ask, context, text, ...(d.change ? { change: true } : {}), sig: screensOf(c.m).find((s) => s.id === d.screen)?.sig })
   const item = (screensOf(c.m).find((s) => s.id === d.screen)?.asks ?? []).find((a) => a.id === d.ask)
-  if (!item || item.answer) return
+  if (!item || (item.answer && !d.change)) return
   item.answer = text; item.answeredAt = today()
   render()
 }
@@ -561,6 +571,8 @@ function bind() {
       }
       c.sc.decidedAt = today(); render(); return   // 单开时就地记一下，看看定下之后长什么样
     }
+    const rb = ev.target.closest('button[data-re]')   // 答过的一条上的「改答案」：摆出选项，再按收回
+    if (rb) { const k = rb.dataset.re; reAsk.has(k) ? reAsk.delete(k) : reAsk.add(k); render(); return }
     const ob = ev.target.closest('.ask button.opt')   // 问题卡上的一个选项或「另说」
     if (ob) { answerAsk(ob.dataset); return }
     // 点右边一栏的一条：到它那一屏，小样上那个圆点闪一下、弹出气泡

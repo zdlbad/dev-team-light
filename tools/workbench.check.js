@@ -91,6 +91,8 @@ check('别的屏改了不碍这一屏', act('定下', { mockup: 'g1/g-1.1', scre
 
 reset(); sig = screen('g-1.1', 'a').sig
 r = act('答', { mockup: 'g1/g-1.1', screen: 'a', ask: 'a-1', text: '两栏', sig })
+const r2 = act('答', { mockup: 'g1/g-1.1', screen: 'a', ask: 'a-1', text: '三栏', sig }), r3 = act('答', { mockup: 'g1/g-1.1', screen: 'a', ask: 'a-1', text: '三栏', sig, change: true })
+check('小样上答过的问题：不带 change 再答拒掉，带 change 的换掉；再换回去', !r2.ok && r2.error.includes('已经答过了') && r3.ok && act('答', { mockup: 'g1/g-1.1', screen: 'a', ask: 'a-1', text: '两栏', sig, change: true }).ok, [r2, r3])
 check('答屏上的问题：记号对得上就记；日志的 q 是「<主题>/<号>/<屏 id>/<问题号>」', r.ok && read(M1).views[0].screens[0].asks[0].answer === '两栏' && logRows().at(-1).q === 'g1/g-1.1/a/a-1' && logRows().at(-1).context === '后台', r)
 check('人自己答了问题，这一屏的记号不变，接着能定下', screen('g-1.1', 'a').sig === sig && act('定下', { mockup: 'g1/g-1.1', screen: 'a', sig }).ok)
 
@@ -163,6 +165,10 @@ r = act('答', { module: 'g1', ask: 'ask-1', text: '一个', sig: theme().asks[0
 check('答新写法主题的待定：写回 待定.json 的那一条，别的条、别的文件不动', r.ok && read(ASKS).asks[0].answer === '一个' && !!read(ASKS).asks[0].answeredAt && !read(ASKS).asks[1].answer && read(TH + '主题.json').title === '开户' && pageData(P, '业务').OPEN['后台/module/g1'] === 1, r)
 r = act('答', { module: 'g1', ask: 'ask-1', text: '不限' })
 check('答过的不再答', !r.ok && r.error.includes('已经答过了') && read(ASKS).asks[0].answer === '一个', r)
+r = act('答', { module: 'g1', ask: 'ask-1', text: '不限', change: true, sig: theme().asks[0].sig })
+check('改答案：带 change 的把答过的那一条换掉', r.ok && read(ASKS).asks[0].answer === '不限', r)
+r = act('答', { module: 'g1', ask: 'ask-1', text: '一个', change: true, sig: theme().asks[0].sig })
+check('改答案：再改回去', r.ok && read(ASKS).asks[0].answer === '一个', r)
 withTheme(); { const sig = theme().asks[1].sig, d = read(ASKS); d.asks[1].options = ['留', '不留', '留一年']; write(ASKS, d)
   r = act('答', { module: 'g1', ask: 'ask-2', text: '留', sig }) }
 check('待定在页面开着时改过：不记', !r.ok && r.error.includes('刷新') && !read(ASKS).asks[1].answer, r)
@@ -257,6 +263,8 @@ check('做不做：做、不做、再看以外的不记；第一次就只调先�
   write(DF, { items: rows().filter((x) => x.goal !== 'g-1.9') }) }
 { const t = pageData(P, '业务').DECISIONS.rows
   check('业务页：做不做和先后的表，一个业务事项一行；「做」的照先后在最上面，后面是还没定的、再看的、不做的', t.map((x) => x.goal + ':' + (x.decision ?? '没定')).join(' ') === 'g-1:做 g-3:再看 g-2:不做' && t[0].key === '后台/g1/g-1' && t[0].name === '开户' && t[0].topicTitle === '开户' && t[0].order === 1 && t[1].listed === true && t[2].why === '第一期用不上', t)
+  { const pg = pageData(P, '总览').PROGRESS
+    check('总览：进度带着不在「做」里的业务事项（还没定的、再看的、不做的，照这个次序）和这一版的记号，人在总览上直接选做不做用', pg.pending.map((x) => x.goal + ':' + (x.decision ?? '没定')).join(' ') === 'g-3:再看 g-2:不做' && pg.pending[0].key === '后台/g1/g-3' && pg.pending[1].why === '第一期用不上' && pg.sig === pageData(P, '业务').DECISIONS.sig, pg.pending) }
   fs.rmSync(path.join(P, DF))
   check('业务页：还没有这个文件时，每个业务事项都是还没定的', pageData(P, '业务').DECISIONS.rows.every((x) => x.decision === null) && pageData(P, '总览').PROGRESS.undecided === 3) }
 

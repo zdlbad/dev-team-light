@@ -134,11 +134,11 @@ const cases = [
   ['单开按定下：只定当前这一屏，计数加一，左边栏那一屏标上日期', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => !main.includes(GATE) && /<span class="n">②<\/span>审一张报销单<span class="stp">对着 g-1.2.2<\/span><span class="gate"><span class="badge ok">已定 \d{4}-\d\d-\d\d<\/span>/.test(main) && main.includes('<span class="cnt">已定 2/2 屏</span>')
     && /href="#r1\/g-1.2\/approve" class="sub2 scr on"[^>]*><small>②<\/small>审一张报销单<i class="open" title="2 条没答">2<\/i><i title="已定 \d{4}-\d\d-\d\d">✓ \d\d-\d\d<\/i>/.test(nav) && nav.includes('<span class="t">审核</span>' + DOT(3) + '<span class="dc" title="已定几屏">2/2</span>'),
     click('.gate button.act')],
-  ['单开点选项：不发 post，本地记成答了，那条从一栏里拿掉，红点条数跟着少', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => global.posted.length === 0
-    && !main.includes('退回的时候一定要写原因吗') && count(main, /class="ask"/g) === 2 && main.includes('2 条，带着偏向') && main.includes(CARD('approve/a-2', 1))
+  ['单开点选项：不发 post，本地记成答了，那条挪到「答过的」里，红点条数跟着少', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => global.posted.length === 0
+    && main.includes('答的 <b>一定要写</b>') && count(main, /class="ask done"/g) === 1 && count(main, /class="ask"/g) === 2 && main.includes('2 条，带着偏向') && main.includes(CARD('approve/a-2', 1))
     && nav.includes('<span class="t">审核</span>' + DOT(2)) && nav.includes('<small>②</small>审一张报销单' + DOT(1) + '</a>'),
     clickOpt({ screen: 'approve', ask: 'a-1', opt: '一定要写' })],
-  ['单开在审一张报销单那屏答别的屏（待审）的问题：那条不列了，那一屏的红点没了', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => !main.includes('待审的单子按交上来的先后排吗') && count(main, /class="ask"/g) === 2
+  ['单开在审一张报销单那屏答别的屏（待审）的问题：那条挪到「答过的」里，那一屏的红点没了', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => count(main, /class="ask done"/g) === 1 && count(main, /class="ask"/g) === 2
     && nav.includes('<small>①</small>我名下待审的报销单<i title="已定 2026-12-08">') && nav.includes('<span class="t">审核</span>' + DOT(2)),
     clickOpt({ screen: 'todo', ask: 'a-3', other: '1' })],
   ['没有小样的上下文：说 UI 设计照段出小样，左边栏没有小字', '#差旅预订', ({ main, nav }) => main.includes('还没有小样。UI 设计照段出小样，一段一份，放在 上下文/差旅预订/界面/&lt;主题&gt;/ 下。') && !main.includes('<iframe') && nav.includes('class="cx on" data-cx="差旅预订"') && !nav.includes('差旅预订<small>')],
@@ -163,9 +163,9 @@ const cases = [
   ['地址里上下文后面只有一截（不是「<主题>/<号>」）：认不出，进这个上下文的第一份小样的第一屏', '#报销系统/N-01/done', ({ main, nav }) => main.includes('>填单提交 <span class="key">报销系统/r1/g-1.1</span>') && main.includes('class="step on" data-go="fill">① 填一张报销单')
     && !main.includes('旧写法') && !main.includes('N-01') && nav.includes(ROW({ href: 'r1/g-1.1/fill', d: 2, key: 'U:' + R1 + '/g-1.1', on: 1, open: 1, text: '填单提交', dc: '2/2' }))],
   // ---- 工作台：问题在这一屏旁边答，按定下 ----
-  ['工作台：屏上方「对着事项「名」里的这一步：那一句目的」；对着查询的写查询的名字；没答的红框带选项；答过的（带 answer）不列', '', ({ main, snap }) => main.includes('<span class="stp">对着事项「' + ITEM1 + '」里的这一步：经理逐张对过发票，通过或者退回</span>')
+  ['工作台：屏上方「对着事项「名」里的这一步：那一句目的」；对着查询的写查询的名字；没答的红框带选项；答过的（带 answer）另列在「答过的」里，写着答的是什么', '', ({ main, snap }) => main.includes('<span class="stp">对着事项「' + ITEM1 + '」里的这一步：经理逐张对过发票，通过或者退回</span>')
     && count(main, /class="ask"/g) === 1 && main.includes('<div class="q">退回要写原因吗？</div><div class="lean">偏向 <b>要写</b></div><div class="opts"><button class="opt b" data-screen="approve" data-ask="a-1" data-opt="要写">要写</button><button class="opt" data-screen="approve" data-ask="a-1" data-opt="不用写">不用写</button><button class="opt other" data-screen="approve" data-ask="a-1" data-other="1">另说</button></div>')
-    && !main.includes('能只退一行吗') && !main.includes('整张退回') && main.includes('1 条，带着偏向') && main.includes('这一屏还没有小样文件（r1/g-1.2/approve.html）')
+    && main.includes('能只退一行吗') && main.includes('答的 <b>') && count(main, /class="ask done"/g) === 1 && main.includes('1 条，带着偏向') && main.includes('这一屏还没有小样文件（r1/g-1.2/approve.html）')
     && snap[0].includes('<span class="stp">对着查询「查我审过的报销单」，树上没有对着它的一步</span>'),
     "go('r1/g-1.2/list'); window.handlers.hashchange(); snap.push(els.main.innerHTML); go('r1/g-1.2/approve'); window.handlers.hashchange()", WBDATA()],
   ['工作台按定下：post 定下，带「主题/号」、屏、上下文、记号；不整页重载', '', () => global.posted.length === 1 && global.posted[0].url === 'api/定下' && same(global.posted[0].body, { mockup: 'r1/g-1.2', screen: 'approve', context: '报销系统', sig: 's-1' }) && !global.reloaded,
@@ -215,16 +215,20 @@ const cases = [
     p.msgs.forEach((m) => window.handlers.message({ data: m }))
     return ok1 && same(global.posted.map((x) => [x.url, x.body]), [['api/答', { mockup: 'r1/g-1.2', screen: 'approve', ask: 'a-1', context: '报销系统', text: '不用写' }], ['api/答', { mockup: 'r1/g-1.2', screen: 'approve', ask: 'a-3', context: '报销系统', text: '另一个说法' }]])
   }, '', WBPIN()],
-  ['单开在气泡里答：本地记上，重画后那个圆点不钉了、旁边一栏也不列，剩下的重新编号', '#报销系统/r1/g-1.2/approve', ({ main }) => {
+  ['单开在气泡里答：本地记上，重画后那个圆点不钉了、旁边一栏挪到「答过的」里，剩下的重新编号', '#报销系统/r1/g-1.2/approve', ({ main }) => {
     const p = pins(main); p.click('#__asks .__pin', { 'data-id': 'a-1' }); p.click('#__asks .__opt', { 'data-id': 'a-1', 'data-opt': '可以不写' })
     window.handlers.message({ data: p.msgs[0] })
     const after = els.main.innerHTML, L = pins(after).list()
-    return global.posted.length === 0 && same(Object.keys(L), ['a-2']) && L['a-2'].n === 1 && !after.includes('退回的时候一定要写原因吗') && count(after, /class="ask"/g) === 2 && after.includes(CARD('approve/a-2', 1))
+    return global.posted.length === 0 && same(Object.keys(L), ['a-2']) && L['a-2'].n === 1 && after.includes('答的 <b>可以不写</b>') && count(after, /class="ask"/g) === 2 && after.includes(CARD('approve/a-2', 1))
   }],
-  ['答过的不出现：带 answer 的不列、不钉、不占编号；没有「显示答过的」开关', '', ({ main }) => {
+  ['改答案：按「改答案」摆出选项，再按一个，工作台上发的「答」带 change；按「不改了」收回', '#报销系统/r1/g-1.2/approve', ({ main, snap }) => {
+    const p = global.posted[global.posted.length - 1]
+    return snap[0].includes('不改了</button>') && /class="ask done">[\s\S]*?data-change="1" data-ask="a-2"/.test(snap[0]) && !snap[1].includes('data-change="1"') && p && p.body && p.body.change === true && p.body.ask === 'a-2' && p.body.text === '换一个'
+  }, "const re = () => els.main.handlers.click({ target: { closest: (s) => s === 'button[data-re]' ? { dataset: { re: 'approve/a-2' } } : null } }); re(); snap.push(els.main.innerHTML); re(); snap.push(els.main.innerHTML); " + clickOpt({ screen: 'approve', ask: 'a-2', opt: '换一个', change: '1' }), WBDATA()],
+  ['答过的：带 answer 的不钉、不占编号，在「问了什么」底下另列一组，写着答的是什么，带「改答案」', '', ({ main }) => {
     const L = pins(main).list()
-    return main.includes('<div class="pinbar">问题钉在小样上：3 条要问；没标位置的在右上角，点圆点答</div>') && !main.includes('showdone') && !main.includes('显示答过的') && !main.includes('class="ask done"')
-      && !L['a-2'] && !main.includes('能只退一行吗') && !main.includes('data-pin="approve/a-2"') && count(main, /class="ask"/g) === 3 && main.includes('3 条，带着偏向')
+    return main.includes('<div class="pinbar">问题钉在小样上：3 条要问；没标位置的在右上角，点圆点答</div>') && main.includes('<h4 class="doneh">答过的 <small>1 条</small></h4>') && count(main, /class="ask done"/g) === 1 && main.includes('data-re="approve/a-2">改答案</button>')
+      && !L['a-2'] && main.includes('能只退一行吗') && !main.includes('data-pin="approve/a-2"') && count(main, /class="ask"/g) === 3 && main.includes('3 条，带着偏向')
       && main.includes(CARD('approve/a-1', 1)) && main.includes(CARD('approve/a-3', 2)) && main.includes(CARD('approve/a-4', 3)) && L['a-3'].n === 2 && L['a-4'].n === 3
   }, '', WBPIN()],
   ['一条要问的都没有：「问了什么」写「没有要问的」，小样上方不出那一行', '', ({ main }) => main.includes('<h3>问了什么 <small></small></h3><span class="none">没有要问的</span>') && !main.includes('class="ask"') && !main.includes('pinbar'),

@@ -58,8 +58,8 @@ const cases = [
     && !main().includes('出差借款的冲销') && !main().includes('预算的年中调整') && main().includes('第 1</td>') && main().includes('第 3</td>')
     && main().includes('做完 <b>1</b> / 4 段<span class="pbar"><i style="width:25%"></i></span>') && main().includes('<span class="cxt">消息通知</span> <span class="x">通知</span>') && main().includes('<b>审核结果通知申请人</b> <span class="badge">只列了</span>') && between('data-it="消息通知/n1/g-1"', '</tr>').includes('<td class="n"><span class="x">还没有段</span></td>')
     && !main().includes('里程碑') && !main().includes('当期') && !main().includes('日程')],
-  ['进度：上面一行「还有 2 个业务事项没定做不做」，链到业务页（单开是占位）', () => main().includes('<p class="undecided"><a href="#">还有 2 个业务事项没定做不做，去业务页填 ›</a></p>') && before('id="progress"', 'class="undecided"')],
-  ['进度：有人在干的业务事项默认展开，一段一行四个阶段，键小字；绿的做完、黄的在做、灰的没到；点出谁在干哪个阶段、哪天记了做完', () => count(/<tr class="it open/g) === 3 && count(/<tr class="un">/g) === 6
+  ['进度：上面一行「还有 2 个业务事项没定做不做」，链到业务页（单开是占位），后面有「在这里选」，没按以前不列表', () => main().includes('<p class="undecided"><a href="#">还有 2 个业务事项没定做不做，去业务页填 ›</a><button class="act sm" data-pick="1">在这里选 ▾</button></p>') && !main().includes('class="card pick"') && before('id="progress"', 'class="undecided"')],
+  ['进度：定了做的业务事项默认全部展开，一段一行四个阶段，键小字；绿的做完、黄的在做、灰的没到；点出谁在干哪个阶段、哪天记了做完', () => count(/<tr class="it open/g) === 3 && count(/<tr class="un">/g) === 6
     && main().includes('<td class="nm">审核<span class="ref">报销系统/r1/g-1.2</span></td>') && main().includes('<td class="nm">不在哪一段里的几步<span class="ref">报销系统/r1/g-1</span></td>')
     && between('<td class="nm">填单提交', '</tr>').includes('class="dn">12/8 记了做完</span>') && count(/class="sg done" title="编码：做完">/g) === 1
     && between('<td class="nm">部门预算的设立与占用<span', '</tr>').includes('class="sg doing" title="架构：在做，架构在干">架构 ●</span>') && between('<td class="nm">部门预算的设立与占用<span', '</tr>').includes('<span class="role 架构">架构</span> 在干架构')
@@ -147,7 +147,7 @@ const cases = [
     const sw = between('写撤回那一步</div>', '停在 '), bm = between('处理开户上的一条留言</div>', '停在 ')
     const home = sw.includes('<b>开户 › 开户 › 不在哪一段里的几步</b> <span class="ref">后台/g1/g-1</span> <a href="#progress">') && sw.includes('class="sg doing" title="编码：在做">编码 ●</span>') && sw.includes('class="sg todo" title="架构：没到">架构 ○</span>')
       && bm.includes('<b>开户 › 开户</b> <span class="ref">后台/g1/g-1</span>') && bm.includes('class="sg doing" title="架构：在做">架构 ●</span>') && bm.includes('class="sg doing" title="界面：在做，还没有小样">界面 ●</span>')
-      && navHtml().includes('定了做的 <b>1</b> / 4 段做完') && !main().includes('class="undecided"') && before('<b>开户</b>', '<b>销户</b>') && main().includes('<tr class="it done" data-it="后台/g1/g-2">') && main().includes('<tr class="it open" data-it="后台/g1/g-1">')
+      && navHtml().includes('定了做的 <b>1</b> / 4 段做完') && !main().includes('class="undecided"') && before('<b>开户</b>', '<b>销户</b>') && main().includes('<tr class="it open done" data-it="后台/g1/g-2">') && main().includes('<tr class="it open" data-it="后台/g1/g-1">')
       && main().includes('<td class="nm">存好<span class="ref">后台/g1/g-1.2</span></td>') && main().includes('<span class="x" title="后台/g1/g-1">开户 › 开户 › 不在哪一段里的几步 · 编码</span>') && main().includes('<span class="ans">⇅ 做不做</span>')
     clickTop()
     const proj = main().includes('<a href="#" data-home="1">养老</a> <small>sample-care</small> <span class="badge">这个项目</span>') && main().includes('<a href="/sample-chat/%E6%80%BB%E8%A7%88">聊天</a> <small>sample-chat</small></h2>') && main().includes('定了做的业务事项做完 <b>1</b> / 2 个') && main().includes('等你答 <b>1</b> 条') && main().includes('还没有定了做的业务事项')
@@ -156,7 +156,7 @@ const cases = [
   ['工作台：一个业务事项都没定做的项目，进度写一句去业务页填；还有没定的给一行链到 <base>/业务', () => {
     global.window.DATA = { WB: { base: '/x', project: '养老', pages: ['总览', '业务', '界面', '架构与代码'] }, PROGRESS: { items: [], undecided: 4 }, BY_CONTEXT: {} }
     eval(script)
-    return main().includes('<p class="undecided"><a href="/x/%E4%B8%9A%E5%8A%A1">还有 4 个业务事项没定做不做，去业务页填 ›</a></p>') && main().includes('还没有定了做的业务事项。你在业务页「做不做和先后」那张表里把要做的标成「做」') && !main().includes('<table class="m">')
+    return main().includes('<p class="undecided"><a href="/x/%E4%B8%9A%E5%8A%A1">还有 4 个业务事项没定做不做，去业务页填 ›</a></p>') && main().includes('还没有定了做的业务事项。你在上面「在这里选」或者业务页「做不做和先后」那张表里把要做的标成「做」') && !main().includes('<table class="m">')
   }],
   // 最后拿 lib/project.js 照样板算出来的数据跑一遍：样板可能正在照新形状换，这里只查页面不白板、几块都在
   ['工作台：lib/project.js 照样板算的数据，页面画得出来，所有项目也画得出来', () => {
@@ -166,6 +166,55 @@ const cases = [
     const ok = main().includes('<h2>现在</h2>') && main().includes('今天的泳道') && main().includes('id="progress">进度') && main().includes('<h2>今天')
     clickTop()
     return ok && main().startsWith('<h1>所有项目') && main().includes('data-home="1"')
+  }],
+  ['进度：定了做的业务事项头一次画就全部展开，每一行行尾有「不做」「再看」', () => {
+    global.window.DATA = undefined; eval(script)
+    const n = count(/<tr class="it[ "]/g)
+    return n === 3 && count(/<tr class="it open/g) === n && main().includes('<td class="dz"><button class="act sm" data-dz="不做" data-key="报销系统/r1/g-1">不做</button><button class="act sm" data-dz="再看" data-key="报销系统/r1/g-1">再看</button></td>')
+  }],
+  ['进度：按「在这里选」列出不在做里的业务事项，照业务模块分组、一组里照业务主题分小组；选「做」的排到最后一个，选「不做」的从进度里拿掉、回到它那个主题的小组里', () => {
+    global.window.DATA = undefined; eval(script)
+    const pick = () => click({ closest: (sel) => sel === 'button[data-pick]' ? { dataset: { pick: '1' } } : null })
+    const dz = (key, d) => click({ closest: (sel) => sel === 'button[data-dz]' ? { dataset: { key, dz: d } } : null })
+    pick()
+    const open = main().includes('class="card pick"') && main().includes('<h4 data-fold="cx:报销系统"><i class="car">▾</i><span class="cxt">报销系统</span> <small>1 个没定</small></h4>') && /<h5 data-fold="tp:[^"]+"><i class="car">▾<\/i>[^<]+ <small>\d 个没定<\/small><\/h5>/.test(main()) && main().includes('收起 ▴')
+    const key = (between('class="card pick"', '</table>').match(/data-dz="做" data-key="([^"]+)"/) || [])[1]
+    dz(key, '做')
+    const did = main().includes(`<tr class="it open" data-it="${key}">`) && between(`data-it="${key}"`, '</td>').includes('第 4') && main().includes('还有 1 个业务事项没定做不做') && main().includes('<h4 data-fold="cx:报销系统"><i class="car">▾</i><span class="cxt">报销系统</span> <small>都定了</small></h4>')
+    dz('报销系统/r1/g-1', '不做')
+    const dropped = !main().includes('data-it="报销系统/r1/g-1"') && main().includes('<button class="act sm on" data-dz="不做" data-key="报销系统/r1/g-1">不做</button>') && main().includes('<tr class="no">') && between(`data-it="${key}"`, '</td>').includes('第 3')
+    pick()
+    return open && !!key && did && dropped && !main().includes('class="card pick"') && main().includes('在这里选 ▾')
+  }],
+  ['进度：「在这里选」里点业务模块或业务主题的名字，这一组收起，再点展开；收起的组名还在、数还在', () => {
+    global.window.DATA = undefined; eval(script)
+    const pick = () => click({ closest: (sel) => sel === 'button[data-pick]' ? { dataset: { pick: '1' } } : null })
+    const fold = (k) => click({ closest: (sel) => sel === '[data-fold]' ? { dataset: { fold: k } } : null })
+    pick()
+    const card = () => main().slice(main().indexOf('class="card pick"'))
+    const tp = (card().match(/data-fold="(tp:[^"]+)"/) || [])[1], cx = (card().match(/data-fold="(cx:[^"]+)"/) || [])[1]
+    const all = (card().match(/<table class="m">/g) || []).length
+    fold(tp)
+    const one = (card().match(/<table class="m">/g) || []).length === all - 1 && card().includes(`<h5 data-fold="${tp}"><i class="car">▸</i>`)
+    fold(tp)
+    const back = (card().match(/<table class="m">/g) || []).length === all
+    fold(cx)
+    const whole = card().includes(`<h4 data-fold="${cx}"><i class="car">▸</i>`) && (card().match(/<table class="m">/g) || []).length < all && /个没定|都定了/.test(card())
+    fold(cx); pick()
+    return !!tp && !!cx && all > 0 && one && back && whole
+  }],
+  ['工作台：按做不做的按钮，写回的是「做不做」这个动作，带上这个业务事项和这一版的记号', () => {
+    const sent = []
+    global.fetch = (url, o) => { sent.push([url, JSON.parse(o.body)]); return { then: () => ({ then: () => {} }) } }
+    global.window.DATA = { WB: { base: '/x', project: '养老', pages: ['总览', '业务', '界面', '架构与代码'] }, BY_CONTEXT: {}, PROGRESS: { undecided: 1, sig: 'v7',
+      items: [{ key: '后台/g1/g-1', context: '后台', topic: 'g1', topicTitle: '开户', goal: 'g-1', name: '开户', order: 1, units: [], unitsDone: 0, unitsTotal: 0, done: false }],
+      pending: [{ key: '后台/g1/g-3', context: '后台', topic: 'g1', topicTitle: '开户', goal: 'g-3', name: '改名', desc: '', decision: null }] } }
+    eval(script)
+    click({ closest: (sel) => sel === 'button[data-dz]' ? { dataset: { key: '后台/g1/g-1', dz: '再看' } } : null })
+    click({ closest: (sel) => sel === 'button[data-dz]' ? { dataset: { key: '后台/g1/g-3', dz: '做' } } : null })
+    delete global.fetch
+    return sent.length === 2 && sent[0][0] === 'api/做不做' && JSON.stringify(sent[0][1]) === JSON.stringify({ context: '后台', topic: 'g1', goal: 'g-1', decision: '再看', sig: 'v7' })
+      && JSON.stringify(sent[1][1]) === JSON.stringify({ context: '后台', topic: 'g1', goal: 'g-3', decision: '做', sig: 'v7' })
   }],
 ];
 let bad = 0;

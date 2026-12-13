@@ -172,7 +172,7 @@ nav .open, nav a.sub .open, nav .gn .open { background: var(--bad) !important; c
 .tabs button { border-radius: 3px !important; }
 
 /* 按钮：平的。次要的白底细边，主要的实心强调色 */
-.mbtn, .act { height: 28px; line-height: 18px; padding: 4px 12px !important; border-radius: 3px !important; font-size: 13px; font-weight: 400 !important; background: var(--panel) !important; color: var(--ink) !important; border: 1px solid var(--area-line) !important; box-shadow: none !important; }
+.mbtn, .act { height: auto; min-height: 28px; max-width: 100%; white-space: normal; line-height: 18px; padding: 4px 12px !important; border-radius: 3px !important; font-size: 13px; font-weight: 400 !important; background: var(--panel) !important; color: var(--ink) !important; border: 1px solid var(--area-line) !important; box-shadow: none !important; }
 .mbtn:hover { background: var(--hover) !important; }
 .mbtn.b, .act { background: var(--accent) !important; color: var(--on-accent) !important; border-color: var(--accent) !important; }
 .mbtn.b:hover, .act:hover { filter: brightness(1.08); }
