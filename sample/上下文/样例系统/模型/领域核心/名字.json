@@ -1,0 +1,84 @@
+{
+  "module": "home-care",
+  "members": {
+    "参与者档案": {
+      "name": "ParticipantFile",
+      "attrs": {
+        "My Aged Care 编号": "myAgedCareId",
+        "她在哪一段": "state",
+        "决定通知书": "noticeOfDecisionId",
+        "批到的分级和路径": "level",
+        "批了的服务类型": "allowedServiceTypes",
+        "签了的服务协议": "signedAgreement",
+        "共付比例": "copay",
+        "分到资金的日期": "fundsAllocatedOn",
+        "分到的是全额还是一部分": "allocationKind",
+        "建档日期": "registeredOn",
+        "批到的分级和路径-分级": "level",
+        "批到的分级和路径-路径": "pathway",
+        "签了的服务协议-签的协议": "agreementId",
+        "签了的服务协议-签约日期": "signedOn"
+      },
+      "behaviors": {
+        "b-1": "register",
+        "b-2": "recordAgreement",
+        "b-3": "recordAllocation",
+        "b-4": "fundAccountsToOpen",
+        "b-5": "allocatedAmount"
+      },
+      "children": {
+        "批到的分级和路径": "LevelAndPathway",
+        "签了的服务协议": "SignedAgreement"
+      },
+      "errors": {
+        "决定通知书内容不全": "IncompleteNotice",
+        "参与者档案不是已建档": "ParticipantFileNotCreated",
+        "参与者档案已经停用": "ParticipantFileDeactivated"
+      }
+    },
+    "基金账户": {
+      "name": "FundAccount",
+      "attrs": {
+        "哪位老人名下的": "participantId",
+        "她名下的基金": "fund",
+        "服务类型": "serviceType",
+        "余额": "balance"
+      },
+      "behaviors": {
+        "b-6": "open",
+        "b-7": "deduct",
+        "b-8": "topUp"
+      },
+      "errors": {
+        "服务类型不是这个基金账户的": "ServiceTypeMismatch",
+        "基金账户余额不足": "InsufficientFundBalance"
+      }
+    },
+    "申报行": {
+      "name": "ClaimLine",
+      "attrs": {
+        "服务记录": "serviceRecordId",
+        "老人的编号": "agedCareId",
+        "服务类型": "serviceType",
+        "申报金额": "amount",
+        "状态": "status",
+        "退回原因": "rejectReason"
+      },
+      "behaviors": {
+        "b-15": "submit",
+        "b-16": "recordReview",
+        "b-17": "markDeducted"
+      },
+      "errors": {
+        "申报行不是已报送": "ClaimLineNotSubmitted",
+        "申报行不是审核通过": "ClaimLineNotApproved"
+      }
+    }
+  },
+  "services": {
+    "ds-1": {
+      "name": "FundAllocation",
+      "method": "allocate"
+    }
+  }
+}

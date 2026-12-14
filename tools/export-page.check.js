@@ -22,19 +22,20 @@ const A = '上下文/后台/业务/', B = '上下文/前台/业务/'
 write('项目.json', { name: '检查用的项目', contexts: [{ id: 'c1', name: '后台', role: '管账', c: 2 }, { id: 'c2', name: '前台', role: '接待', c: 3 }], kernel: { concepts: ['共用的甲词'] } })
 write('上下文图.json', { edges: [{ from: 'c1', to: 'c2', kind: '事件', name: '跨上下文的线' }] })
 write('现场.json', { now: [], waiting: [] })
-write(A + '全局图.json', { background: '后台的背景', topics: [{ id: 'g1', title: '开户', c: 1, x: 0, y: 0, does: [], concepts: [] }, { id: 'g2', title: '记账', c: 2, x: 1, y: 0, does: [], concepts: [] }, { id: 'g8', title: '旧的对账', c: 3, x: 2, y: 0, does: [], concepts: [] }], edges: [{ from: 'g1', to: 'g2', label: '开了户才记账' }] })
+write(A + '问题/全局图.json', { background: '后台的背景', topics: [{ id: 'g1', title: '开户', c: 1, x: 0, y: 0, does: [], concepts: [] }, { id: 'g2', title: '记账', c: 2, x: 1, y: 0, does: [], concepts: [] }, { id: 'g8', title: '旧的对账', c: 3, x: 2, y: 0, does: [], concepts: [] }], edges: [{ from: 'g1', to: 'g2', label: '开了户才记账' }] })
 // 主题的概述里放一段会把脚本断开的字，看转没转掉
-write(A + '模块业务/g1/主题.json', { title: '开户', summary: '开户独有的词 </script><!-- <b>', intro: { context: '', duty: [] } })
-write(A + '模块业务/g1/成员.json', { members: [{ name: '账户', desc: '一个账户', attrs: [{ name: '户号', class: '标识', desc: '' }], behaviors: [] }], services: [] })
-write(A + '模块业务/g1/待定.json', { asks: [{ id: 'ask-1', q: '户号几位？', lean: '八位', options: ['八位', '十位'] }, { id: 'ask-2', q: '答过的一条', answer: '好', answeredAt: '2026-11-30' }] })
-write(A + '模块业务/g2/主题.json', { title: '记账', summary: '记账独有的词', intro: { context: '', duty: [] } })
+write(A + '问题/g1/主题.json', { title: '开户', summary: '开户独有的词 </script><!-- <b>', intro: { context: '', duty: [] } })
+// 成员在整个上下文的领域核心里；主题合成的那一份只放这个主题用到的成员（这里由待定 ask-1 问着它的一栏用到）
+write(A + '答案/领域核心/账户.json', { name: '账户', desc: '一个账户', attrs: [{ name: '户号', class: '标识', desc: '' }], behaviors: [] })
+write(A + '问题/g1/待定.json', { asks: [{ id: 'ask-1', q: '户号几位？', lean: '八位', options: ['八位', '十位'], about: { attr: '账户-户号' } }, { id: 'ask-2', q: '答过的一条', answer: '好', answeredAt: '2026-11-30' }] })
+write(A + '问题/g2/主题.json', { title: '记账', summary: '记账独有的词', intro: { context: '', duty: [] } })
 write(A + '模块业务/g8.json', { topic: 'g8', title: '旧的对账', summary: '旧写法独有的词', groups: [] })
 write(A + '概念/g8.json', { topic: 'g8', title: '旧的对账', summary: '旧概念独有的词', concepts: [], edges: [] })
 write(A + '流程/01-旧流程.json', { file: '01-旧流程', title: '旧流程独有的词', parties: [], steps: [] })
-write(B + '全局图.json', { background: '前台的背景', topics: [{ id: 'f1', title: '接待', c: 1, x: 0, y: 0, does: [], concepts: [] }], edges: [] })
-write(B + '模块业务/f1/主题.json', { title: '接待', summary: '前台独有的词', intro: { context: '', duty: [] } })
+write(B + '问题/全局图.json', { background: '前台的背景', topics: [{ id: 'f1', title: '接待', c: 1, x: 0, y: 0, does: [], concepts: [] }], edges: [] })
+write(B + '问题/f1/主题.json', { title: '接待', summary: '前台独有的词', intro: { context: '', duty: [] } })
 // 角色正在改 g1：工作台上会带 locked，导出的一份不带
-write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '补约束', since: '2026-01-01 09:00', writes: [A + '模块业务/g1'] }], waiting: [] })
+write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '补约束', since: '2026-01-01 09:00', writes: [A + '问题/g1'] }], waiting: [] })
 
 const NOW = '2026-12-01 09:30'
 const whole = exportBusiness(P, { context: '后台', now: NOW }), one = exportBusiness(P, { context: '后台', topic: 'g1', now: NOW })

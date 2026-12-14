@@ -222,6 +222,7 @@ details.mv td code{font:11.5px ui-monospace,Menlo,Consolas,monospace}
 <script>
 // 「架构与代码」：一个主题两部分对着摆。左边是照业务模型排出来的目标代码结构（每一行写业务上的名字和架构起的英文名，类里面有属性和方法），右边是现有的代码。
 // 左边由工作台照六个文件算好（lib/target.js），右边是架构角色读代码以后写的对照（代码/对照.json）里列着的文件；中间的线照对照画，颜色说明对得怎么样。
+// 一个上下文一个模块：选一个主题时，左边是整个上下文的模块，领域层、端口、对外的入口照整个上下文全列（选哪个主题都一样），应用层只展开选中的主题，别的主题各一行（点左边栏换过去看）。
 // 鼠标停在一行上，连着它的线和线另一头的行亮起来；点一行定住，点空白处取消。点卡片的头收起、展开。右边的文件点「看全文」，下面看它的全文（工作台现取）。
 // 左边栏另有「规范」一组：软件工程师定的全局结构（整个项目一份）、每个上下文的结构设计、文件命名、技术选型，有前端的上下文另有前端的结构设计、文件命名；还没定的画模板，标出来。
 // 地址：#<上下文>/<主题号>、#<上下文>/规范/<结构设计 | 结构设计-前端 | 文件命名 | 文件命名-前端 | 技术选型>、#全局结构。单开这份小样时没有数据，只说一句去工作台里看。
@@ -248,7 +249,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const brief = (s, n) => (String(s ?? '').length > n ? String(s).slice(0, n - 1) + '…' : String(s ?? ''))
 
 // view：topic（一个主题的两部分）| spec（一个上下文的一样规范）| global（全局结构）
-let view = 'topic', cx = null, topic = null, specKind = null, on = new Set(), NAMED = false   // NAMED：这个主题有没有名字文件；没有的不一行行标「没起名」，只在顶上说一句
+let view = 'topic', cx = null, topic = null, specKind = null, on = new Set(), NAMED = {}   // NAMED：每一份名字文件（「领域核心」、主题号）有没有；没有的那一份管的行不一行行标「没起名」，只在顶上说一句
 const KINDS = ['结构设计', '结构设计-前端', '文件命名', '文件命名-前端', '技术选型']
 const isFront = (k) => k.endsWith('-前端')
 const kindLabel = (k) => k.replace('-前端', '（前端）')
@@ -286,7 +287,7 @@ Shell.init({ contexts: CONTEXTS, page: {
 
 // 一行对得怎么样：ok 对得上、diff 认到了但代码里的名字和架构起的英文名不一样、miss 目标里有代码里没有、extra 代码里有目标里没有、na 不算（没有对照、没有起名、不看的文件）
 // 线：{ a, b, kind }，a 是左边的行，b 是右边的行；只有一头的画到中间打个叉就停。单位照 lib/target.js 标的 st 算，属性和方法照文件上的 has 算
-const BOX = ['模块', '层', '夹', '聚合', '事项', '段']
+const BOX = ['模块', '层', '夹', '聚合', '主题', '事项', '段']
 const TAG = { diff: '名字不一样', miss: '代码里没有', extra: '目标里没有' }
 let FIT = { st: {}, lines: [] }, ONLY = false, SHUT = new Set()
 function fitOf(t) {
@@ -344,7 +345,7 @@ const xgroup = (cardId, t, name, rows) => { const g = cardId + '#g' + t, n = (ro
 function leftNode(n) {
   if (BOX.includes(n.kind)) return xcard(n.id, n.kind, n.label, n.en, n.kids.map(leftNode).join('') || '<div class="xn">没有</div>', '', n.note ?? '')
   const where = n.path ? '放在 ' + n.path : ''
-  const more = (n.code ? `<code>${esc(n.code)}</code>` : '') + (n.unnamed && NAMED ? '<span class="xt w">没起名</span>' : '')
+  const more = (n.code ? `<code>${esc(n.code)}</code>` : '') + (n.unnamed && NAMED[n.of] ? '<span class="xt w">没起名</span>' : '')
     + (n.st === 'split' ? `<span class="xt g">分在 ${n.places} 个文件里</span>` : '') + (n.st === 'misplaced' ? '<span class="xt g">放的位置不对</span>' : '')
   const attrs = (n.attrs ?? []).map((a, i) => xrow(n.id + '#a' + i, '', a.name, a.en, a.cls + (a.to ? '，指着 ' + a.to : ''))).join('')
   const methods = (n.methods ?? []).map((m, i) => xrow(n.id + '#m' + i, '', m.name, m.en, [m.in?.length ? '要给它：' + m.in.join('、') : '', m.throws?.length ? '会发出的错误：' + m.throws.join('、') : ''].filter(Boolean).join('；'))).join('')
@@ -425,7 +426,7 @@ function structSvg(W, st = STRUCTURE) {
   }
   // 只画一个模块看结构，不挑真主题；它的 ports/ 经端口向「别的模块」要东西
   const ex = st.modules.length ? [{ topic: '模块' }] : []
-  const tname = () => '<模块>/', tsub = '一个主题一个模块，每个都这样摆'
+  const tname = () => '<模块>/', tsub = '一个上下文一个模块，每个都这样摆'
   // 模块里的几块：外壳在上、应用、领域，没层的放最后；同一层里文件在前
   const RANK = { '外壳': 0, '应用': 1, '领域': 2 }
   const parts = [...(st.parts ?? [])].sort((a, b) => (RANK[a.layer] ?? 3) - (RANK[b.layer] ?? 3) || a.dir.endsWith('/') - b.dir.endsWith('/'))
@@ -597,7 +598,7 @@ function structureView(st = STRUCTURE) {
     ...(st.outside ?? []).map((o) => '<li><b>' + esc(o.name) + '</b>：' + esc(o.how) + '</li>'),
     // 模型在别的上下文的模块：标出归哪个上下文
     ...st.modules.filter((m) => m.context).map((m) => '<li class="xcx"><b>' + esc(modsDirOf(st) + m.dir + '/') + '</b>：模型在「' + esc(m.context) + '」上下文' + (m.holds ? '，' + esc(m.holds) : '') + '</li>') ].join('')
-  return '<p class="sub">代码照文件结构摆：src/ 里 bootstrap/、' + modsDirOf(st) + '、infras/；' + modsDirOf(st) + ' 一个主题一个模块，图上只画一个看结构，它经 ports/ 的端口向别的模块要东西；两条事件总线都在 infras/ 里，模块内那条每个模块各 new 一条，模块间那条整个后端一条；module.ts 只管装载（new 总线、接线），真用 infras/ 的总线和 HTTP 件的是 adapters/；箭头是谁依赖谁，虚线是模块之间、外面的东西经端口来往。下面一份文件结构小样，看每样东西放哪。存 代码/规范/结构设计.json；一个上下文定一次。</p>' +
+  return '<p class="sub">代码照文件结构摆：src/ 里 bootstrap/、' + modsDirOf(st) + '、infras/；' + modsDirOf(st) + ' 一个上下文一个模块（模块里的应用层再照主题分文件夹），图上只画一个看结构，它经 ports/ 的端口向别的模块（别的上下文）要东西；两条事件总线都在 infras/ 里，模块内那条每个模块各 new 一条，模块间那条整个后端一条；module.ts 只管装载（new 总线、接线），真用 infras/ 的总线和 HTTP 件的是 adapters/；箭头是谁依赖谁，虚线是模块之间、外面的东西经端口来往。下面一份文件结构小样，看每样东西放哪。存 代码/规范/结构设计.json；一个上下文定一次。</p>' +
     '<div class="card"><div class="cap">结构图 · 箭头是谁依赖谁</div><div class="struct-host">' + structSvg(structW, st) + '</div><ul class="notes">' + notes + '</ul></div>' +
     '<div class="card"><div class="cap">文件结构小样</div><pre class="code tree-sample">' + sampleTree(st.sample) + '</pre></div>'
 }
@@ -991,14 +992,14 @@ function render() {
   if (view === 'spec') return specPage(main)
   const T = TARGET[cx], t = T?.themes.find((x) => x.id === topic)
   if (!t) { main.innerHTML = `<div class="hd"><h1>架构与代码</h1><p class="none">${Object.keys(TARGET).length ? '左边选一个主题。' : DATA.WB ? '这个项目还没有照新写法（一个主题一个文件夹）写的业务模型。' : '单开这份小样时没有数据：在工作台里打开这一页看。'}</p></div>`; return }
-  NAMED = !!t.sum.named
+  NAMED = { 领域核心: !!t.sum.namedCore, [topic]: !!t.sum.namedTopic }
   FIT = fitOf(t)
   const s = t.sum, kinds = Object.entries(s.byKind).map(([k, v]) => `${k} ${v}`).join('、'), n = (k) => FIT.lines.filter((l) => l.kind === k).length
   const lg = (k, text, dash) => `<span class="lg" style="--c:var(--f${k})"><i${dash ? ' class="x"' : ''}></i>${text} <b>${n(k)}</b></span>`
   main.innerHTML = `<div class="hd"><h1>${esc(t.title)} <code>${esc(t.id)}</code></h1>
-<p>左边是照这个主题的业务模型排出来的目标代码结构，每一行先写业务上的名字，后面是架构角色起的英文名。右边是这个上下文现有的代码，照架构角色读代码以后写的对照列出来。中间的线说明每一样对得怎么样。</p>
+<p>左边是目标代码结构：一个上下文一个模块，领域层、端口和对外的入口是整个上下文的（选哪个主题都一样），应用层只展开这个主题，别的主题各占一行，点左边栏换过去看。每一行先写业务上的名字，后面是架构角色起的英文名。右边是这个上下文现有的代码，照架构角色读代码以后写的对照列出来。中间的线说明每一样对得怎么样。</p>
 <p class="sm">左边不另写文件，是照六个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。鼠标停在一行上，连着它的线和线另一头的那一行亮起来；点一行把它定住：两边不相干的卡片都收起，连着的那几行对到同一个高度，只画连着它的线；点空白处回到原样。线只连到类、命令、查询、响应和它们的属性、方法，模块、层、文件夹这几级收着的时候不画线，展开到里面才看得到。两头离得远的线只画两头和同一个号，亮起来的时候才画全。点卡片的头收起、展开。右边的文件点「看全文」，页面下面摆出它的全文。</p>
-<div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">业务模型里没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">目标里没有连到业务目的的 <b>${s.unasked}</b> 样</span>` : ''}${s.named ? (s.unnamed ? `<span style="color:var(--warn)">还没起英文名的 <b>${s.unnamed}</b> 样</span>` : '<span>英文名都起了</span>') : '<span style="color:var(--warn)">这个主题还没有起英文名</span>'}${codeSum(t.csum)}</div>${movesView(t.moves)}
+<div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">业务模型里没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">目标里没有连到业务目的的 <b>${s.unasked}</b> 样</span>` : ''}${s.namedCore ? (s.unnamedCore ? `<span style="color:var(--warn)">整个上下文一层还没起英文名的 <b>${s.unnamedCore}</b> 样</span>` : '<span>整个上下文一层的英文名都起了</span>') : '<span style="color:var(--warn)">这个上下文的领域核心还没有起英文名</span>'}${s.namedTopic ? (s.unnamedTopic ? `<span style="color:var(--warn)">这个主题还没起英文名的 <b>${s.unnamedTopic}</b> 样</span>` : '<span>这个主题的英文名都起了</span>') : '<span style="color:var(--warn)">这个主题还没有起英文名</span>'}${codeSum(t.csum)}</div>${movesView(t.moves)}
 <div class="fbar">${lg('ok', '对得上')}${lg('diff', '名字不一样')}${lg('miss', '代码里没有', true)}${lg('extra', '目标里没有', true)}<span class="sp"></span><label><input type="checkbox" id="only"${ONLY ? ' checked' : ''}>只看对不上的</label><button data-fold="open">全部展开</button><button data-fold="shut">全部收起</button></div></div>
 <div id="wrap"${ONLY ? ' class="only"' : ''}><section class="side l"><h2>目标代码结构</h2>${leftNode(t.mid)}</section><section class="side r"><h2>现有的代码</h2>${t.code.kids.length ? t.code.kids.map(rightNode).join('') : `<p class="none">${t.csum.linked ? '对照里没有列文件。' : '架构角色还没有读这个上下文的代码，所以右边是空的。'}</p>`}</section><svg id="lines"></svg></div><div id="codebox"></div>`
   draw()

@@ -27,7 +27,7 @@
       "领域"
     ]
   ],
-  "between": "一个主题一个模块；模块之间只通过对外的入口、端口和事件来往，不互相 import 里面的文件",
+  "between": "一个上下文一个模块；模块之间只通过对外的入口、端口和事件来往，不互相 import 里面的文件",
   "outside": [
     {
       "name": "政府门户",
@@ -41,7 +41,7 @@
   "modules": [
     {
       "topic": "g2",
-      "dir": "participant-file-and-funds"
+      "dir": "home-care"
     }
   ],
   "parts": [
@@ -53,7 +53,7 @@
     {
       "dir": "application/",
       "layer": "应用",
-      "holds": "一个业务事项一个文件夹，事项分了段的一段一个文件夹；里面分 commands/、queries/、handlers/、errors/；定时任务在 system-function/"
+      "holds": "一个主题一个文件夹，主题里一个业务事项一个文件夹，事项分了段的一段一个文件夹；里面分 commands/、queries/、handlers/、errors/；定时任务在主题文件夹下面的 system-function/"
     },
     {
       "dir": "domain/",
@@ -62,7 +62,7 @@
     },
     {
       "dir": "ports/",
-      "holds": "叫别的模块办事、向别的模块查的接口，一个对方模块一个"
+      "holds": "叫别的模块（别的上下文）办事、向它们和外面的系统查的接口，一个对方一个；同一个上下文里的主题之间没有端口"
     },
     {
       "dir": "application.ts",
@@ -104,8 +104,8 @@
       "line": "src/"
     },
     {
-      "line": "  participant-file-and-funds/",
-      "note": "一个主题一个模块，层在模块里面"
+      "line": "  home-care/",
+      "note": "一个上下文一个模块，层在模块里面"
     },
     {
       "line": "    application.ts",
@@ -116,8 +116,8 @@
       "line": "    ports/"
     },
     {
-      "line": "      service-claim-port.ts",
-      "note": "对着主题「服务发生与申报」的端口"
+      "line": "      government-portal-port.ts",
+      "note": "对着外面的系统「政府门户」的端口；同一个上下文里的主题之间没有端口"
     },
     {
       "line": "    domain/",
@@ -160,19 +160,23 @@
       "layer": "应用"
     },
     {
-      "line": "      registration-and-allocation/",
+      "line": "      participant-file-and-funds/",
+      "note": "一个主题一个文件夹；只有一个主题的上下文也套这一层"
+    },
+    {
+      "line": "        registration-and-allocation/",
       "note": "业务事项；事项分了段的，下面一段一个文件夹"
     },
     {
-      "line": "        commands/register.ts",
+      "line": "          commands/register.ts",
       "note": "命令"
     },
     {
-      "line": "        queries/find-file-by-aged-care-id.ts",
+      "line": "          queries/find-file-by-aged-care-id.ts",
       "note": "查询"
     },
     {
-      "line": "        errors/duplicate-participant.ts",
+      "line": "          errors/duplicate-participant.ts",
       "note": "命令里的检查发出的错误"
     },
     {

@@ -25,7 +25,7 @@ let n = 0
 function check(name, ok, detail) { n++; if (!ok) fails.push(name + (detail ? '\n    ' + String(detail).trim().split('\n').join('\n    ') : '')) }
 
 // —— dispatch ——
-let r = run('dispatch', brief('biz', { role: '业务建模', context: '后台', task: '后台/g1/g-1', stage: '业务', step: '写主题的业务', reads: ['a'], writes: ['上下文/后台/业务/模块业务/g1/问题空间解构.json'], stop: '停' }))
+let r = run('dispatch', brief('biz', { role: '业务建模', context: '后台', task: '后台/g1/g-1', stage: '业务', step: '写主题的业务', reads: ['a'], writes: ['上下文/后台/业务/问题/g1/问题空间解构.json'], stop: '停' }))
 check('dispatch：印派出和「现在就起」', r.code === 0 && r.out.includes('派出 业务建模') && r.out.includes(`派工/${today}-01.json`) && r.out.includes('现在就起业务建模'), r.out)
 check('dispatch：task 写派活的单位的键（带斜杠），不提醒', !r.out.includes('提醒'), r.out)
 check('dispatch：现场多一项、派工书存一份、日志记派出', read('现场.json').now.length === 1 && read('现场.json').now[0].step === '写主题的业务' && read(`派工/${today}-01.json`).role === '业务建模' && logs().at(-1).kind === '派出')
@@ -85,7 +85,7 @@ check('drop：两边都没有的编号报错', r.code === 1 && r.out.includes('q
 
 // —— 一个照新结构写的主题：done、note、pending 都照它 ——
 // 后台的主题 g1「报销」：事项 g-1 分两段（g-1.1「填单提交」、g-1.2「审核」），另有一步 g-1.3 不在段里；事项 g-2 没有分段；事项 g-3 只列了。g9 是旧写法的主题
-const TH = '上下文/后台/业务/模块业务/g1/'
+const TH = '上下文/后台/业务/问题/g1/', ANS = '上下文/后台/业务/答案/'
 write('项目.json', { name: '检查用', contexts: [{ id: 'c1', name: '后台' }], kernel: { concepts: [] } })
 write(TH + '主题.json', { title: '报销' })
 write(TH + '问题空间解构.json', { goals: [
@@ -95,8 +95,10 @@ write(TH + '问题空间解构.json', { goals: [
     { id: 'g-1.3', desc: '还没付的单子收得回来', optional: true, addressed: 'feature', who: '申请人', 'sub-goals': [] }] },
   { id: 'g-2', name: '部门预算的设立', desc: '每个部门一年有一笔预算', addressed: 'flow', 'sub-goals': [{ id: 'g-2.1', desc: '财务设好预算', stop: '一个成员的行为办得成：设预算' }] },
   { id: 'g-3', name: '出差借款的冲销', desc: '借的备用金都冲销清楚', scene: '小王借了五千元……' }] })
-write(TH + '应用层.json', { commands: [{ id: 'c-1', name: '交报销单' }], queries: [{ id: 'q-1', name: '看一张报销单' }] })
-write(TH + '成员.json', { members: [{ name: '报销单', behaviors: [{ id: 'b-1', name: '交上来' }] }], services: [{ id: 'ds-1', name: '算能报多少' }] })
+// 应用层在 答案/应用层/g1.json；成员一个根一个文件、领域服务一份，在 答案/领域核心/。命令的步骤用到 b-1、ds-1，算作这个主题用到的
+write(ANS + '应用层/g1.json', { commands: [{ id: 'c-1', name: '交报销单', steps: [{ kind: '调用行为', ref: 'b-1' }, { kind: '调用行为', ref: 'ds-1' }] }], queries: [{ id: 'q-1', name: '看一张报销单' }] })
+write(ANS + '领域核心/报销单.json', { name: '报销单', behaviors: [{ id: 'b-1', name: '交上来' }] })
+write(ANS + '领域核心/领域服务.json', { services: [{ id: 'ds-1', name: '算能报多少' }] })
 write('上下文/后台/业务/模块业务/g9.json', { topic: 'g9', title: '旧写法的主题' })
 
 // —— done：照派活的单位记 ——
@@ -127,7 +129,7 @@ check('note：约束号指着约束，命令、行为、领域服务的号指着
 r = run('note', '后台/g1', 'x', '--about', 'g-9.9')
 check('note：号在主题里找不到，报错，不记', r.code === 1 && r.out.includes('g-9.9') && cms().length === 6, r.out)
 check('note：主题是旧写法的报错；主题找不到的报错；没有那句话的说用法', run('note', '后台/g9', 'x').out.includes('旧写法') && run('note', '后台/g7', 'x').code === 1 && run('note', '后台/g1').out.includes('用法'))
-{ const s0 = read('现场.json'); write('现场.json', { ...s0, now: [...s0.now, { role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }] })
+{ const s0 = read('现场.json'); write('现场.json', { ...s0, now: [...s0.now, { role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/问题/g1/'] }] })
   r = run('note', '后台/g1', '这时候记')
   check('note：那个主题正被一个角色写着，报错「<角色>正在改这个主题，等它交回再记」', r.code === 1 && r.out.includes('业务建模正在改这个主题，等它交回再记') && cms().length === 6, r.out)
   write('现场.json', s0) }

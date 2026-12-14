@@ -29,6 +29,12 @@ const cases = [
     && main().includes('<i>为 </i><b>通知 › 审核结果通知申请人</b> <span class="ref">消息通知/n1/g-1</span>')
     && main().includes('照审核那一段出小样') && main().includes('60 分钟') && main().includes('25 分钟') && main().includes('上下文/报销系统/界面/r1/g-1.2.json')
     && !/还差 \d+ 天/.test(main()) && !main().includes('第一期') && !main().includes(' 到 ')],
+  ['「现在」卡：读、写的文件和停在哪默认收着，点「派工书」那一行展开这一张，再点收起；别的卡不动', () => {
+    const k = (main().match(/data-now="([^"]+)"/) || [])[1]
+    const tog = () => click({ closest: (sel) => sel === '[data-now]' ? { dataset: { now: k } } : null })
+    const shut = count(/class="more"/g) === 3 && count(/class="more open"/g) === 0 && count(/<i class="car">▸<\/i><b>派工书<\/b>/g) === 3
+    tog(); const one = count(/class="more open"/g) === 1 && count(/class="more"/g) === 2 && main().includes('data-now="' + k + '" title="点了收起"><span><i class="car">▾</i>')
+    tog(); return shut && one && count(/class="more open"/g) === 0 }],
   ['「现在」卡：段的活画它的四个阶段，在做的那一个标黄、写谁在干；界面的提示带小样定了几屏', () => {
     const card = between('照审核那一段出小样', '停在 ')
     return card.includes('class="sg done" title="业务：做完">业务 ✓</span>') && card.includes('class="sg doing" title="界面：在做，小样 0 / 2 屏定下，UI 设计在干">界面 ●</span>') && card.includes('class="sg todo" title="编码：没到">编码 ○</span>') && card.includes('<span class="role UI设计">UI 设计</span> 在干界面')

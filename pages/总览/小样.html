@@ -53,6 +53,10 @@ h2 .zoom{margin-left:auto;display:flex;gap:4px}
 .now .files i{font-style:normal;color:var(--ink-3);margin-right:4px}
 .now .files b{color:var(--ink)}
 .now .files a{color:var(--accent);text-decoration:none}
+.now .more{grid-column:1/-1;display:none;gap:6px;grid-template-columns:1fr}
+.now .more.open{display:grid}
+.now .files.tog{cursor:pointer;user-select:none}
+.now .files.tog:hover b{color:var(--accent)}
 .now .files .ref{font:11.5px ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3)}
 .idle{color:var(--ink-3)}
 /* 四个阶段：一个阶段一枚，绿的做完、黄的在做、灰的没到；「现在」卡和进度共用 */
@@ -321,6 +325,9 @@ const setPick = (v) => { pickOpen = v; try { sessionStorage.setItem('dt.pick', v
 // 「在这里选」那张表里收起来的组（业务模块记 cx:名，业务主题记 tp:模块/主题）；默认都展开
 const pickFold = (() => { try { return new Set(JSON.parse(sessionStorage.getItem('dt.pickFold') || '[]')) } catch { return new Set() } })()
 const toggleFold = (k) => { pickFold.has(k) ? pickFold.delete(k) : pickFold.add(k); try { sessionStorage.setItem('dt.pickFold', JSON.stringify([...pickFold])) } catch {} }
+// 在干的卡上「读、写的文件和停在哪」默认收着，点那一行展开；展开了哪几张（键是角色和派出的时刻）记在 sessionStorage 里，页面重新载入、重画以后照旧
+const nowOpen = (() => { try { return new Set(JSON.parse(sessionStorage.getItem('dt.nowOpen') || '[]')) } catch { return new Set() } })()
+const toggleNow = (k) => { nowOpen.has(k) ? nowOpen.delete(k) : nowOpen.add(k); try { sessionStorage.setItem('dt.nowOpen', JSON.stringify([...nowOpen])) } catch {} }
 const DATE = NOW_TS.slice(0, 10), NOW = +new Date(NOW_TS.replace(' ', 'T'))
 const T = (hm) => +new Date(`${DATE}T${hm}:00`)
 const hm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
@@ -388,19 +395,21 @@ function nowView() {
   if (!ns.length) return `<div class="card"><p class="idle" style="margin:0">没人在干。我照做不做和先后提一件，你说做就派。</p></div>`
   return ns.map(nowCard).join('')
 }
-// 一个角色一张卡：在做哪一步、为哪一件活、这一件活四个阶段到哪了、读写哪些文件、停在哪
+// 一个角色一张卡：在做哪一步、为哪一件活、这一件活四个阶段到哪了；读写哪些文件、停在哪收在一行后面，点了才展开，因为派工书的这几样常常很长，会把下面的泳道和等你答挤出一屏
 function nowCard(n) {
   const f = (cap, xs) => xs?.length ? `<span><i>${cap}</i>${xs.map((x) => `<code>${esc(x)}</code>`).join('、')}</span>` : ''
   const w = workOf(n.task, n.role)
   const forLine = w ? `<div class="files"><span><i>为 </i><b>${esc(w.text)}</b> <span class="ref">${esc(n.task)}</span> <a href="#progress">看进度 ›</a></span></div>`
     : n.task ? `<div class="files"><span><i>为 </i><b>${esc(n.task)}</b></span></div>` : ''
   const st = stagesOf(w)
+  const key = n.role + '@' + n.since, open = nowOpen.has(key)
   const stageLine = st ? `<div class="files"><span><i>到哪了 </i>${stageChips(st, w.unit?.mockup)}</span></div>` : ''
   return `<div class="card"><div class="now">
       ${role(n.role)}<div class="big">${esc(n.step)}</div><div class="since">${cxt(n.context)} · 从 ${esc(n.since.slice(11))} 起，${mins(n.since)} 分钟</div>
       ${forLine}${stageLine}
-      <div class="files">${f('读 ', n.reads)}${f('写 ', n.writes)}</div>
-      <div class="files"><span><i>停在 </i>${esc(n.stop)}</span></div>
+      <div class="files tog" data-now="${esc(key)}" title="${open ? '点了收起' : '点了展开'}"><span><i class="car">${open ? '▾' : '▸'}</i><b>派工书</b> <i>读 ${n.reads?.length ?? 0} 样、写 ${n.writes?.length ?? 0} 样，停在哪</i></span></div>
+      <div class="more${open ? ' open' : ''}"><div class="files">${f('读 ', n.reads)}${f('写 ', n.writes)}</div>
+      <div class="files"><span><i>停在 </i>${esc(n.stop)}</span></div></div>
     </div></div>`
 }
 
@@ -624,6 +633,8 @@ function bind() {
     if (zb) { lzoom = +zb.dataset.z; render(); return }
     const pk = ev.target.closest('button[data-pick]')
     if (pk) { setPick(!pickOpen); render(); return }
+    const nw = ev.target.closest('[data-now]')
+    if (nw) { toggleNow(nw.dataset.now); render(); return }
     const fd = ev.target.closest('[data-fold]')
     if (fd) { toggleFold(fd.dataset.fold); render(); return }
     const dz = ev.target.closest('button[data-dz]')

@@ -5,13 +5,14 @@
 // 查什么：
 //   全部    每份 .json 读不读得出（原料/、_wip/ 不看）
 //   业务    分了子主题的主题：子主题号重不重复、撞不撞主题号，每个子主题有没有概念文件，子主题之间的线两头在不在，子文件夹里有没有图上没有的文件
-//           业务/流程/ 下的流程文件是旧写法，不再查里面：只提醒一句「旧写法的流程文件，主题改写时把内容并进主题的六个文件」
-//           全局图：写没写整个上下文的背景（提醒）
-//           模块业务：新写法是一个主题一个文件夹 模块业务/<主题>/，里面固定六个文件（主题、问题空间解构、应用层、成员、mapping、待定）。每个文件夹交给 tools/check-theme.js 查，
-//           它查哪几条用 node tools/check-theme.js --list 看；报出来的每一句最后的〔〕里是那一条的号。这里另查四样：文件夹的名字是不是全局图上的主题（不是是错）；
-//           同一个主题是不是又有文件夹又有旧写法的单个文件（是错）；新写法的主题是不是还留着概念文件（提醒，概念图由页面照成员文件算）；
+//           业务/流程/ 下的流程文件是旧写法，不再查里面：只提醒一句「旧写法的流程文件，主题改写时把内容并进主题」
+//           全局图（业务/问题/全局图.json）：写没写整个上下文的背景（提醒）
+//           问题和答案（文件怎么摆见 lib/layout.js）：问题/<主题>/ 里是主题、问题空间解构、mapping、待定（和人留的 留言.json），答案/应用层/<主题>.json 是这个主题的应用层，
+//           答案/领域核心/ 是整个上下文的成员（一个根成员一个文件）和 领域服务.json。交给 tools/check-theme.js 查：整个上下文的领域核心查一次（mode core），每个主题查一次（mode theme）；
+//           它查哪几条用 node tools/check-theme.js --list 看；报出来的每一句最后的〔〕里是那一条的号。这里另查几样：问题/ 下文件夹的名字是不是全局图上的主题（不是是错）；
+//           同一个主题是不是又有 问题/<主题>/ 又有旧写法的单个文件（是错）；还留着搬之前的摆法（模块业务/<主题>/ 文件夹，业务/全局图.json、业务/路线/ 没挪进 问题/）的（是错，用搬家的脚本搬）；
+//           新写法的主题是不是还留着概念文件（提醒，概念图由页面照领域核心算）；
 //           目的、约束的出处（source）里写着的代码文件是不是也出现在别的主题的出处里（提醒，可能有一句放错了主题）。
-//           跨主题对名字（提醒）：一步外部查询、外部命令指着同一个上下文里另一个照六个文件写的主题时，那个主题里有没有叫这个名字的命令或者查询，它的 exposed-to 里有没有这边主题的名字。
 //           旧写法是一个主题一个文件 模块业务/<主题>.json：只提醒一句「这个主题还是旧写法，要照新结构改写」，里面不再查；它的概念文件也不再查
 //   界面    新写法：一个派活的单位一份 界面/<主题>/<号>.json，屏的小样在 界面/<主题>/<号>/。查：文件夹名是不是照新结构写的主题；topic、goal 和文件夹名、文件名对不对得上；
 //           号是不是这个主题里的一个派活的单位（事项下面第一层的段，或者事项）；屏号（几个视角之间也算）、问题号有没有重复；每一屏的小样文件在不在；
@@ -21,17 +22,21 @@
 //           直接放在 界面/ 下面的 json 不是照新结构放的小样：每一份提醒一句要放进主题的文件夹，不往下查
 //   做不做  工作区根下 做不做和先后.json（人在业务页上填的）：读不读得出、decision 是不是做、不做、再看、一个事项有没有两行、「做」的 order 是不是 1 起的正整数、
 //           有没有重号（错）；「不做」「再看」写了 order、一行指着的上下文、主题、业务事项找不到（提醒）
-//   架构    名字文件（模型/<主题>/名字.json）：指着的东西业务模型里有没有（成员的属性、行为，领域服务的方法也查）、名字的写法对不对、重没重名；还有没起名的只提醒
-//           结构设计（代码/规范/结构设计.json）里一个主题的文件夹（modules 的 dir）和这个主题名字文件的 module 是不是一样（提醒：页面只认名字文件的 module）
+//   架构    名字文件两种（一个上下文一个模块）：模型/领域核心/名字.json（整个上下文一份：模块、成员、领域服务、领域层的错误、端口）、模型/<主题>/名字.json（一个主题一份：主题的文件夹、事项、段、
+//           命令和查询、事件、应用层的错误）。查指着的东西业务模型里有没有（成员的属性、行为，领域服务的方法也查）、名字的写法对不对、重没重名（应用层的类不和领域核心那一份的重名，
+//           各个主题的事件、主题的文件夹在一个上下文里不重名）、哪一样写错了那一份；还有没起名的只提醒。还是一个主题一个模块的老名字文件（写着 module、members、services、ports）报错，用搬家的脚本搬
+//           结构设计（代码/规范/结构设计.json）里这个上下文的主题对着的模块文件夹（modules 的 dir）和领域核心那一份的 module 是不是一样（提醒：页面只认名字文件的 module）
 //   规范    代码/规范/ 下只认五个文件名：结构设计、文件命名、技术选型，有前端的上下文另有 结构设计-前端、文件命名-前端；别的文件名页面不读（提醒）。
 //           结构设计.json 讲后端，老项目里还在这一份写着 kind「前端」的，提醒挪进 结构设计-前端.json
-//           对照（代码/对照.json）：指着的主题、英文名在不在；认不出的写没写它是什么；一个文件列没列两次；
+//           对照（代码/对照.json）：指着的那一份名字文件（「领域核心」或者主题号）、英文名在不在，指错了那一份的说该写哪一份；认不出的写没写它是什么；一个文件列没列两次；
 //           has（类里的属性和方法各认到目标的哪一样）的形状、is 指着的目标里那个类有没有；对着成员或者领域服务的文件没写 has 的只提醒
 const fs = require('node:fs')
 const path = require('node:path')
 const { check: checkTheme } = require('./check-theme.js')
-const { checkNames, checkMap, targetOf, unitsByName, itemsOf, unitGoalIds } = require('../lib/target.js')
-const { themes } = require('../lib/project.js')
+const { CORE, EMPTY_TOPIC, checkCoreNames, checkTopicNames, checkMap, targetOf, unitsByName, itemsOf, unitGoalIds } = require('../lib/target.js')
+const { themes, namesFor, ctxOf, namesPath } = require('../lib/project.js')
+const MOVE_NAMES = '这一份还是一个主题一个模块时的名字文件（写着 module、members、services、ports）：一个上下文一个模块以后，模块、成员、领域服务、端口的名字写在 模型/领域核心/名字.json，这一份只留 folder、items、stages、features、events、errors。用搬家的脚本「名字和对照提到上下文一层.js」搬（node <脚本> <工作区>，搬名字文件和对照），或者照这个样子手改。'
+const layout = require('../lib/layout.js')
 
 const [dirArg, onlyCx] = process.argv.slice(2)
 if (!dirArg || !fs.existsSync(path.join(dirArg, '项目.json'))) { console.error('用法：node tools/check.js <工作区> [<上下文名>]（工作区是放着 项目.json 的目录）'); process.exit(1) }
@@ -71,8 +76,9 @@ const cxDir = (cx) => path.join(P, '上下文', cx)
 const IDX = {}
 for (const cx of names) {
   const c = cxDir(cx), ix = (IDX[cx] = { themes: {} })
-  for (const t of dirsIn(path.join(c, '业务', '模块业务'))) {
-    const part = (f) => { const fp = path.join(c, '业务', '模块业务', t, f + '.json'); return (exists(fp) ? load(fp, cx, '业务') : null) ?? {} }
+  const b = path.join(c, '业务')
+  for (const t of layout.topicsIn(b, dirsIn)) {
+    const part = (f) => { const fp = f === '应用层' ? layout.appFile(b, t) : path.join(layout.themeDir(b, t), f + '.json'); return (exists(fp) ? load(fp, cx, '业务') : null) ?? {} }
     const goals = new Set(), steps = new Set(), acts = new Set(), list = (x) => (Array.isArray(x) ? x : [])
     ;(function walk(l) { for (const g of list(l)) if (g && typeof g === 'object') { if (g.id) { goals.add(g.id); if ((Array.isArray(g.who) ? g.who : [g.who]).some((w) => typeof w === 'string' && w.trim())) steps.add(g.id) } walk(g['sub-goals']) } })(part('问题空间解构').goals)
     const app = part('应用层')
@@ -91,10 +97,11 @@ for (const cx of names) {
 
   // —— 业务 ——
   // 业务/流程/ 下的流程文件是旧写法：里面不再查，只提醒一句
-  for (const { file } of jsonIn(path.join(c, '业务', '流程'))) say('提醒', cx, '业务', file, '旧写法的流程文件，主题改写时把内容并进主题的六个文件')
+  for (const { file } of jsonIn(path.join(c, '业务', '流程'))) say('提醒', cx, '业务', file, '旧写法的流程文件，主题改写时把内容并进主题（问题/<主题>/ 和 答案/）')
 
   // 子主题：主题那份概念文件里有 subs 的，每个子主题一份 概念/<主题>/<子主题>.json
-  const cdir = path.join(c, '业务', '概念'), gp = path.join(c, '业务', '全局图.json')
+  const B = path.join(c, '业务'), LB = layout.at(B)
+  const cdir = path.join(B, '概念'), gp = LB.map
   const gmap = exists(gp) ? load(gp, cx, '业务') : null, topicList = gmap?.topics ?? []
   if (topicList.length && !String(gmap.background ?? '').trim()) say('提醒', cx, '业务', gp, '全局图没写背景（background）：用一两句话写整个上下文所处的情形')
   const topicIds = topicList.map((t) => t.id), topicTitles = topicList.map((t) => t.title)
@@ -122,52 +129,59 @@ for (const cx of names) {
   }
   for (const x of dups(allSubs.map((a) => a.id))) say('错', cx, '业务', allSubs.find((a) => a.id === x).file, `子主题号 ${x} 在几个主题里都用了`)
 
-  // —— 模块业务：新写法一个主题一个文件夹，里面固定六个文件，交给 tools/check-theme.js 查；旧写法（一个主题一个文件）只提醒一句 ——
-  const mdir = path.join(c, '业务', '模块业务'), themeDirs = dirsIn(mdir)
+  // —— 问题和答案：整个上下文的领域核心交给 tools/check-theme.js 查一次，每个主题（问题/<主题>/ 和它的应用层）各查一次；旧写法（一个主题一个文件）只提醒一句 ——
+  const mdir = path.join(B, '模块业务'), themeDirs = layout.topicsIn(B, dirsIn)
+  // 搬之前的摆法还留着的：模块业务/<主题>/ 文件夹、业务/全局图.json、业务/路线/。工具和页面只读新摆法，这几样不读
+  const MOVE = '先搬成新摆法：问题/全局图.json、问题/路线/、问题/<主题>/，答案/应用层/<主题>.json，答案/领域核心/（一个根成员一个文件，行为、领域服务的号在整个上下文里重新排）'
+  for (const t of dirsIn(mdir)) say('错', cx, '业务', path.join(mdir, t), `模块业务/${t}/ 还是搬之前的摆法（一个主题一个文件夹六个文件），工具和页面不读它：${MOVE}`)
+  if (exists(path.join(B, '全局图.json'))) say('错', cx, '业务', path.join(B, '全局图.json'), `全局图在 业务/问题/全局图.json，这一份工具和页面不读：${exists(gp) ? '两份都在，拿掉这一份' : MOVE}`)
+  if (exists(path.join(B, layout.ROUTE_DIR))) say('错', cx, '业务', path.join(B, layout.ROUTE_DIR), `路线在 业务/问题/路线/，这个文件夹工具和页面不读：${MOVE}`)
   // 目的、约束的出处里写着的代码文件：同一个文件出现在两个主题的出处里，可能有一句放错了主题
   const codeIn = (t) => [...new Set(String(t ?? '').match(/[\w\-./\\]+\.(?:tsx?|jsx?|vue|py|java|cs|go|rb|php|kt|swift|sql)\b/g) ?? [])]
   const walkGoals = (list, out = []) => { for (const g of Array.isArray(list) ? list : []) if (g && typeof g === 'object') { out.push(g); walkGoals(g['sub-goals'], out) } return out }
-  const sourced = (topic) => { const gf = path.join(mdir, topic, '问题空间解构.json'), d = exists(gf) ? load(gf, cx, '业务') : null; return walkGoals(d?.goals).flatMap((g) => [g, ...(Array.isArray(g.constraints) ? g.constraints : [])]).filter((x) => x && typeof x === 'object') }
+  const sourced = (topic) => { const gf = path.join(layout.themeDir(B, topic), '问题空间解构.json'), d = exists(gf) ? load(gf, cx, '业务') : null; return walkGoals(d?.goals).flatMap((g) => [g, ...(Array.isArray(g.constraints) ? g.constraints : [])]).filter((x) => x && typeof x === 'object') }
   const srcTopics = new Map()
   for (const t of themeDirs) for (const x of sourced(t)) for (const p of codeIn(x.source)) srcTopics.set(p, (srcTopics.get(p) ?? new Set()).add(t))
+  const at = (f) => (path.isAbsolute(f) ? f : path.join(B, f))
+  // 领域核心有错时，用到它的主题算不出目标代码结构；整个上下文查一次。
+  // 只说同一个上下文里不该叫别的主题的命令、查询（步10、动5）的错不碍着算目标代码结构，名字文件、对照照样查
+  const SHAPE_OK = new Set(['步10', '动5']), hard = (l) => l.filter((e) => !SHAPE_OK.has(e.code)).length
+  const core = (exists(LB.a) || themeDirs.length) ? checkTheme(B, { mode: 'core' }) : { errs: [], warns: [] }
+  for (const e of core.errs) say('错', cx, '业务', at(e.file), `${e.msg}〔${e.code}〕`)
+  for (const w of core.warns) say('提醒', cx, '业务', at(w.file), `${w.msg}〔${w.code}〕`)
+  const themeErrs = new Map()
+  // 名字文件：领域核心那一份、每个主题那一份，都读出来（读不出的上面已经报过）；算目标代码结构用的整个上下文
+  const TS = themes(B).filter((x) => x.folder), ctx = TS.length ? ctxOf(cx, TS, TS[0].core) : null
+  const coreNf = namesPath(c, CORE), NM = { core: exists(coreNf) ? load(coreNf, cx, '架构') : null, topics: {} }
+  for (const t of themeDirs) { const nf = namesPath(c, t); NM.topics[t] = exists(nf) ? load(nf, cx, '架构') : null }
+  const oldNames = (d) => d && typeof d === 'object' && ['module', 'members', 'services', 'ports'].some((k) => k in d)
   for (const t of themeDirs) {
-    const dir = path.join(mdir, t), old = path.join(mdir, t + '.json'), cf = path.join(cdir, t + '.json')
-    if (topicIds.length && !topicIds.includes(t)) say('错', cx, '业务', path.join(dir, '主题.json'), `${t} 不是全局图上的主题：文件夹的名字要写主题号`)
-    if (exists(old)) say('错', cx, '业务', old, `主题 ${t} 已经有新写法的文件夹 模块业务/${t}/，这一份旧写法的文件拿掉：两样都在时页面只认文件夹`)
-    if (exists(cf) && !Array.isArray(load(cf, cx, '业务')?.subs)) say('提醒', cx, '业务', cf, `主题 ${t} 是新写法：概念图由页面照成员文件（成员.json）算，这一份概念文件拿掉`)
-    const r = checkTheme(dir)
-    for (const e of r.errs) say('错', cx, '业务', path.join(dir, e.file), `${e.msg}〔${e.code}〕`)
-    for (const w of r.warns) say('提醒', cx, '业务', path.join(dir, w.file), `${w.msg}〔${w.code}〕`)
-    // 架构角色起的英文名（模型/<主题>/名字.json）：有这份文件才查；业务文件自己有错的先不查
-    const nf = path.join(c, '模型', t, '名字.json')
-    if (exists(nf) && !r.errs.length) {
-      const names = load(nf, cx, '架构'), th = themes(path.join(c, '业务')).find((x) => x.topic === t)
-      if (names && th) { const n = checkNames(th.data, names); for (const e of n.errs) say('错', cx, '架构', nf, e); for (const w of n.warns) say('提醒', cx, '架构', nf, w) }
+    const dir = layout.themeDir(B, t), old = path.join(mdir, t + '.json'), cf = path.join(cdir, t + '.json')
+    if (topicIds.length && !topicIds.includes(t)) say('错', cx, '业务', path.join(dir, '主题.json'), `${t} 不是全局图上的主题：问题/ 下文件夹的名字要写主题号`)
+    if (exists(old)) say('错', cx, '业务', old, `主题 ${t} 已经有新写法的 问题/${t}/，这一份旧写法的文件拿掉：两样都在时页面只认新写法`)
+    if (exists(cf) && !Array.isArray(load(cf, cx, '业务')?.subs)) say('提醒', cx, '业务', cf, `主题 ${t} 是新写法：概念图由页面照领域核心（答案/领域核心/）算，这一份概念文件拿掉`)
+    const r = checkTheme(dir, { mode: 'theme' })
+    themeErrs.set(t, hard(r.errs) + hard(core.errs))
+    for (const e of r.errs) say('错', cx, '业务', at(e.file), `${e.msg}〔${e.code}〕`)
+    for (const w of r.warns) say('提醒', cx, '业务', at(w.file), `${w.msg}〔${w.code}〕`)
+    // 架构角色起的英文名（模型/<主题>/名字.json）：有这份文件才查；业务文件自己有错的先不查。还是一个主题一个模块的老样子的，只说一句怎么搬
+    const nf = namesPath(c, t)
+    if (oldNames(NM.topics[t])) say('错', cx, '架构', nf, MOVE_NAMES)
+    else if (NM.topics[t] && !themeErrs.get(t)) {
+      const th = TS.find((x) => x.topic === t)
+      if (th) { const n = checkTopicNames(th.data, namesFor(NM, t), ctx); for (const e of n.errs) say('错', cx, '架构', nf, e); for (const w of n.warns) say('提醒', cx, '架构', nf, w) }
     }
     const shared = [...new Set(sourced(t).flatMap((x) => codeIn(x.source)))].filter((p) => [...(srcTopics.get(p) ?? [])].some((o) => o !== t))
     if (shared.length) say('提醒', cx, '业务', path.join(dir, '问题空间解构.json'), `出处里写着的 ${shared.join('、')} 也在别的主题（${[...new Set(shared.flatMap((p) => [...srcTopics.get(p)]).filter((o) => o !== t))].join('、')}）的出处里：看一看是不是有一句目的或者约束放错了主题`)
   }
-  // 跨主题对名字：一个主题的一步外部查询、外部命令指着同一个上下文里另一个照六个文件写的主题，那边要有叫这个名字的命令或者查询，并且标了给这边调用。只提醒：一次只读一个主题的检查查不到这里
-  {
-    const all = themes(path.join(c, '业务')).filter((x) => x.folder), byTitle = new Map(all.map((x) => [String(x.data.title ?? '').trim(), x]))
-    const list = (x) => (Array.isArray(x) ? x : [])
-    for (const th of all) {
-      const me = String(th.data.title ?? '').trim(), af = path.join(mdir, th.topic, '应用层.json')
-      for (const k of ['commands', 'queries', 'handlers', 'scheduled-sys-jobs']) for (const o of list(th.data[k])) list(o?.steps).forEach((s, i) => {
-        if (!s || (s.kind !== '外部查询' && s.kind !== '外部命令') || typeof s.ref?.topic !== 'string') return
-        const other = byTitle.get(s.ref.topic.trim()); if (!other || other.topic === th.topic) return
-        const hit = [...list(other.data.commands), ...list(other.data.queries)].find((x) => x?.name === s.ref.title)
-        const where = `${o.id}「${o.name ?? ''}」第 ${i + 1} 步指着主题 ${other.topic}「${s.ref.topic}」的「${s.ref.title ?? ''}」`
-        if (!hit) say('提醒', cx, '业务', af, `${where}：那个主题里没有叫这个名字的命令或者查询。两边的名字要一字不差，对一下是哪一边写得不对`)
-        else if (!list(hit['exposed-to']).includes(me)) say('提醒', cx, '业务', af, `${where}：那边的 ${hit.id} 没有在 exposed-to 里写「${me}」，还没有标成给这个主题调用`)
-      })
-    }
+  // 领域核心那一份名字文件（整个上下文一份）：领域核心的业务文件有错的先不查；老样子的主题名字文件还没搬的也先不查（搬的时候会合进来）
+  if (NM.core && ctx && !hard(core.errs) && !themeDirs.some((t) => oldNames(NM.topics[t]))) {
+    const n = checkCoreNames(namesFor(NM, ''), ctx); for (const e of n.errs) say('错', cx, '架构', coreNf, e); for (const w of n.warns) say('提醒', cx, '架构', coreNf, w)
   }
-  // 一个主题的文件夹名只认名字文件的 module：结构设计里写的不一样的提醒
-  const stFile = path.join(c, '代码', '规范', '结构设计.json')
-  if (exists(stFile)) for (const m of Array.isArray(load(stFile, cx, '架构')?.modules) ? load(stFile, cx, '架构').modules : []) {
-    const nf = m?.topic ? path.join(c, '模型', String(m.topic), '名字.json') : null, mod = nf && exists(nf) ? load(nf, cx, '架构')?.module : null
-    if (typeof mod === 'string' && mod.trim() && m.dir !== mod) say('提醒', cx, '架构', stFile, `modules 里主题 ${m.topic} 的文件夹写的是「${m.dir ?? ''}」，这个主题的名字文件里 module 是「${mod}」：页面算每一样该放在哪只认名字文件的 module，这里照它写`)
+  // 一个上下文一个模块，模块的文件夹名只认领域核心那一份名字文件的 module：结构设计里这个上下文的主题对着的模块文件夹写的不一样的提醒
+  const stFile = path.join(c, '代码', '规范', '结构设计.json'), mod = typeof NM.core?.module === 'string' && NM.core.module.trim() ? NM.core.module : null
+  if (exists(stFile) && mod) for (const m of Array.isArray(load(stFile, cx, '架构')?.modules) ? load(stFile, cx, '架构').modules : []) {
+    if (m?.topic && themeDirs.includes(String(m.topic)) && m.dir !== mod) say('提醒', cx, '架构', stFile, `modules 里主题 ${m.topic} 的文件夹写的是「${m.dir ?? ''}」，这个上下文的模块在 模型/领域核心/名字.json 里叫「${mod}」：一个上下文一个模块，页面算每一样该放在哪只认名字文件的 module，这里照它写`)
   }
   // 规范：一个上下文的 代码/规范/ 下只认五个文件名；结构设计.json 讲后端，前端的写在 结构设计-前端.json
   const specDir = path.join(c, '代码', '规范'), SPEC_FILES = ['结构设计', '结构设计-前端', '文件命名', '文件命名-前端', '技术选型'].map((k) => k + '.json')
@@ -177,13 +191,16 @@ for (const cx of names) {
   const mapFile = path.join(c, '代码', '对照.json')
   if (exists(mapFile)) {
     let map = load(mapFile, cx, '架构'); const index = {}
-    // 业务文件有错的主题不算它的目标代码结构（上面已经报了错），对照里指着它的不查
-    for (const th of themes(path.join(c, '业务')).filter((x) => x.folder && !checkTheme(path.join(mdir, x.topic)).errs.length)) { const nf = path.join(c, '模型', th.topic, '名字.json'), names = exists(nf) ? load(nf, cx, '架构') : null; index[th.topic] = names ? unitsByName(targetOf(th.data, names).mid) : null }
-    const broken = new Set(themeDirs.filter((t) => !(t in index)))
+    // 业务文件有错的主题不算它的目标代码结构（上面已经报了错），对照里指着它的不查；领域核心有错的，指着上下文一层的也不查。还没搬的老名字文件也先不查对照
+    const stale = themeDirs.some((t) => oldNames(NM.topics[t]))
+    if (ctx && !hard(core.errs) && !stale) index[CORE] = NM.core ? unitsByName(targetOf(EMPTY_TOPIC(), namesFor(NM, ''), ctx).mid, CORE) : null
+    if (!stale) for (const th of TS.filter((x) => !themeErrs.get(x.topic))) index[th.topic] = NM.topics[th.topic] ? unitsByName(targetOf(th.data, namesFor(NM, th.topic), ctx).mid, th.topic) : null
+    const broken = new Set([...themeDirs.filter((t) => !(t in index)), ...(CORE in index || stale ? [] : [CORE])])
+    if (stale) map = null
     if (map && Array.isArray(map.files)) map = { ...map, files: map.files.filter((e) => !(Array.isArray(e?.is) && e.is.some((x) => broken.has(x?.topic)))) }
     if (map) { const r = checkMap(map, index); for (const e of r.errs) say('错', cx, '架构', mapFile, e); for (const w of r.warns) say('提醒', cx, '架构', mapFile, w) }
   }
-  for (const { name, file } of jsonIn(mdir)) if (!themeDirs.includes(name)) say('提醒', cx, '业务', file, '这个主题还是旧写法，要照新结构改写：一个主题一个文件夹 模块业务/<主题>/，里面固定六个文件')
+  for (const { name, file } of jsonIn(mdir)) if (!themeDirs.includes(name)) say('提醒', cx, '业务', file, '这个主题还是旧写法，要照新结构改写：问题/<主题>/ 里是主题、问题空间解构、mapping、待定，应用层写在 答案/应用层/<主题>.json，成员和领域服务写进 答案/领域核心/')
 
   // —— 界面 ——
   // 直接放在 界面/ 下面的 json：页面不读它，每一份提醒一句，不往下查
@@ -191,7 +208,7 @@ for (const cx of names) {
   for (const { file } of jsonIn(udir)) say('提醒', cx, '界面', file, '界面/ 下面的小样要放在主题的文件夹里：界面/<主题>/<号>.json')
   for (const topic of dirsIn(udir)) {
     const tdir = path.join(udir, topic), th = IDX[cx].themes[topic]
-    if (!th) { say('错', cx, '界面', tdir, `界面/${topic}/ 这个文件夹的名字不是照新结构写的主题（业务/模块业务/ 下没有 ${topic}/）：新写法的小样放在 界面/<主题>/<号>.json`); continue }
+    if (!th) { say('错', cx, '界面', tdir, `界面/${topic}/ 这个文件夹的名字不是照新结构写的主题（业务/问题/ 下没有 ${topic}/）：新写法的小样放在 界面/<主题>/<号>.json`); continue }
     const units = th.items.flatMap((it) => it.units.map((u) => ({ ...u, item: it.id })))
     for (const { name: goal, file } of jsonIn(tdir)) {
       const d = load(file, cx, '界面'); if (!d) continue
@@ -231,7 +248,7 @@ for (const cx of names) {
         if (more.length || !ono) return say('错', cx, '界面', file, `${where}：别的小样写成 <上下文>/<主题>/<号>，指到那一份里的一屏写成 <上下文>/<主题>/<号>/<屏 id>`)
         if (!IDX[ocx]) return say('错', cx, '界面', file, `${where}：项目里没有上下文「${ocx}」`)
         const oth = IDX[ocx].themes[otopic]
-        if (!oth) return say('错', cx, '界面', file, `${where}：上下文「${ocx}」的 业务/模块业务/ 下没有照新结构写的主题 ${otopic}`)
+        if (!oth) return say('错', cx, '界面', file, `${where}：上下文「${ocx}」的 业务/问题/ 下没有照新结构写的主题 ${otopic}`)
         if (!oth.items.some((it) => it.units.some((u) => u.id === ono))) return say('错', cx, '界面', file, `${where}：主题 ${otopic} 的树上没有这个派活的单位 ${ono}`)
         const of = path.join(cxDir(ocx), '界面', otopic, ono + '.json')
         if (!exists(of)) return say('提醒', cx, '界面', file, `${where}：那一段的小样还没有出（${rel(of)}）`)

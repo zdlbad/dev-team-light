@@ -93,7 +93,7 @@ http.createServer(async (req, res) => {
       const item = url.searchParams.get('item')
       if (item) { try { return send(res, 200, ganttHtml(PROJECTS[proj], { title: item, context: url.searchParams.get('cx') ?? '', items: [item] }).html) } catch (e) { return send(res, 400, '出不了图：' + e.message, text) } }
       const file = url.searchParams.get('file') ?? '', cx = url.searchParams.get('cx') ?? ''
-      const p = path.join(PROJECTS[proj], '上下文', cx, '业务', '路线', file + '.json')
+      const p = path.join(PROJECTS[proj], '上下文', cx, '业务', '问题', '路线', file + '.json')
       if (!cx || !file || /[\\/]/.test(cx + file) || (cx + file).includes('..') || !fs.existsSync(p)) return send(res, 404, '没有这条路线：' + cx + ' ' + file, text)
       try { return send(res, 200, ganttHtml(PROJECTS[proj], JSON.parse(fs.readFileSync(p, 'utf8'))).html) } catch (e) { return send(res, 400, '这条路线出不了图：' + e.message, text) }
     }

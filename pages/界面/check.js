@@ -252,7 +252,7 @@ const cases = [
   const os = require('os'), path = require('path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-page-'))
   const put = (rel, data) => { const p = path.join(dir, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof data === 'string' ? data : JSON.stringify(data)) }
   put('项目.json', { name: '临时', contexts: [{ name: '报销系统' }], kernel: { concepts: [] } })
-  const T = '上下文/报销系统/业务/模块业务/r1/'
+  const T = '上下文/报销系统/业务/问题/r1/'
   put(T + '主题.json', { title: '费用报销' })
   put(T + '问题空间解构.json', { goals: [
     { id: 'g-1', name: ITEM1, desc: '员工垫付的每一笔钱，交得上来、审得清楚、付得出去。', addressed: 'flow', 'sub-goals': [
@@ -260,8 +260,8 @@ const cases = [
       { id: 'g-1.2', name: '审核', stage: true, desc: '交上来的都有人审。', 'sub-goals': [{ id: 'g-1.2.1', desc: '经理看得到自己名下还没审的报销单。', who: '部门经理' }] },
       { id: 'g-1.3', desc: '还没付的报销单，申请人收得回来。', optional: true, who: '申请人' }] },
     { id: 'g-2', name: '出差借款的冲销', desc: '借的备用金都冲销清楚。', scene: '小王出差前借了五千元备用金。' }] })
-  put(T + '应用层.json', { commands: [{ id: 'c-1', name: '提交报销单' }], queries: [{ id: 'q-1', name: '查我名下待审的报销单' }] })
-  put(T + '成员.json', { members: [] }); put(T + 'mapping.json', { mapping: { goals: [], constraints: [] } }); put(T + '待定.json', { asks: [] })
+  put('上下文/报销系统/业务/答案/应用层/r1.json', { commands: [{ id: 'c-1', name: '提交报销单' }], queries: [{ id: 'q-1', name: '查我名下待审的报销单' }] })
+  put(T + 'mapping.json', { mapping: { goals: [], constraints: [] } }); put(T + '待定.json', { asks: [] })
   const U = '上下文/报销系统/界面/'
   put(U + 'r1/g-1.1.json', { topic: 'r1', goal: 'g-1.1', views: [{ who: '申请人', screens: [
     { id: 'fill', title: '填一张报销单', file: 'fill.html', step: 'g-1.1.1', shows: [], does: [{ act: '提交', to: '报销系统/r1/g-1.2' }], decidedAt: '2026-12-08' },

@@ -1,35 +1,40 @@
 #!/usr/bin/env node
-// 核对一个主题的模块业务：一个主题是一个文件夹 上下文/<名>/业务/模块业务/<主题>/，里面固定六个文件（另外可以有人在页面上留的 留言.json）。只读这一个文件夹，不看工作区里别的东西。
-// tools/check.js 对每个新写法的主题调它一次（check(文件夹)，交回 { counts, errs, warns }），角色平时跑 tools/check.js 就查到了；
-// 只想看一个主题时可以单跑：
-// 用法：node tools/check-theme.js <主题文件夹>     查一个主题，印出数、错、提醒；有错时退出码是 1
+// 核对一个上下文的业务（文件怎么摆见 lib/layout.js）：问题/<主题>/ 里是主题、问题空间解构、mapping、待定（另外可以有人在页面上留的 留言.json），
+// 这个主题的命令、查询、响应、定时任务、事件在 答案/应用层/<主题>.json，成员和领域服务在 答案/领域核心/，属于整个上下文。只读这个上下文的 业务/ 文件夹，不看工作区里别的东西。
+// 查的东西分两种范围：主题的（这个主题问题这一边的四个文件、它的应用层，和它用到的成员、领域服务里要照这个主题认的那几处），
+// 领域核心的（成员、行为、领域服务自己的写法，号在整个上下文里不重复，每个行为、每项领域服务有没有哪个主题的树对着它、有没有哪个主题的命令调用它）。
+// tools/check.js 对一个上下文调一次 check(业务文件夹, { mode: 'core' })，再对每个主题调 check(问题/<主题>, { mode: 'theme' })，交回 { counts, errs, warns }；
+// 单跑一个主题时两种都查（mode 不写就是 'all'）：
+// 用法：node tools/check-theme.js <问题/<主题> 的文件夹>   查一个主题（连同整个上下文的领域核心），印出数、错、提醒；有错时退出码是 1
 //       node tools/check-theme.js --list          列出一共查哪几条（号、是错还是提醒、查的是什么）
 // 每一条有一个号（文1、树2、约3……），报出来的每一句最后的〔〕里就是它；tools/check.check.js 照这个号看每一条查不查得出来。
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const layout = require('../lib/layout.js');
 
 // ================= 定好的东西 =================
+// 一个主题问题这一边的四个文件和它的应用层，各放哪几个顶层的键（应用层的文件名是 答案/应用层/<主题>.json，这里用「应用层.json」代它）
 const FILES = {
   '主题.json': ['title', 'note', 'summary', 'intro'],
   '问题空间解构.json': ['goals'],
   '应用层.json': ['commands', 'queries', 'handlers', 'scheduled-sys-jobs', 'events'],
-  '成员.json': ['members', 'services'],
   'mapping.json': ['mapping'],
   '待定.json': ['asks'],
 };
+const CORE_KEYS = ['members', 'services']; // 领域核心：一个成员一个文件，领域服务在 领域服务.json
 const ARRAYS = ['goals', 'commands', 'queries', 'handlers', 'scheduled-sys-jobs', 'events', 'members', 'services', 'asks'];
 const OPTIONAL = ['services']; // 可以不写的顶层键：没有领域服务的主题不写 services
-const HOME = k => Object.keys(FILES).find(f => FILES[f].includes(k));
+const HOME = k => (CORE_KEYS.includes(k) ? '领域核心' : Object.keys(FILES).find(f => FILES[f].includes(k)));
 const STOP = {
   b: '一个成员的行为办得成', v: '一个成员的属性记得下', f: '一个公式算得出',
-  x: '别的主题的一条命令办得成', q: '一条查询办得成',
+  x: '别的上下文的一条命令办得成', q: '一条查询办得成',
 };
 const STEP_KINDS = ['调用行为', '用查询', '规则的检查', '外部查询', '外部命令', '发出事件'];
 const SERVICE_STEP_KINDS = ['调用行为', '用公式', '规则的检查', '用查询', '计算']; // 「计算」只在领域服务里许：这项领域服务自己照交进来的几样东西算出一个值
 const ADDRESSED = ['none', 'flow', 'feature', 'service'];
 const MADE = ['推出来的', '设计的']; // 问题那一边（目的、方案、约束）的 made 只写这两个值；答案那一边的 made 照旧写 true
-const OLD_FILES = { '目的.json': '改名叫 问题空间解构.json', '流程.json': '路线、谁来办都写到 问题空间解构.json 的树上，这个文件拿掉' };
+const OLD_FILES = { '目的.json': '改名叫 问题空间解构.json', '流程.json': '路线、谁来办都写到 问题空间解构.json 的树上，这个文件拿掉', '应用层.json': '应用层挪到 答案/应用层/<主题>.json', '成员.json': '成员挪到 答案/领域核心/，一个根成员一个文件，领域服务放 领域服务.json' };
 const CLASSES = ['标识', '状态', '业务属性', '外部成员索引', '业务概念', '审计'];
 const WAYS = ['拦下', '修回来', '不提供行为'];
 const NO_BEHAVIOR = '不提供会破坏它的行为';
@@ -67,14 +72,14 @@ const KEYS = {
 // ================= 一共查哪几条 =================
 // 一条四栏：号、搬或者补（核对时用不到）、错还是提醒、查的是什么
 const CHECKS = [
-  ['文1', '补', '错', '六个文件（主题、问题空间解构、应用层、成员、mapping、待定）都在，都读得成 JSON，顶层是一个对象'],
-  ['文2', '补', '提醒', '文件夹里没有六个文件和 留言.json 以外的东西（旧形状的 目的.json、流程.json 另说该怎么改）'],
-  ['文3', '补', '错', '每个文件顶层该有的键都在，形状对（目的、命令、查询、响应、定时任务、事件、成员、待定是数组，没有东西的也留空数组；mapping 里有 goals、constraints 两张表；主题有 title）；每一条记录是一个对象'],
+  ['文1', '补', '错', '问题/<主题>/ 里的四个文件（主题、问题空间解构、mapping、待定）和 答案/应用层/<主题>.json 都在，都读得成 JSON，顶层是一个对象；答案/领域核心/ 里每个文件读得成 JSON，成员文件顶层是一个成员，领域服务.json 顶层是 { services }；答案/应用层/ 下的每个文件都有对着的 问题/<主题>/'],
+  ['文2', '补', '提醒', '问题/<主题>/ 里没有四个文件和 留言.json 以外的东西（旧形状的 目的.json、流程.json、应用层.json、成员.json 另说该怎么改）；答案/领域核心/ 里没有 .json 以外的东西，成员文件的名字就是成员名'],
+  ['文3', '补', '错', '每个文件顶层该有的键都在，形状对（目的、命令、查询、响应、定时任务、事件、待定是数组，没有东西的也留空数组；mapping 里有 goals、constraints 两张表；主题有 title；领域服务.json 的 services 是数组）；每一条记录是一个对象'],
   ['文4', '搬', '错', '顶层的一个键只在它该在的那个文件里，不在两个文件里都有'],
   ['文5', '补', '提醒', '顶层和每一种记录里没有不认识的键'],
   ['文6', '补', '提醒', '主题.json 写了 summary 和 intro（intro 是 { scene, line, roles, duty }）；roles 每一项有 who、says，who 是树上写过的角色'],
   ['号1', '补', '错', '每种号的写法：目的 g-1、子目的在上级的号后面加一段；命令 c-、查询 q-、响应 h-、事件 e-、行为 b-、领域服务 ds-；每一样都有号'],
-  ['号2', '补', '错', '号不重复；成员的名字不重复，同一个成员里属性、装着的东西、行为的名字不重复'],
+  ['号2', '补', '错', '号不重复；行为 b-、领域服务 ds- 的号在整个上下文里不重复；成员的名字在整个上下文里不重复，同一个成员里属性、装着的东西、行为的名字不重复'],
   ['号3', '补', '错', '约束的号接在它挂着的那个目的的号后面（g-1.3/c1）；测试的号接在它所在的命令、行为或者领域服务的号后面（c-3/t1）'],
   ['树1', '搬', '错', '有子目的的目的：addressed 是 none、flow、feature、service 里的一个，不写 stop；none、flow 的写 scene 和 plan（end、route）；feature 的写 scene，不写 plan；service 的只写 plan.route，不写 scene、plan.end'],
   ['树2', '搬', '错', '没有子目的的目的：写了 stop，stop 的开头是定好的五种里的一种（领域服务对着的那一句有子目的，不算在里面）'],
@@ -95,7 +100,7 @@ const CHECKS = [
   ['答7', '搬', '错', '停在外部调用上的目的：指着上面那一步的动作里的一步外部命令；或者指着一个响应、定时任务，它里面不调用行为、正好一步外部命令'],
   ['答8', '搬', '错', 'fact 里写的属性在成员上有，写的事件在事件表里有'],
   ['答9', '搬', '错', '挂在一步下面的响应，听的事件是上面那一步的动作发出的'],
-  ['答10', '搬', '错', '一个行为只对着一句目的（几处照抄的要一字不差，带的约束也一样）；每个行为、每个公式都对着树上的一句'],
+  ['答10', '搬', '错', '一个行为在一个主题的树上只对着一句目的（几处照抄的要一字不差，带的约束也一样）；每个行为、每个公式都对着某个主题树上的一句'],
   ['答11', '补', '提醒', '对着行为的条目，fact 写的就是这个行为改的属性和产生的事件（公式是它读的属性）'],
   ['答12', '补', '错', 'mapping 的一条只写一种回答：feature、service、action、external 不同时写'],
   ['答13', '补', '提醒', '一句目的在 mapping 里没有条目、但有一条还没答的待定指着它的，只提醒：它还找不到回答，在等人答'],
@@ -108,9 +113,9 @@ const CHECKS = [
   ['约7', '搬', '提醒', '拦下的、修回来的约束有测试'],
   ['约8', '搬', '错', 'mapping 里约束指着的测试存在，写在回答它的那条命令、那个行为或者那项领域服务上'],
   ['约9', '补', '错', '一条约束只有一种回答：拦下的、修回来的不写 covers，规则那一格写的是哪一步'],
-  ['约10', '补', '错', '测试的 guards 和 mapping 里约束的 tests 两边对得上'],
+  ['约10', '补', '错', '测试的 guards 和 mapping 里约束的 tests 两边对得上；领域核心里的测试守的约束，要在某个主题的树上，那个主题的 mapping 里这条约束的 tests 列着它'],
   ['约11', '补', '提醒', '每条约束写了为什么（why）：外面的哪件事，打破了它谁会疼在哪'],
-  ['约12', '补', '提醒', '不守约束的检查在说明里写了为了什么'],
+  ['约12', '补', '提醒', '不守约束的检查在说明里写了为了什么（行为、领域服务里的检查，哪个主题的约束都不指着它的才算不守约束）'],
   ['步1', '搬', '错', '步骤的种类是定好的：命令、响应、定时任务、查询里是那六种，命令不直接用公式；行为里是规则的检查、调用行为、用公式和一句话，不能有外部命令'],
   ['步2', '补', '错', '行为里没有「发出事件」这一步（行为只产生事件，写在副作用里；发出去是命令里的一步）'],
   ['步3', '补', '提醒', '命令、响应、定时任务的每一步都写了种类；行为里不向外取数；查询里不改东西'],
@@ -120,13 +125,16 @@ const CHECKS = [
   ['步7', '搬', '错', '外部查询、外部命令的 ref 写全了主题（或者外面的系统）和名字；from 指着前面的步骤'],
   ['步8', '搬', '错', '命令、响应、定时任务里的每一步外部命令都对着树上的一句'],
   ['步9', '补', '提醒', '规则的检查写了 error（拦下时发出的那个错误的名字）'],
+  ['步10', '补', '错', '外部查询、外部命令只指别的上下文和外面的系统：ref 的 topic 写的是同一个上下文里的主题（全局图上的名字或者号）的报错；同一个上下文里直接调用成员的行为、领域服务，要取的数在自己主题的应用层里写一条查询'],
+  ['步11', '补', '提醒', '命令里有一步规则的检查：守业务约束的检查该在行为或者领域服务里，命令里只留不带业务规矩的一般检查（这个人能不能做、交来的号指着的东西在不在、数据全不全）；工具分不出是哪一种，只提醒'],
   ['动1', '搬', '错', '响应听的事件存在；定时任务写了什么时候'],
   ['动2', '搬', '错', '每条命令、查询、响应、定时任务都对着树上的一句，或者是被别的动作用到的查询'],
   ['动3', '补', '错', '命令、查询、响应、定时任务有名字，steps 是数组；who、exposed-to 写成数组'],
   ['动4', '补', '提醒', '命令写了谁能做，或者写了给哪个主题调用'],
+  ['动5', '补', '错', '命令、查询、事件的 exposed-to 只写别的上下文里的东西和外面的系统，不写同一个上下文里的主题'],
   ['行1', '补', '错', '行为有名字，kind 是修改的行为或者公式的计算，steps 是数组'],
   ['行2', '搬', '错', '行为的副作用里写的属性、公式读的属性，在它那个成员上有'],
-  ['行3', '搬', '错', '行为的副作用里写的事件在事件表里有，而且发出这个事件的那条命令调用了这个行为（直接调用，或者经领域服务）'],
+  ['行3', '搬', '错', '行为的副作用里写的事件：有这个主题的命令（直接，或者经领域服务）调用这个行为的，事件在这个主题的事件表里有，而且发出这个事件的那条命令调用了这个行为'],
   ['行4', '搬', '错', '公式没有副作用；每个公式都有行为或者领域服务用'],
   ['行5', '补', '错', '副作用里状态的 from、to 是这个成员状态那一栏的取值；成员没有状态那一栏的不写 state'],
   ['行6', '补', '提醒', '修改的行为写了副作用'],
@@ -145,16 +153,17 @@ const CHECKS = [
   ['成2', '搬', '错', '装着的东西的 kind 只有实体、值对象；many 只能写 true 或者不写'],
   ['成3', '搬', '错', '根成员上分类是审计的那一栏，有同名的装着的东西的（操作日志），那一样是值对象、一组的；没有同名的是成员自身的审计属性，不查'],
   ['成9', '补', '错', '外部成员索引的一栏记着几个别处的东西的写 many: true；many 只能写 true'],
-  ['成4', '补', '错', '属性的 to 写法对：别的主题的写主题和名字；这个主题里的写 member，那个成员存在；带 inner 的，那个根成员里有这个实体，而且同一个成员上另有一栏指着那个根成员'],
+  ['成4', '补', '错', '属性的 to 写法对：别的上下文、外面的系统的写 { topic, title }；这个上下文里的另一个根成员写 member，那个成员存在；带 inner 的，那个根成员里有这个实体，而且同一个成员上另有一栏指着那个根成员'],
   ['成5', '补', '提醒', '外部成员索引写了 to；别的分类的属性不写 to'],
   ['成6', '补', '错', '状态那一栏写了有哪几个取值'],
+  ['成10', '补', '提醒', '属性的 to 写 { topic, title }，topic 是同一个上下文里的主题、title 是这个上下文领域核心里已有的根成员的：写 { member }（那个主题还没有写、领域核心里还没有这个成员的不提）'],
   ['成7', '补', '提醒', '一个成员只有一栏状态；成员写了说明；装着的东西在根成员上有同名的一栏（业务概念或者审计），业务概念的一栏有同名的装着的东西'],
-  ['服1', '补', '错', '领域服务写在 成员.json 的 services 里（可以不写这个键）：每项有号（ds-1 这样的）、名字，steps、in 是数组'],
-  ['服2', '补', '错', '领域服务的步骤只许调用行为、用公式、规则的检查、用查询、计算这五种；外部查询、外部命令、发出事件不许（叫别的主题、发事件、保存留在命令里）；调用的行为、用的公式、用的查询都存在'],
-  ['服3', '补', '错', '领域服务回答的目的（addressed 是 service）在 mapping 里写 service，指着一项有的领域服务；一项领域服务只对着一句目的（几处照抄的要一字不差），每项都对着树上的一句'],
+  ['服1', '补', '错', '领域服务写在 答案/领域核心/领域服务.json 的 services 里（没有领域服务的上下文可以没有这个文件）：每项有号（ds-1 这样的）、名字，steps、in 是数组'],
+  ['服2', '补', '错', '领域服务的步骤只许调用行为、用公式、规则的检查、用查询、计算这五种；外部查询、外部命令、发出事件不许（叫别的主题、发事件、保存留在命令里）；调用的行为、用的公式都存在，用的查询在调用它的主题的应用层里有'],
+  ['服3', '补', '错', '领域服务回答的目的（addressed 是 service）在 mapping 里写 service，指着一项有的领域服务；一项领域服务在一个主题的树上只对着一句目的（几处照抄的要一字不差），每项都对着某个主题树上的一句'],
   ['服4', '补', '错', '领域服务步骤里调用的每个行为、用的每个公式，在它对着的那一句下面都有一句子目的'],
   ['服5', '补', '错', '调用行为那一步的 ref 写的是领域服务的号的，那项领域服务存在；命令调用的领域服务，在对着这条命令的那一步下面有它的那一句；行为里不调用领域服务'],
-  ['服6', '补', '提醒', '每项领域服务都有命令（或者别的领域服务）的一步调用它'],
+  ['服6', '补', '提醒', '每项领域服务都有某个主题的命令（或者别的领域服务）的一步调用它'],
   ['服7', '补', '提醒', '领域服务回答的目的下面的子目的只是：行为办得成的、公式算得出的，或者另一句领域服务回答的目的'],
   ['服8', '补', '错', '领域服务里「计算」的那一步写了 short（算出的是什么）和 rule（照什么、怎么算的整句），不写 ref 和 error；命令、行为里没有「计算」这一种步骤'],
   ['服9', '补', '提醒', '领域服务里的每一步都写了种类，不是一句不带种类的话'],
@@ -183,44 +192,105 @@ const str = x => typeof x === 'string' && x.trim() !== '';
 const whoList = x => (Array.isArray(x) ? x : [x]).filter(str);
 const brief = (s, n = 18) => { s = String(s === undefined || s === null ? '' : s); return s.length > n ? s.slice(0, n) + '…' : s; };
 
-function check(dir) {
+// 整个上下文里每个主题的几样东西，读一遍：跨主题的检查（每个行为有没有哪个主题的树对着它、外部调用是不是指着同一个上下文里的主题）用。读不出的当成空的，读不出由查那个主题时报
+function readContext(b) {
+  const rj = p => { try { return JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { return null; } };
+  const ls = d => { try { return fs.readdirSync(d, { withFileTypes: true }).filter(x => x.isDirectory()).map(x => x.name); } catch (e) { return []; } };
+  const L = layout.at(b), map = rj(L.map) || {};
+  const themes = layout.topicsIn(b, ls).sort().map(t => {
+    const q = layout.themeDir(b, t), mp = (rj(path.join(q, 'mapping.json')) || {}).mapping;
+    return { topic: t, title: (rj(path.join(q, '主题.json')) || {}).title, mapping: isObj(mp) ? mp : {}, app: rj(layout.appFile(b, t)) || {}, goals: (rj(path.join(q, '问题空间解构.json')) || {}).goals };
+  });
+  // 同一个上下文里主题的叫法：全局图上的号和名字，问题/<主题>/ 的文件夹名和 主题.json 的 title
+  const names = new Set();
+  for (const x of arr(map.topics)) if (isObj(x)) { if (str(x.id)) names.add(x.id.trim()); if (str(x.title)) names.add(x.title.trim()); }
+  for (const th of themes) { names.add(th.topic); if (str(th.title)) names.add(th.title.trim()); }
+  const apps = fs.existsSync(L.app) ? fs.readdirSync(L.app).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)) : [];
+  return { themes, names, apps };
+}
+
+function check(dir, opts = {}) {
   const errs = []; const warns = [];
+  // 范围：theme 只报主题的，core 只报领域核心的（和整个上下文的），all 两种都报。正在查的那一段属于哪种范围记在 scope 里，报出来的带着它
+  const mode = opts.mode || 'all'; const wantTheme = mode !== 'core', wantCore = mode !== 'theme';
+  let scope = 'theme';
+  const asCore = fn => { const was = scope; scope = 'core'; try { fn(); } finally { scope = was; } };
+  const asTheme = fn => { const was = scope; scope = 'theme'; try { fn(); } finally { scope = was; } };
   const put = (list, level) => (code, file, msg) => {
     const c = CHECK_BY.get(code);
     if (!c) throw new Error('没有登记的核对：' + code);
     if (c[2] !== level) throw new Error(code + ' 登记的是' + c[2] + '，却当成' + level + '报');
-    list.push({ code, file, msg, text: '【' + file + '】' + msg + '〔' + code + '〕' });
+    if (scope === 'core' ? !wantCore : !wantTheme) return;
+    list.push({ code, file, msg, scope, text: '【' + file + '】' + msg + '〔' + code + '〕' });
   };
   const err = put(errs, '错'); const warn = put(warns, '提醒');
+  const readJ = p => JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
 
-  // ---------- 读六个文件 ----------
-  const doc = {}; const at = {}; // at[k]：顶层的键 k 是从哪个文件读来的
-  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
-    err('文1', dir, '这不是一个文件夹。一个主题是一个文件夹，里面固定六个文件：' + Object.keys(FILES).join('、') + '。');
-    return { counts: null, errs, warns };
+  // ---------- 找到这个上下文的 业务/ 文件夹和这个主题 ----------
+  let b, topic = null;
+  if (mode === 'core') b = dir;
+  else {
+    topic = path.basename(dir); b = path.dirname(path.dirname(dir));
+    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory() || path.basename(path.dirname(dir)) !== layout.Q) {
+      err('文1', dir, '这不是一个主题的文件夹。一个主题问题这一边的文件在 业务/问题/<主题>/ 里：' + layout.QUESTION_FILES.join('、') + '；它的应用层在 业务/答案/应用层/<主题>.json。' + (path.basename(path.dirname(dir)) === '模块业务' ? '这个文件夹还是搬之前的摆法（模块业务/<主题>/ 里六个文件），先搬成新摆法：问题这一边的四个文件挪进 业务/问题/<主题>/，应用层挪成 业务/答案/应用层/<主题>.json，成员一个一个文件挪进 业务/答案/领域核心/（行为、领域服务的号在整个上下文里重新排）。' : ''));
+      return { counts: null, errs, warns };
+    }
   }
-  for (const [fname, keys] of Object.entries(FILES)) {
-    const p = path.join(dir, fname);
-    if (!fs.existsSync(p)) { err('文1', fname, '文件夹里没有这个文件。一个主题固定六个文件：' + Object.keys(FILES).join('、') + '。' + (fname === '问题空间解构.json' && fs.existsSync(path.join(dir, '目的.json')) ? '这个文件夹还是旧形状：目的.json ' + OLD_FILES['目的.json'] + '。' : '')); continue; }
+  const CX = readContext(b);
+  const tq = name => layout.Q + '/' + topic + '/' + name;               // 报错时写的文件：问题/<主题>/<文件>
+  const fApp = layout.A + '/应用层/' + topic + '.json';
+  const fCore = layout.A + '/领域核心/', fSvc = layout.A + '/领域核心/' + layout.SERVICE_FILE;
+  const label = f => (f === '应用层.json' ? fApp : tq(f));
+
+  // ---------- 读：这个主题问题这一边的四个文件和它的应用层 ----------
+  const doc = {}; const at = {}; // at[k]：顶层的键 k 是从哪个文件读来的
+  if (topic) for (const [fname, keys] of Object.entries(FILES)) {
+    const p = fname === '应用层.json' ? layout.appFile(b, topic) : path.join(dir, fname), fl = label(fname);
+    if (!fs.existsSync(p)) { err('文1', fl, '没有这个文件。一个主题问题这一边是 问题/<主题>/ 里的 ' + layout.QUESTION_FILES.join('、') + '，应用层是 答案/应用层/<主题>.json。' + (fname === '问题空间解构.json' && fs.existsSync(path.join(dir, '目的.json')) ? '这个文件夹还是旧形状：目的.json ' + OLD_FILES['目的.json'] + '。' : '')); continue; }
     let j;
-    try { j = JSON.parse(fs.readFileSync(p, 'utf8').replace(/^﻿/, '')); } catch (e) { err('文1', fname, '这个文件读不成 JSON：' + e.message); continue; }
-    if (!isObj(j)) { err('文1', fname, '这个文件的顶层不是一个对象。顶层该是 { ' + keys.join(', ') + ' }。'); continue; }
+    try { j = readJ(p); } catch (e) { err('文1', fl, '这个文件读不成 JSON：' + e.message); continue; }
+    if (!isObj(j)) { err('文1', fl, '这个文件的顶层不是一个对象。顶层该是 { ' + keys.join(', ') + ' }。'); continue; }
     for (const k of Object.keys(j)) {
       const home = HOME(k);
-      if (!home) { warn('文5', fname, '顶层有一个不认识的键「' + k + '」。这个文件顶层只认 ' + keys.join('、') + '。'); continue; }
-      if (home !== fname) err('文4', fname, '顶层的「' + k + '」该放在 ' + home + ' 里，不该在这个文件里。');
-      if (k in doc) { err('文4', fname, '顶层的「' + k + '」在 ' + at[k] + ' 里也有，只能在一个文件里。'); continue; }
-      doc[k] = j[k]; at[k] = fname;
+      if (!home) { warn('文5', fl, '顶层有一个不认识的键「' + k + '」。这个文件顶层只认 ' + keys.join('、') + '。'); continue; }
+      if (home !== fname) err('文4', fl, '顶层的「' + k + '」该放在 ' + (home === '领域核心' ? '答案/领域核心/（一个成员一个文件，领域服务放 领域服务.json）' : label(home)) + ' 里，不该在这个文件里。');
+      if (k in doc) { err('文4', fl, '顶层的「' + k + '」在 ' + at[k] + ' 里也有，只能在一个文件里。'); continue; }
+      if (home === '领域核心') continue;
+      doc[k] = j[k]; at[k] = fl;
     }
     for (const k of keys) {
       if (k in j) continue;
-      if (fname === '主题.json') { if (k === 'title') err('文3', fname, '没有写 title（主题的名字）。'); else if (k !== 'note') warn('文6', fname, '没有写 ' + k + (k === 'summary' ? '（一两句话说这个主题管什么）' : '（问题从哪来、有了系统业务怎么走、每个人来这里做什么、模块职责：{ scene, line, roles, duty }）') + '。'); }
-      else if (!OPTIONAL.includes(k)) err('文3', fname, '顶层缺「' + k + '」。没有东西的也要留着，写成空的。');
+      if (fname === '主题.json') { if (k === 'title') err('文3', fl, '没有写 title（主题的名字）。'); else if (k !== 'note') warn('文6', fl, '没有写 ' + k + (k === 'summary' ? '（一两句话说这个主题管什么）' : '（问题从哪来、有了系统业务怎么走、每个人来这里做什么、模块职责：{ scene, line, roles, duty }）') + '。'); }
+      else if (!OPTIONAL.includes(k)) err('文3', fl, '顶层缺「' + k + '」。没有东西的也要留着，写成空的。');
     }
   }
-  for (const name of fs.readdirSync(dir)) if (!(name in FILES) && name !== '留言.json') warn('文2', name, name in OLD_FILES ? '这是旧形状的文件：' + OLD_FILES[name] + '。检查工具不读它。' : '文件夹里多出这一样。一个主题的文件夹里固定是六个文件（另外可以有人在页面上留的 留言.json），没有子文件夹，检查工具不读它。');
+  if (topic) for (const name of fs.readdirSync(dir)) if (!layout.QUESTION_FILES.includes(name) && name !== '留言.json') warn('文2', tq(name), name in OLD_FILES ? '这是旧形状的文件：' + OLD_FILES[name] + '。检查工具不读它。' : '文件夹里多出这一样。问题/<主题>/ 里只有 ' + layout.QUESTION_FILES.join('、') + '（另外可以有人在页面上留的 留言.json），没有子文件夹，检查工具不读它。');
+
+  // ---------- 读：整个上下文的领域核心（一个根成员一个文件，领域服务在 领域服务.json） ----------
+  doc.members = []; doc.services = []; at.members = fCore; at.services = fSvc;
+  asCore(() => {
+    const L = layout.at(b);
+    if (!fs.existsSync(L.core)) return;
+    for (const name of fs.readdirSync(L.core).sort()) {
+      const p = path.join(L.core, name), fl = fCore + name;
+      if (!name.endsWith('.json') || fs.statSync(p).isDirectory()) { warn('文2', fl, '答案/领域核心/ 里只放成员的文件（一个根成员一个 .json）和 领域服务.json，这一样检查工具不读。'); continue; }
+      let j;
+      try { j = readJ(p); } catch (e) { err('文1', fl, '这个文件读不成 JSON：' + e.message); continue; }
+      if (name === layout.SERVICE_FILE) {
+        if (!isObj(j)) { err('文1', fl, '这个文件的顶层该是 { services: [ … ] }。'); continue; }
+        for (const k of Object.keys(j)) if (k !== 'services') warn('文5', fl, '顶层有一个不认识的键「' + k + '」。领域服务.json 顶层只有 services。');
+        if ('services' in j && !Array.isArray(j.services)) { err('文3', fl, '「services」该是一个数组，现在不是。'); continue; }
+        arr(j.services).forEach((x, i) => { if (isObj(x)) doc.services.push(x); else err('文3', fl, '「services」里第 ' + (i + 1) + ' 项不是一个对象。'); });
+        continue;
+      }
+      if (!isObj(j)) { err('文1', fl, '这个文件的顶层不是一个对象。一个成员文件里是一个根成员：{ name, note, attrs, children?, behaviors }。'); continue; }
+      if (str(j.name) && layout.fileNameOf(j.name) + '.json' !== name) warn('文2', fl, '这个文件里的成员叫「' + j.name + '」，文件名该是 ' + layout.fileNameOf(j.name) + '.json。');
+      doc.members.push(j);
+    }
+  });
   const F = k => at[k] || HOME(k); // 报错时说是哪个文件
   for (const k of ARRAYS) {
+    if (CORE_KEYS.includes(k)) continue;
     if (k in doc && !Array.isArray(doc[k])) { err('文3', F(k), '「' + k + '」该是一个数组，现在不是。'); doc[k] = []; }
     if (!(k in doc)) doc[k] = [];
     const keep = [];
@@ -241,7 +311,7 @@ function check(dir) {
   const unk = (o, kind, file, what) => { for (const k of Object.keys(o)) if (k !== 'doubt' && !(kind === 'goal' && k === 'tours') && !KEYS[kind].includes(k)) warn('文5', file, what + '上有一个不认识的键「' + k + '」。这一种记录只认 ' + KEYS[kind].join('、') + '。'); };
 
   // ---------- 把东西排成表 ----------
-  const fG = F('goals'), fA = F('commands'), fM = F('members'), fP = F('mapping');
+  const fG = F('goals'), fA = F('commands'), fM = fCore, fS = fSvc, fP = F('mapping');
   const used = new Map(); // 号 → 它是什么，查重用
   const claim = (id, what, file) => {
     if (!str(id)) return false;
@@ -309,13 +379,13 @@ function check(dir) {
     else { if (!/^e-\d+$/.test(e.id)) err('号1', fA, say + '的号写法不对。事件的号是 e-1 这样的。'); if (claim(e.id, say, fA)) events.set(e.id, e); }
   });
   const EV = id => (events.has(id) ? events.get(id).__say : '事件 ' + id + '（事件表里没有）');
-  // 成员、属性、行为
+  // 成员、属性、行为：整个上下文的领域核心，写法上的毛病算领域核心的范围
   const members = new Map(); const behaviors = new Map(); const behList = []; const attrNames = new Set();
-  doc.members.forEach((m, i) => {
+  asCore(() => doc.members.forEach((m, i) => {
     const msay = '成员「' + (str(m.name) ? m.name : '第 ' + (i + 1) + ' 个') + '」';
     unk(m, 'member', fM, msay);
     if (!str(m.name)) err('成1', fM, msay + '没有名字。');
-    else if (members.has(m.name)) err('号2', fM, msay + '出现了两次。成员的名字不能重复。');
+    else if (members.has(m.name)) err('号2', fM, msay + '出现了两次。成员的名字在整个上下文里不重复。');
     else members.set(m.name, m);
     for (const k of ['attrs', 'behaviors']) if (!Array.isArray(m[k])) err('成1', fM, msay + '的 ' + k + ' 该是一个数组' + (k in m ? '。' : '，现在没有写；没有东西也留空数组。'));
     if ('children' in m && !Array.isArray(m.children)) err('成1', fM, msay + '的 children 该是一个数组。');
@@ -350,27 +420,29 @@ function check(dir) {
       const r = { b, id: b.id, m, say: (b.kind === '公式的计算' ? '公式 ' : '行为 ') + (str(b.id) ? b.id : '第 ' + (k + 1) + ' 个') + '「' + (m.name || '') + '-' + brief(b.name, 22) + '」' };
       behList.push(r); unk(b, 'behavior', fM, r.say);
       if (str(b.name)) { if (seenB.has(b.name)) err('号2', fM, msay + '里行为「' + b.name + '」出现了两次。'); seenB.add(b.name); }
-      if (!str(b.id)) err('号1', fM, r.say + '没有号。行为有号，全主题排一个顺序：b-1、b-2。');
+      if (!str(b.id)) err('号1', fM, r.say + '没有号。行为有号，整个上下文排一个顺序：b-1、b-2。');
       else { if (!/^b-\d+$/.test(b.id)) err('号1', fM, r.say + '的号写法不对。行为的号是 b-1 这样的。'); if (claim(b.id, r.say, fM)) behaviors.set(b.id, r); }
     });
-  });
+  }));
   const BE = id => (behaviors.has(id) ? behaviors.get(id).say : '行为 ' + id + '（成员里没有这个行为）');
   // 领域服务：记录里用 b 这个名字装它，这样取步骤、取测试的小工具和行为共用；svc: true 标出它不是行为
   const services = new Map(); const svcList = [];
-  doc.services.forEach((d, i) => {
+  asCore(() => doc.services.forEach((d, i) => {
     const r = { b: d, id: d.id, svc: true, say: '领域服务 ' + (str(d.id) ? d.id : '第 ' + (i + 1) + ' 项') + '「' + brief(d.name, 22) + '」' };
-    svcList.push(r); unk(d, 'service', fM, r.say);
-    if (!str(d.id)) err('号1', fM, r.say + '没有号。领域服务的号是 ds-1 这样的。');
-    else { if (!/^ds-\d+$/.test(d.id)) err('号1', fM, r.say + '的号写法不对。领域服务的号是 ds-1 这样的。'); if (claim(d.id, r.say, fM)) services.set(d.id, r); }
-  });
-  const DS = id => (services.has(id) ? services.get(id).say : '领域服务 ' + id + '（成员.json 的 services 里没有）');
+    svcList.push(r); unk(d, 'service', fS, r.say);
+    if (!str(d.id)) err('号1', fS, r.say + '没有号。领域服务的号是 ds-1 这样的，整个上下文排一个顺序。');
+    else { if (!/^ds-\d+$/.test(d.id)) err('号1', fS, r.say + '的号写法不对。领域服务的号是 ds-1 这样的。'); if (claim(d.id, r.say, fS)) services.set(d.id, r); }
+  }));
+  const DS = id => (services.has(id) ? services.get(id).say : '领域服务 ' + id + '（答案/领域核心/领域服务.json 里没有）');
+  const fileOf = r => (r.o ? fA : r.svc ? fS : fM); // 一样东西写在哪个文件：命令这几样在应用层，行为在成员的文件，领域服务在 领域服务.json
+  const scopeOf = r => (r.o ? asTheme : asCore);
   // 步骤、测试
   const typed = r => arr((r.o || r.b).steps).map((s, i) => ({ s, n: i + 1 })).filter(x => isObj(x.s));
   const stepSay = (r, n) => r.say + '第 ' + n + ' 步';
   const emitted = r => typed(r).filter(x => x.s.kind === '发出事件').map(x => x.s.ref);
   const tests = new Map(); const testList = [];
-  for (const r of [...featList, ...behList, ...svcList]) {
-    const o = r.o || r.b; const file = r.o ? fA : fM;
+  for (const r of [...featList, ...behList, ...svcList]) scopeOf(r)(() => {
+    const o = r.o || r.b; const file = fileOf(r);
     if ('tests' in o && !Array.isArray(o.tests)) err('文3', file, r.say + '的 tests 该是一个数组。');
     arr(o.tests).forEach((t, i) => {
       if (!isObj(t)) { err('文3', file, r.say + '的第 ' + (i + 1) + ' 条测试不是一个对象。'); return; }
@@ -383,7 +455,7 @@ function check(dir) {
       }
       for (const k of ['given', 'when', 'then']) if (!str(t[k])) err('测1', file, tr.say + '没有写 ' + k + '。测试照「在什么情况下（given）、做了什么（when）、结果怎样（then）」写。');
     });
-  }
+  });
   // mapping
   const mg = new Map(); const mc = new Map();
   doc.mapping.goals.forEach((m, i) => {
@@ -398,6 +470,16 @@ function check(dir) {
     if (mc.has(m.constraint)) { err('约1', fP, '约束 ' + cons.get(m.constraint).say + '在 constraints 表里有两条。一条约束在 mapping 里正好一条。'); return; }
     mc.set(m.constraint, m);
   });
+  // 这个主题用到的领域核心：它的命令、响应、定时任务、查询调用的行为和领域服务（领域服务里再调用的也算），和 mapping 里指着的领域服务。
+  // 领域核心里指着应用层的号（行为产生的事件、领域服务用的查询）照旧不带主题，照调用它的那个主题认，所以这几处只在用到它的主题里查
+  const usedSvc = new Set(), usedBeh = new Set();
+  const useRef = ref => {
+    if (services.has(ref)) { if (usedSvc.has(ref)) return; usedSvc.add(ref); for (const x of typed(services.get(ref))) if (['调用行为', '用公式'].includes(x.s.kind)) useRef(x.s.ref); }
+    else if (behaviors.has(ref) && !usedBeh.has(ref)) { usedBeh.add(ref); for (const x of typed(behaviors.get(ref))) if (['调用行为', '用公式'].includes(x.s.kind)) useRef(x.s.ref); }
+  };
+  for (const f of featList) for (const x of typed(f)) if (x.s.kind === '调用行为') useRef(x.s.ref);
+  const calledBeh = new Set(usedBeh);
+  for (const [, m] of mg) if (str(m.service)) useRef(m.service);
   const nodesOfFeat = new Map(); // 动作 → 对着它的那几个目的
   for (const [g, m] of mg) if (str(m.feature)) (nodesOfFeat.get(m.feature) || nodesOfFeat.set(m.feature, []).get(m.feature)).push(nodes.get(g));
   const fullAttrs = r => (r.b.effects ? arr(r.b.effects.attrs) : arr(r.b.reads)).map(a => r.m.name + '-' + a);
@@ -527,7 +609,7 @@ function check(dir) {
             if (!par || (mg.get(par.id) || {}).feature !== e.in) err('答7', fP, G(r.id) + '指着的外部命令在 ' + e.in + ' 里，可上面那一步' + (par ? '（' + par.id + '）' : '') + '对着的不是这个动作。停在外部调用的目的挂在包着那一步外部命令的那个动作下面。');
           } else {
             const f = feats.get(m.feature);
-            if (!f || !['handlers', 'scheduled-sys-jobs'].includes(f.type)) err('答7', fP, G(r.id) + '说别的主题的一条命令办得成，条目里要么写 external（哪个动作的第几步外部命令），要么写 feature 指着一个响应或者定时任务；现在' + (m.feature === undefined ? '两样都没有写' : '写的 ' + m.feature + ' 不是响应也不是定时任务') + '。');
+            if (!f || !['handlers', 'scheduled-sys-jobs'].includes(f.type)) err('答7', fP, G(r.id) + '说别的上下文的一条命令办得成，条目里要么写 external（哪个动作的第几步外部命令），要么写 feature 指着一个响应或者定时任务；现在' + (m.feature === undefined ? '两样都没有写' : '写的 ' + m.feature + ' 不是响应也不是定时任务') + '。');
             else {
               if (typed(f).some(x => x.s.kind === '调用行为')) err('答7', fP, G(r.id) + '停在外部调用上，可它指着的 ' + f.say + ' 里调用了行为。涉及领域层的要写两层：上面一句对着这个动作，下面一句对着行为。');
               if (typed(f).filter(x => x.s.kind === '外部命令').length !== 1) err('答7', fP, G(r.id) + '停在外部调用上，它指着的 ' + f.say + ' 里要正好一步外部命令，现在是 ' + typed(f).filter(x => x.s.kind === '外部命令').length + ' 步。');
@@ -550,12 +632,10 @@ function check(dir) {
       (consByB.get(m.action.ref) || consByB.set(m.action.ref, new Map()).get(m.action.ref)).set(r.cons.map(c => c.c.desc).join('｜'), g);
     }
     for (const [b, set] of byB) if (set.size > 1) err('答10', fP, BE(b) + '对着的句子不止一种：' + [...set].map(([d, g]) => g + '「' + brief(d, 24) + '」').join(' ／ ') + '。一个行为只对着一句目的；几处调用它的，对着它的那一句处处照抄，一字不差。');
-    for (const r of behList) if (str(r.id) && !byB.has(r.id)) err('答10', fP, r.say + '不对着树上的任何一句。每个行为、每个公式在 mapping 里都要有目的指着它。');
     // 一项领域服务只对一句目的，每项都对着树上的一句
     const byD = new Map();
     for (const [g, m] of mg) if (str(m.service)) (byD.get(m.service) || byD.set(m.service, new Map()).get(m.service)).set(nodes.get(g).desc, g);
     for (const [d, set] of byD) if (set.size > 1) err('服3', fP, DS(d) + '对着的句子不止一种：' + [...set].map(([x, g]) => g + '「' + brief(x, 24) + '」').join(' ／ ') + '。一项领域服务只对着一句领域服务回答的目的；几处调用它的，那一句处处照抄。');
-    for (const r of svcList) if (str(r.id) && !byD.has(r.id)) err('服3', fP, r.say + '不对着树上的任何一句。每项领域服务对着一句领域服务回答的目的（addressed 写 service），mapping 里那一句写 service 指着它。');
     for (const [b, set] of consByB) if (set.size > 1) err('答10', fP, BE(b) + '对着的几处目的（' + [...set.values()].join('、') + '），带的约束不一样。同一个行为的那一句照抄在几处的，这个行为守的约束挂在把这几处都盖在下面的那个上层目的上，只写一次，照抄的那几句不各带一条。');
   });
 
@@ -582,6 +662,8 @@ function check(dir) {
           else if (s.kind === '计算') err('服8', file, here + '是一步计算。命令里没有「计算」这一种步骤：要几样东西一起才算得出的值，由一项领域服务来算，命令调用那项领域服务。');
           else if (!STEP_KINDS.includes(s.kind)) err('步1', file, here + '的种类' + (s.kind === undefined ? '没有写' : '「' + s.kind + '」不是定好的') + '。步骤只有六种：' + STEP_KINDS.join('、') + '。');
           if (r.type === 'queries' && ['调用行为', '外部命令', '发出事件'].includes(s.kind)) warn('步3', file, here + '是「' + s.kind + '」。查询只是查看，里面一般不改东西、不叫别人办事。');
+          if (['外部查询', '外部命令'].includes(s.kind) && isObj(s.ref) && str(s.ref.topic) && CX.names.has(s.ref.topic.trim())) err('步10', file, here + '是一步' + s.kind + '，指着「' + s.ref.topic + '」，那是同一个上下文里的主题。外部查询、外部命令只指别的上下文和外面的系统；同一个上下文里，要改的直接「调用行为」调用领域核心里那个成员的行为或者领域服务，要取的数在这个主题的应用层里写一条只给命令用的查询，带业务规矩的查法立成领域服务。');
+          if (r.type === 'commands' && s.kind === '规则的检查') warn('步11', file, here + '「' + brief(s.short || s.rule) + '」是命令里的一步规则的检查。守业务约束的检查该在行为或者领域服务里；命令里只留不带业务规矩的一般检查（这个人能不能做、交来的号指着的东西在不在、数据全不全）。是一般检查的不用改。');
         } else {
           if (s.kind === '外部命令') err('步1', file, here + '是一步外部命令。行为里不能有外部命令，叫别的主题办事是命令里的一步。');
           else if (s.kind === '发出事件') err('步2', file, here + '是「发出事件」。行为只产生事件，写在副作用的 events 里；把它发出去是命令里的一步。');
@@ -591,7 +673,7 @@ function check(dir) {
         }
         if (s.kind === '调用行为' && (services.has(s.ref) || /^ds-/.test(String(s.ref)))) {
           const d = services.get(s.ref);
-          if (!d) err('服5', file, here + '调用的领域服务 ' + s.ref + ' 不存在。领域服务写在 成员.json 的 services 里。');
+          if (!d) err('服5', file, here + '调用的领域服务 ' + s.ref + ' 不存在。领域服务写在 答案/领域核心/领域服务.json 的 services 里。');
           else if (!isFeat) err('服5', file, here + '调用了 ' + d.say + '。行为里不调用领域服务：领域服务在成员外面，由命令的一步调用。');
           else if (!(nodesOfFeat.get(r.id) || []).some(nd => nd.kids.some(k => (mg.get(k.id) || {}).service === s.ref))) err('服5', file, here + '调用了 ' + d.say + '，可树上对着' + r.say + '的那一步下面，没有对着这项领域服务的那一句领域服务回答的目的。');
         } else if (s.kind === '调用行为') {
@@ -639,9 +721,10 @@ function check(dir) {
       if (r.type === 'handlers' && !events.has(o.listen)) err('动1', fA, r.say + (o.listen === undefined ? '没有写 listen（它听哪个事件）。' : '听的事件 ' + o.listen + ' 事件表里没有。'));
       if (r.type === 'scheduled-sys-jobs' && !str(o.at)) err('动1', fA, r.say + '没有写 at（什么时候做）。');
       if (r.type === 'commands' && !arr(o.who).length && !arr(o['exposed-to']).length) warn('动4', fA, r.say + '没有写谁能做（who），也没有写给哪个主题调用（exposed-to）。');
-      if (str(r.id) && !nodesOfFeat.has(r.id) && !(r.type === 'queries' && [...featList, ...svcList].some(g => typed(g).some(x => x.s.kind === '用查询' && x.s.ref === r.id)))) err('动2', fA, r.say + '不对着树上的哪一句' + (r.type === 'queries' ? '，也没有被别的动作用到' : '') + '。mapping 的 goals 表里要有一个目的的 feature 指着它。');
+      for (const k of ['exposed-to']) for (const x of arr(o[k])) if (str(x) && CX.names.has(x.trim())) err('动5', fA, r.say + '的 exposed-to 写了「' + x + '」，那是同一个上下文里的主题。同一个上下文里的主题直接调用领域核心里成员的行为、领域服务，不调用别的主题的命令、查询；exposed-to 只写别的上下文里的东西和外面的系统。');
+      if (str(r.id) && !nodesOfFeat.has(r.id) && !(r.type === 'queries' && [...featList, ...svcList.filter(x => usedSvc.has(x.id))].some(g => typed(g).some(x => x.s.kind === '用查询' && x.s.ref === r.id)))) err('动2', fA, r.say + '不对着树上的哪一句' + (r.type === 'queries' ? '，也没有被别的动作用到' : '') + '。mapping 的 goals 表里要有一个目的的 feature 指着它。');
     }
-    for (const r of behList) {
+    for (const r of behList) asCore(() => {
       const b = r.b; const msay = '成员「' + r.m.name + '」';
       if (!str(b.name)) err('行1', fM, r.say + '没有名字。');
       if (!['修改的行为', '公式的计算'].includes(b.kind)) err('行1', fM, r.say + '的 kind ' + (b.kind === undefined ? '没有写' : '写的是「' + b.kind + '」') + '。行为只有两类：修改的行为、公式的计算。');
@@ -649,17 +732,18 @@ function check(dir) {
       if ('in' in b && !Array.isArray(b.in)) err('行1', fM, r.say + '的 in 该是一个数组。');
       checkSteps(r);
       const ef = b.effects;
-      if (ef !== undefined && !isObj(ef)) { err('行1', fM, r.say + '的 effects 该是一个对象：{ note, attrs, state, events }。'); continue; }
+      if (ef !== undefined && !isObj(ef)) { err('行1', fM, r.say + '的 effects 该是一个对象：{ note, attrs, state, events }。'); return; }
       if (ef) unk(ef, 'effects', fM, r.say + '的副作用');
       for (const a of arr((ef || {}).attrs)) if (!attrNames.has(r.m.name + '-' + a)) err('行2', fM, r.say + '的副作用里写的属性「' + a + '」，' + msay + '上没有。装着的东西里的属性写成「装着的-属性」。');
       for (const a of arr(b.reads)) if (!attrNames.has(r.m.name + '-' + a)) err('行2', fM, r.say + '读的属性「' + a + '」，' + msay + '上没有。');
-      for (const e of arr((ef || {}).events)) {
-        if (!events.has(e)) { err('行3', fM, r.say + '的副作用里写它产生 ' + EV(e) + '。'); continue; }
+      // 行为产生的事件照调用它的那个主题认：这个主题的命令（直接，或者经领域服务）调用它的，事件要在这个主题的事件表里
+      if (calledBeh.has(r.id)) asTheme(() => { for (const e of arr((ef || {}).events)) {
+        if (!events.has(e)) { err('行3', fM, r.say + '的副作用里写它产生 ' + EV(e) + '。这个主题的命令调用了这个行为，它产生的事件要在这个主题的应用层（' + fA + '）的事件表里。'); continue; }
         // 这个行为产生的事件，要由调用它的命令发出去：事件的 by 写的那几条命令里，至少有一条调用了它（直接调用，或者经领域服务）
         const callsIt = x => typed(x).some(y => y.s.kind === '调用行为' && (y.s.ref === r.id || (services.has(y.s.ref) && typed(services.get(y.s.ref)).some(z => z.s.kind === '调用行为' && z.s.ref === r.id))));
         const bys = many(events.get(e).by).filter(id => feats.has(id));
         if (bys.length && !bys.some(id => callsIt(feats.get(id)))) err('行3', fM, r.say + '的副作用里写它产生 ' + EV(e) + '，可发出这个事件的' + bys.map(FE).join('、') + '里没有哪一步调用这个行为。行为产生事件，调用它的命令把事件发出去。');
-      }
+      } });
       if (b.kind === '公式的计算') {
         if (ef) err('行4', fM, r.say + '是公式，不该有副作用。公式只算不存；把结果存到属性上的是修改的行为。');
         if (![...behList, ...svcList].some(x => typed(x).some(y => y.s.kind === '用公式' && y.s.ref === r.id))) err('行4', fM, r.say + '没有哪个行为、哪项领域服务用它。公式由行为或者领域服务在步骤里用（种类写「用公式」）。');
@@ -676,56 +760,56 @@ function check(dir) {
           for (const k of ['from', 'to']) for (const v of many(st[k])) if (!vals.has(v)) err('行5', fM, r.say + '的副作用里状态的 ' + k + ' 写的「' + v + '」，不是' + msay + '状态那一栏的取值（' + [...vals].join('、') + '）。');
         }
       }
-    }
+    });
   });
 
   // ---------- 领域服务 ----------
   group('领域服务', () => {
-    for (const r of svcList) {
+    for (const r of svcList) asCore(() => {
       const d = r.b;
-      if (!str(d.name)) err('服1', fM, r.say + '没有名字。');
-      if (!Array.isArray(d.steps)) err('服1', fM, r.say + '的 steps 该是一个数组。');
-      if ('in' in d && !Array.isArray(d.in)) err('服1', fM, r.say + '的 in 该是一个数组，每一项是 { name, note }：交给它的是什么：已有的成员，或者新建要带来的数据。');
-      arr(d.in).forEach((x, i) => { if (isObj(x)) unk(x, 'input', fM, r.say + '的第 ' + (i + 1) + ' 个输入'); });
+      if (!str(d.name)) err('服1', fS, r.say + '没有名字。');
+      if (!Array.isArray(d.steps)) err('服1', fS, r.say + '的 steps 该是一个数组。');
+      if ('in' in d && !Array.isArray(d.in)) err('服1', fS, r.say + '的 in 该是一个数组，每一项是 { name, note }：交给它的是什么：已有的成员，或者新建要带来的数据。');
+      arr(d.in).forEach((x, i) => { if (isObj(x)) unk(x, 'input', fS, r.say + '的第 ' + (i + 1) + ' 个输入'); });
       const node = [...mg].filter(([, m]) => m.service === r.id).map(([g]) => nodes.get(g))[0];
       arr(d.steps).forEach((s, i) => {
         const n = i + 1; const here = stepSay(r, n);
-        if (typeof s === 'string') { warn('服9', fM, here + '只是一句话，没有写种类。领域服务里的每一步都是这五种里的一种：' + SERVICE_STEP_KINDS.join('、') + '；要算出一个值的，写成一步「计算」。'); return; }
-        if (!isObj(s)) { err('文3', fM, here + '不是一句话，也不是一个对象。'); return; }
-        unk(s, 'step', fM, here);
-        if (['外部查询', '外部命令', '发出事件'].includes(s.kind)) { err('服2', fM, here + '是「' + s.kind + '」。领域服务只管一个实例办不完的业务规则和算法：它不叫别的主题、不发事件、不保存，这些留在调用它的命令里。'); return; }
-        if (!SERVICE_STEP_KINDS.includes(s.kind)) { err('服2', fM, here + '的种类' + (s.kind === undefined ? '没有写' : '「' + s.kind + '」不是定好的') + '。领域服务里的步骤只有五种：' + SERVICE_STEP_KINDS.join('、') + '。'); return; }
+        if (typeof s === 'string') { warn('服9', fS, here + '只是一句话，没有写种类。领域服务里的每一步都是这五种里的一种：' + SERVICE_STEP_KINDS.join('、') + '；要算出一个值的，写成一步「计算」。'); return; }
+        if (!isObj(s)) { err('文3', fS, here + '不是一句话，也不是一个对象。'); return; }
+        unk(s, 'step', fS, here);
+        if (['外部查询', '外部命令', '发出事件'].includes(s.kind)) { err('服2', fS, here + '是「' + s.kind + '」。领域服务只管一个实例办不完的业务规则和算法：它不叫别的主题、不发事件、不保存，这些留在调用它的命令里。'); return; }
+        if (!SERVICE_STEP_KINDS.includes(s.kind)) { err('服2', fS, here + '的种类' + (s.kind === undefined ? '没有写' : '「' + s.kind + '」不是定好的') + '。领域服务里的步骤只有五种：' + SERVICE_STEP_KINDS.join('、') + '。'); return; }
         const kidHas = pick => !!node && node.kids.some(pick);
         if (s.kind === '调用行为') {
-          if (services.has(s.ref)) { if (node && !kidHas(k => (mg.get(k.id) || {}).service === s.ref)) err('服4', fM, here + '调用了 ' + DS(s.ref) + '，可 ' + G(node.id) + ' 下面没有对着它的那一句。'); }
+          if (services.has(s.ref)) { if (node && !kidHas(k => (mg.get(k.id) || {}).service === s.ref)) asTheme(() => err('服4', fS, here + '调用了 ' + DS(s.ref) + '，可 ' + G(node.id) + ' 下面没有对着它的那一句。')); }
           else {
             const b = behaviors.get(s.ref);
-            if (!b) err('服2', fM, here + '调用的行为 ' + s.ref + ' 不存在。');
-            else if (b.b.kind !== '修改的行为') err('服2', fM, here + '调用的 ' + b.say + ' 不是修改的行为。公式写成「用公式」。');
-            else if (node && !kidHas(k => ((mg.get(k.id) || {}).action || {}).ref === s.ref)) err('服4', fM, here + '调用了 ' + b.say + '，可这项领域服务对着的 ' + G(node.id) + ' 下面，没有对着这个行为的子目的。领域服务里调用的每个行为，在那一句下面有它的一句。');
+            if (!b) err('服2', fS, here + '调用的行为 ' + s.ref + ' 不存在。');
+            else if (b.b.kind !== '修改的行为') err('服2', fS, here + '调用的 ' + b.say + ' 不是修改的行为。公式写成「用公式」。');
+            else if (node && !kidHas(k => ((mg.get(k.id) || {}).action || {}).ref === s.ref)) asTheme(() => err('服4', fS, here + '调用了 ' + b.say + '，可这项领域服务对着的 ' + G(node.id) + ' 下面，没有对着这个行为的子目的。领域服务里调用的每个行为，在那一句下面有它的一句。'));
           }
         } else if (s.kind === '用公式') {
           const b = behaviors.get(s.ref);
-          if (!b || b.b.kind !== '公式的计算') err('服2', fM, here + '用的公式 ' + s.ref + ' 不存在，或者它不是公式。');
-          else if (node && !kidHas(k => ((mg.get(k.id) || {}).action || {}).ref === s.ref)) err('服4', fM, here + '用了 ' + b.say + '，可这项领域服务对着的 ' + G(node.id) + ' 下面，没有对着这个公式的子目的。领域服务里用的每个公式，在那一句下面有它的一句。');
+          if (!b || b.b.kind !== '公式的计算') err('服2', fS, here + '用的公式 ' + s.ref + ' 不存在，或者它不是公式。');
+          else if (node && !kidHas(k => ((mg.get(k.id) || {}).action || {}).ref === s.ref)) asTheme(() => err('服4', fS, here + '用了 ' + b.say + '，可这项领域服务对着的 ' + G(node.id) + ' 下面，没有对着这个公式的子目的。领域服务里用的每个公式，在那一句下面有它的一句。'));
         } else if (s.kind === '用查询') {
-          if ((feats.get(s.ref) || {}).type !== 'queries') err('服2', fM, here + '用的查询 ' + s.ref + ' 不存在，或者它不是查询。');
+          // 领域服务用的查询照用到它的主题认：这个主题用到这项领域服务的，查询要在这个主题的应用层里
+          if (usedSvc.has(r.id) && (feats.get(s.ref) || {}).type !== 'queries') asTheme(() => err('服2', fS, here + '用的查询 ' + s.ref + ' 不存在，或者它不是查询。这个主题用到了这项领域服务，它用的查询要在这个主题的应用层（' + fA + '）里。'));
         } else if (s.kind === '规则的检查') {
-          if (!str(s.rule)) err('步6', fM, here + '是规则的检查，没有写 rule（规则的整句）。');
-          if (!str(s.short)) err('步6', fM, here + '是规则的检查，没有写 short（十来个字的短话，写要成立的是什么，图上的框里用）。');
+          if (!str(s.rule)) err('步6', fS, here + '是规则的检查，没有写 rule（规则的整句）。');
+          if (!str(s.short)) err('步6', fS, here + '是规则的检查，没有写 short（十来个字的短话，写要成立的是什么，图上的框里用）。');
         } else if (s.kind === '计算') {
-          if (!str(s.short)) err('服8', fM, here + '是一步计算，没有写 short（十来个字的短话，写算出的是什么，比如「这张单的住宿费上限」，图上的框里用）。');
-          if (!str(s.rule)) err('服8', fM, here + '是一步计算，没有写 rule（照什么、怎么算的整句，比如「出差城市的每晚住宿标准乘以住的晚数」）。');
-          if ('ref' in s) err('服8', fM, here + '是一步计算，写了 ref。计算是这项领域服务自己算的，不指着别处；要用一个成员上立好的公式，种类写「用公式」。');
-          if ('error' in s) err('服8', fM, here + '是一步计算，写了 error。计算只算出一个值，不拦下；拿算出来的值去判、去拦，另写一步规则的检查。');
+          if (!str(s.short)) err('服8', fS, here + '是一步计算，没有写 short（十来个字的短话，写算出的是什么，比如「这张单的住宿费上限」，图上的框里用）。');
+          if (!str(s.rule)) err('服8', fS, here + '是一步计算，没有写 rule（照什么、怎么算的整句，比如「出差城市的每晚住宿标准乘以住的晚数」）。');
+          if ('ref' in s) err('服8', fS, here + '是一步计算，写了 ref。计算是这项领域服务自己算的，不指着别处；要用一个成员上立好的公式，种类写「用公式」。');
+          if ('error' in s) err('服8', fS, here + '是一步计算，写了 error。计算只算出一个值，不拦下；拿算出来的值去判、去拦，另写一步规则的检查。');
         }
         if ('from' in s) {
-          if (!Array.isArray(s.from)) err('步7', fM, here + '的 from 该是一个数组，里面是前面步骤的序号，比如 [1, 2]。');
-          else for (const k of s.from) if (!Number.isInteger(k) || k < 1 || k >= n) err('步7', fM, here + '的 from 里写的 ' + JSON.stringify(k) + ' 不对。from 只能指着它前面的步骤。');
+          if (!Array.isArray(s.from)) err('步7', fS, here + '的 from 该是一个数组，里面是前面步骤的序号，比如 [1, 2]。');
+          else for (const k of s.from) if (!Number.isInteger(k) || k < 1 || k >= n) err('步7', fS, here + '的 from 里写的 ' + JSON.stringify(k) + ' 不对。from 只能指着它前面的步骤。');
         }
       });
-      if (str(r.id) && ![...featList, ...svcList].some(x => x !== r && typed(x).some(y => y.s.kind === '调用行为' && y.s.ref === r.id))) warn('服6', fM, r.say + '没有哪条命令（或者别的领域服务）的一步调用它。领域核心的动作不外露，由应用层的一个动作包着去调用。');
-    }
+    });
   });
 
   // ---------- 事件 ----------
@@ -744,6 +828,7 @@ function check(dir) {
       }
       const exposed = 'exposed-to' in e;
       if (exposed && !Array.isArray(e['exposed-to'])) err('事4', fA, say + '的 exposed-to 该写成一个数组：哪几个主题或者外面的系统听它。');
+      for (const x of arr(e['exposed-to'])) if (str(x) && CX.names.has(x.trim())) err('动5', fA, say + '的 exposed-to 写了「' + x + '」，那是同一个上下文里的主题。同一个上下文里别的主题要听它，在那个主题的应用层里写一个响应听它（by 写 { topic, title }），这边不写；exposed-to 只写别的上下文里的东西和外面的系统。');
       if (!listened && !arr(e['exposed-to']).length) warn('事2', fA, say + '发出了，这边没有响应听它，也没有写 exposed-to（给哪个主题或者外面的系统听）。');
     }
   });
@@ -791,13 +876,14 @@ function check(dir) {
         if (!many(t.t.guards).includes(cr.id)) err('约10', t.file, t.say + '在 mapping 里被 ' + cr.id + ' 指着，可它自己的 guards 里没有写这条约束。两边要对得上。');
       }
     }
-    for (const t of testList) for (const g of many(t.t.guards)) {
+    // 领域核心里的测试守的约束照 mapping 认（约束的号只在一个主题里不重复），在下面「整个上下文」一组里查
+    for (const t of testList.filter(x => x.owner.o)) for (const g of many(t.t.guards)) {
       if (!cons.has(g)) { err('测2', t.file, t.say + '的 guards 写的约束 ' + g + ' 树上没有。'); continue; }
       if (!arr((mc.get(g) || {}).tests).includes(t.id)) err('约10', fP, t.say + '的 guards 写着它守 ' + g + '，可 mapping 里这条约束的 tests 没有列它。两边要对得上。');
     }
-    // 规则的检查：守约束的、不守约束的
-    for (const r of [...featList, ...behList, ...svcList]) for (const { s, n } of typed(r)) if (s.kind === '规则的检查') {
-      const file = r.o ? fA : fM;
+    // 规则的检查：守约束的、不守约束的。行为、领域服务里的在下面「整个上下文」一组里查（哪个主题的约束指着它都算守约束）
+    for (const r of featList) for (const { s, n } of typed(r)) if (s.kind === '规则的检查') {
+      const file = fA;
       if (!str(s.error)) warn('步9', file, stepSay(r, n) + '「' + brief(s.short || s.rule) + '」是规则的检查，没有写 error（拦下时发出的那个错误的名字，一个名词短语，比如「报销单不是已提交」）。');
       // 守约束的检查可以带说明（拿什么来比、数从哪来），它为了什么就是那条约束；不守约束的要在说明里写为了什么
       if (guardSteps.has(r.id + '#' + n)) continue;
@@ -862,7 +948,7 @@ function check(dir) {
   });
 
   // ---------- 成员 ----------
-  group('成员', () => {
+  group('成员', () => asCore(() => {
     for (const m of doc.members) {
       if (!str(m.name)) continue;
       const msay = '成员「' + m.name + '」';
@@ -873,15 +959,16 @@ function check(dir) {
         if (a.class === '状态' && !arr(a.values).length) err('成6', fM, say + '是状态，没有写 values（有哪几个状态）。');
         if ('values' in a && !Array.isArray(a.values)) err('成6', fM, say + '的 values 该是一个数组。');
         if (a.class === '外部成员索引' && 'many' in a && a.many !== true) err('成9', fM, say + '的 many 写的是 ' + JSON.stringify(a.many) + '。这一栏记着几个别处的东西的写 many: true，只记一个的就不写。');
-        if (a.class === '外部成员索引' && !('to' in a)) warn('成5', fM, say + '是外部成员索引，没有写 to（它指着谁）。别的主题的写 { topic, title }，这个主题里另一个根成员写 { member }。');
+        if (a.class === '外部成员索引' && !('to' in a)) warn('成5', fM, say + '是外部成员索引，没有写 to（它指着谁）。别的上下文、外面的系统的写 { topic, title }，这个上下文里另一个根成员写 { member }。');
         if (a.class !== '外部成员索引' && 'to' in a && CLASSES.includes(a.class)) warn('成5', fM, say + '的分类是「' + a.class + '」，却写了 to。指着别的根成员或者别的主题的数据的，分类是外部成员索引。');
         if ('to' in a) {
           const to = a.to;
-          if (!isObj(to)) { err('成4', fM, say + '的 to 该是一个对象：别的主题的写 { topic, title }，这个主题里的写 { member }。'); return; }
+          if (!isObj(to)) { err('成4', fM, say + '的 to 该是一个对象：别的上下文、外面的系统的写 { topic, title }，这个上下文里的另一个根成员写 { member }。'); return; }
           for (const k of Object.keys(to)) if (!['topic', 'title', 'member', 'inner'].includes(k)) warn('文5', fM, say + '的 to 里有一个不认识的键「' + k + '」。');
           if (to.topic !== undefined || to.title !== undefined) {
-            if (!str(to.topic) || !str(to.title)) err('成4', fM, say + '的 to 指着别的主题的东西，要把 topic（哪个主题）和 title（它的哪一样）都写上。');
-            if (to.member !== undefined) err('成4', fM, say + '的 to 又写了 topic 又写了 member。指着别的主题的写 { topic, title }，指着这个主题里的写 { member }，只写一种。');
+            if (!str(to.topic) || !str(to.title)) err('成4', fM, say + '的 to 指着别的上下文、外面的系统的东西，要把 topic（哪个上下文里的主题，或者哪个系统）和 title（它的哪一样）都写上。');
+            if (to.member !== undefined) err('成4', fM, say + '的 to 又写了 topic 又写了 member。指着别的上下文、外面的系统的写 { topic, title }，指着这个上下文里的根成员写 { member }，只写一种。');
+            else if (str(to.topic) && CX.names.has(to.topic.trim()) && str(to.title) && members.has(to.title.trim())) warn('成10', fM, say + '的 to 写的是 { topic: 「' + to.topic + '」, title: 「' + to.title + '」 }，那是同一个上下文里的主题，「' + to.title + '」就是这个上下文领域核心里的一个根成员。成员都在这个上下文的领域核心里，写 { member: 「' + to.title + '」 }。');
           } else if (!str(to.member)) err('成4', fM, say + '的 to 没有写指着谁。');
           else {
             const tm = members.get(to.member);
@@ -915,7 +1002,7 @@ function check(dir) {
         if (a.class === '业务概念' && !c) warn('成7', fM, msay + '的属性「' + a.name + '」分类是业务概念，可装着的东西里没有同名的一样。业务概念是一组属性构成的值对象，或者里面的实体，要在 children 里写出来。');
       }
     }
-  });
+  }));
 
   // ---------- 待定 ----------
   const fQ = F('asks');
@@ -963,7 +1050,7 @@ function check(dir) {
       if (Array.isArray(x)) x.forEach((y, i) => scan(y, file, isObj(y) && (y.id || y.name || y.title) ? '「' + (y.id || y.name || y.title) + (y.id && (y.name || y.desc) ? ' ' + brief(y.name || y.desc, 16) : '') + '」' : where + '第 ' + (i + 1) + ' ' + (unit || '项')));
       else if (isObj(x)) for (const k of Object.keys(x)) { if (k === '__say') continue; if (k === 'doubt') err('待3', file, where.trim() + '上写了 doubt。疑点不再写在这里：挪到 待定.json 里写成一条，写成问句，用 about 指着它问的这一样。'); else scan(x[k], file, where, k === 'steps' ? '步' : undefined); }
     };
-    for (const k of Object.keys(doc)) if (k !== 'asks') scan(doc[k], F(k), k + ' ');
+    for (const k of Object.keys(doc)) if (k !== 'asks') (CORE_KEYS.includes(k) ? asCore : asTheme)(() => scan(doc[k], F(k), k + ' '));
   });
 
   // ---------- 出处只在问题那一边 ----------
@@ -972,12 +1059,13 @@ function check(dir) {
       if (Array.isArray(x)) x.forEach((y, i) => scan(y, file, where + (isObj(y) && (y.id || y.name || y.title) ? '「' + (y.id || y.name || y.title) + '」' : '第 ' + (i + 1) + ' 项')));
       else if (isObj(x)) for (const k of Object.keys(x)) { if (k === '__say') continue; if (k === 'source') err('出1', file, where.trim() + '上写了 source。出处只写在问题那一边（目的和约束上）；答案靠 mapping 找到问题，找到来由。'); else scan(x[k], file, where + (Array.isArray(x[k]) ? ' 的 ' + k + ' ' : '')); }
     };
-    for (const k of Object.keys(doc)) if (k !== 'goals') { if (k === 'source') err('出1', F(k), '顶层写了 source。'); scan(doc[k], F(k), k + ' '); }
+    for (const k of Object.keys(doc)) if (k !== 'goals') (CORE_KEYS.includes(k) ? asCore : asTheme)(() => { if (k === 'source') err('出1', F(k), '顶层写了 source。'); scan(doc[k], F(k), k + ' '); });
   });
 
-  // ---------- 留言：人在页面上指着一处留的话，第七个文件，可以没有 ----------
+  // ---------- 留言：人在页面上指着一处留的话，问题/<主题>/留言.json，可以没有 ----------
   group('留言', () => {
-    const fC = '留言.json', p = path.join(dir, fC);
+    if (!topic) return;
+    const fC = tq('留言.json'), p = path.join(dir, '留言.json');
     if (!fs.existsSync(p)) return;
     let j;
     try { j = JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { err('留1', fC, '这个文件读不成 JSON：' + e.message); return; }
@@ -1006,7 +1094,7 @@ function check(dir) {
 
   // ---------- 主题.json 的 intro：主线那段话、每个人来这里做什么 ----------
   {
-    const fT = '主题.json', intro = doc.intro;
+    const fT = tq('主题.json'), intro = doc.intro;
     if (isObj(intro)) {
       for (const k of ['line', 'roles']) if (!(k in intro)) warn('文6', fT, 'intro 里没有写 ' + k + (k === 'line' ? '（有了这套系统，一件事沿着主线在哪几方之间传下去；没有它散在哪里）' : '（每个人来这里做什么，一个角色一项 { who, says }）') + '。');
       if ('line' in intro && !str(intro.line)) warn('文6', fT, 'intro 的 line 该是一段话。');
@@ -1023,6 +1111,41 @@ function check(dir) {
       }
     }
   }
+
+  // ---------- 整个上下文：每个行为、每项领域服务有没有哪个主题的树对着它、有没有哪个主题的命令调用它，领域核心里的测试守的约束，领域核心里的检查 ----------
+  group('整个上下文', () => asCore(() => {
+    const answeredB = new Set(), answeredS = new Set(), called = new Set(), guardStep = new Set();
+    const listedBy = new Map(); // 测试号 → 哪几个主题的哪几条约束在 mapping 里列着它：「主题 约束号」
+    const consIn = new Map();   // 约束号 → 有这条约束的主题
+    for (const th of CX.themes) {
+      (function w(l) { for (const g of arr(l)) if (isObj(g)) { for (const c of arr(g.constraints)) if (isObj(c) && str(c.id)) (consIn.get(c.id) || consIn.set(c.id, []).get(c.id)).push(th.topic); w(g['sub-goals']); } })(th.goals);
+      for (const m of arr(th.mapping.goals)) if (isObj(m)) { if (isObj(m.action) && str(m.action.ref)) answeredB.add(m.action.ref); if (str(m.service)) answeredS.add(m.service); }
+      for (const c of arr(th.mapping.constraints)) if (isObj(c)) {
+        for (const t of arr(c.tests)) (listedBy.get(t) || listedBy.set(t, new Set()).get(t)).add(th.topic + ' ' + c.constraint);
+        if (c.way === '拦下') for (const ru of many(c.rule)) if (isObj(ru)) guardStep.add(ru.in + '#' + ru.step);
+      }
+      for (const k of FEAT_TYPES) for (const o of arr(th.app[k])) if (isObj(o)) for (const st of arr(o.steps)) if (isObj(st) && st.kind === '调用行为' && str(st.ref)) called.add(st.ref);
+    }
+    for (const r of svcList) for (const x of typed(r)) if (x.s.kind === '调用行为' && x.s.ref !== r.id) called.add(x.s.ref);
+    for (const r of behList) if (str(r.id) && !answeredB.has(r.id)) err('答10', fM, r.say + '不对着哪个主题的树上的任何一句。每个行为、每个公式在某个主题的 mapping 里都要有目的指着它；用 node tools/answers.js 看它现在回答着哪些句子。');
+    for (const r of svcList) {
+      if (!str(r.id)) continue;
+      if (!answeredS.has(r.id)) err('服3', fS, r.say + '不对着哪个主题的树上的任何一句。每项领域服务对着一句领域服务回答的目的（addressed 写 service），那个主题的 mapping 里那一句写 service 指着它。');
+      if (!called.has(r.id)) warn('服6', fS, r.say + '没有哪个主题的命令（或者别的领域服务）的一步调用它。领域核心的动作不外露，由应用层的一个动作包着去调用。');
+    }
+    for (const t of testList.filter(x => !x.owner.o)) for (const g of many(t.t.guards)) {
+      if (!consIn.has(g)) { err('测2', t.file, t.say + '的 guards 写的约束 ' + g + ' 哪个主题的树上都没有。'); continue; }
+      const hit = [...(listedBy.get(t.id) || [])].some(x => x.endsWith(' ' + g));
+      if (!hit) err('约10', t.file, t.say + '的 guards 写着它守 ' + g + '，可有这条约束的主题（' + consIn.get(g).join('、') + '）的 mapping 里，这条约束的 tests 没有列它。两边要对得上。');
+    }
+    for (const r of [...behList, ...svcList]) for (const { s, n } of typed(r)) if (s.kind === '规则的检查') {
+      const file = fileOf(r);
+      if (!str(s.error)) warn('步9', file, stepSay(r, n) + '「' + brief(s.short || s.rule) + '」是规则的检查，没有写 error（拦下时发出的那个错误的名字，一个名词短语，比如「报销单不是已提交」）。');
+      if (guardStep.has(r.id + '#' + n)) continue;
+      if (!str(s.note)) warn('约12', file, stepSay(r, n) + '「' + brief(s.short || s.rule) + '」不守哪个主题的哪条约束，说明（note）里没有写它为了什么。不守约束的检查是我们设计的状态怎么走、谁能做、定做法时的决定，为了什么写在这一步的说明里。');
+    }
+    for (const a of CX.apps) if (!CX.themes.some(th => th.topic === a)) err('文1', layout.A + '/应用层/' + a + '.json', '这一份应用层没有对着的主题：问题/' + a + '/ 不在。应用层照主题分文件，文件名是主题号。');
+  }));
 
   // ---------- 数 ----------
   const sentences = new Set(consList.map(c => c.c.desc));
@@ -1056,7 +1179,7 @@ if (require.main === module) {
     for (const [code, , level, say] of CHECKS) console.log('| ' + code + ' | ' + level + ' | ' + say + ' |');
     process.exit(0);
   }
-  if (!arg) { console.error('用法：node tools/check-theme.js <主题文件夹>'); process.exit(2); }
+  if (!arg) { console.error('用法：node tools/check-theme.js <上下文/<名>/业务/问题/<主题> 的文件夹>'); process.exit(2); }
   const r = report(path.resolve(arg));
   console.log(r.text);
   process.exit(r.errs.length ? 1 : 0);

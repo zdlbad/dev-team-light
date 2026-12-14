@@ -102,10 +102,13 @@
       },
       {
         "goal": "g-2.1.2",
-        "external": {
-          "in": "c-4",
-          "step": 6
-        }
+        "action": {
+          "kind": "修改的行为",
+          "ref": "b-17"
+        },
+        "fact": [
+          "申报行-状态"
+        ]
       },
       {
         "goal": "g-2.2",
@@ -176,22 +179,22 @@
         "constraint": "g-2.1/c1",
         "way": "拦下",
         "rule": {
-          "in": "c-4",
-          "step": 2
+          "in": "b-17",
+          "step": 1
         },
         "tests": [
-          "c-4/t2"
+          "b-17/t1"
         ]
       },
       {
         "constraint": "g-2.1/c2",
         "way": "拦下",
         "rule": {
-          "in": "c-4",
-          "step": 3
+          "in": "b-17",
+          "step": 1
         },
         "tests": [
-          "c-4/t1"
+          "b-17/t2"
         ]
       },
       {

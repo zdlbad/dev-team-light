@@ -4,9 +4,9 @@
       "line": "src/"
     },
     {
-      "line": "  participant-file-and-funds/",
+      "line": "  home-care/",
       "kind": "模块",
-      "note": "架构在这个主题的名字文件里起的 module；文件夹一律小写连字符"
+      "note": "架构在 模型/领域核心/名字.json 里起的 module（一个上下文一个模块）；文件夹一律小写连字符"
     },
     {
       "line": "    application.ts",
@@ -18,10 +18,10 @@
       "line": "    ports/"
     },
     {
-      "line": "      service-claim-port.ts",
+      "line": "      government-portal-port.ts",
       "kind": "端口",
-      "exports": "interface ServiceClaimPort",
-      "note": "端口的类名带 Port 后缀，免得和对方主题里的概念重名；别的类名不带种类后缀"
+      "exports": "interface GovernmentPortalPort",
+      "note": "端口的类名带 Port 后缀，免得和对方的概念重名；别的类名不带种类后缀"
     },
     {
       "line": "    domain/"
@@ -73,21 +73,26 @@
       "line": "    application/"
     },
     {
-      "line": "      registration-and-allocation/",
+      "line": "      participant-file-and-funds/",
+      "kind": "主题",
+      "note": "架构在这个主题的名字文件里起的 folder"
+    },
+    {
+      "line": "        registration-and-allocation/",
       "note": "业务事项的文件夹；事项分了段的，下面一段一个文件夹"
     },
     {
-      "line": "        commands/register.ts",
+      "line": "          commands/register.ts",
       "kind": "命令",
       "exports": "class Register"
     },
     {
-      "line": "        queries/find-file-by-aged-care-id.ts",
+      "line": "          queries/find-file-by-aged-care-id.ts",
       "kind": "查询",
       "exports": "class FindFileByAgedCareId"
     },
     {
-      "line": "        errors/duplicate-participant.ts",
+      "line": "          errors/duplicate-participant.ts",
       "kind": "错误",
       "exports": "class DuplicateParticipant"
     },

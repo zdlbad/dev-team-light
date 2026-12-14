@@ -13,7 +13,7 @@ const P = path.join(ROOT, 'sample-care'), Q = path.join(ROOT, 'sample-chat')
 const writeIn = (base, rel, data) => { const p = path.join(base, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof data === 'string' ? data : JSON.stringify(data, null, 2)); return p }
 const write = (rel, data) => writeIn(P, rel, data)
 const read = (rel) => JSON.parse(fs.readFileSync(path.join(P, rel), 'utf8'))
-const UI = '上下文/后台/界面/', FLOW = '上下文/后台/业务/流程/01-开户.json', TH = '上下文/后台/业务/模块业务/g1/', DF = '做不做和先后.json'
+const UI = '上下文/后台/界面/', FLOW = '上下文/后台/业务/流程/01-开户.json', TH = '上下文/后台/业务/问题/g1/', APP = '上下文/后台/业务/答案/应用层/g1.json', DF = '做不做和先后.json'
 const M1 = UI + 'g1/g-1.1.json'   // 「填表」那一段的小样
 
 // 一个照新结构写的主题 g1「开户」：事项 g-1 分两段（g-1.1「填表」、g-1.2「存好」），另有一步 g-1.3 不在段里；事项 g-2 没有分段；事项 g-3 只列了
@@ -30,7 +30,7 @@ function reset() {
   fs.rmSync(path.join(P, UI), { recursive: true, force: true })
   write(TH + '问题空间解构.json', TREE)
   write(TH + '主题.json', { title: '开户' })
-  write(TH + '应用层.json', { commands: [{ id: 'c-1', name: '照资料开账户' }, { id: 'c-2', name: '改手机号' }, { id: 'c-3', name: '存第一笔钱' }], queries: [{ id: 'q-1', name: '查看一个账户' }] })
+  write(APP, { commands: [{ id: 'c-1', name: '照资料开账户' }, { id: 'c-2', name: '改手机号' }, { id: 'c-3', name: '存第一笔钱' }], queries: [{ id: 'q-1', name: '查看一个账户' }] })
   write(M1, { topic: 'g1', goal: 'g-1.1', views: [{ who: '管理员', screens: [
     { id: 'a', title: '填表', file: 'a.html', step: 'g-1.1', shows: ['名字'], does: [{ act: '保存', to: 'b' }], asks: [{ id: 'a-1', q: '放几栏？', lean: '两栏', options: ['两栏', '三栏'] }] },
     { id: 'b', title: '存好了', file: 'b.html', step: 'c-2', shows: [], does: [{ act: '去存钱', to: '后台/g1/g-1.2' }] }] }] })
@@ -143,7 +143,7 @@ reset(); working('上下文/后台/界面/g1/g-1.1.json、g-1.1/')
 r = act('答', { mockup: 'g1/g-1.1', screen: 'a', ask: 'a-1', text: '两栏' })
 check('在改：屏上的问题也先答不了', !r.ok && r.error.includes('UI 设计'), r)
 check('在改的是 g-1.1 那一份：g-2 那一份不受影响', !mockOf('g-2').locked && act('定下', { mockup: 'g1/g-2', screen: 'x', sig: screen('g-2', 'x').sig }).ok)
-reset(); working('上下文/后台/业务/模块业务/g1/')
+reset(); working('上下文/后台/业务/问题/g1/')
 check('在改的是主题的文件夹：小样不受影响', !mockOf('g-1.1').locked && act('定下', { mockup: 'g1/g-1.1', screen: 'a' }).ok)
 reset(); write('现场.json', { now: [], waiting: [] })
 check('交回以后就放开', !mockOf('g-1.1').locked && act('定下', { mockup: 'g1/g-1.1', screen: 'a' }).ok)
@@ -163,18 +163,19 @@ reset()
   check('流程上的规则和问题页面上不答：说是旧写法，文件不动', !r.ok && r.error.includes('旧写法') && !read(FLOW).steps[0].rules[1].answer && read(FLOW).steps[0].rules[1].status === '待定', r) }
 check('业务页的数据里没有屏名那一份（SCREENS）', !('SCREENS' in pageData(P, '业务')))
 
-// —— 模块业务上的待定：新写法的主题是一个文件夹六个文件，待定单放 待定.json；旧写法的主题（一个文件）页面上不答 ——
+// —— 主题上的待定：新写法的主题问题这一边在 问题/<主题>/，待定单放 待定.json；成员在 答案/领域核心/ 一个根一个文件；旧写法的主题（模块业务/ 下一个文件）页面上不答 ——
 const ASKS = TH + '待定.json'
 function withTheme() {
   reset()
   write(TH + '主题.json', { title: '开户', summary: '替客户开账户' })
-  write(TH + '成员.json', { members: [{ name: '账户', note: '客户存钱的地方', children: [{ name: '卡', kind: '实体' }] }] })
-  write(ASKS, { asks: [{ id: 'ask-1', q: '一人能开几个？', lean: '一个', options: ['一个', '不限'] }, { id: 'ask-2', q: '销户要不要留底？', options: ['留', '不留'] }] })
+  write('上下文/后台/业务/答案/领域核心/账户.json', { name: '账户', note: '客户存钱的地方', children: [{ name: '卡', kind: '实体' }] })
+  // 待定指着账户，主题合成的那一份里才有它（只放主题用到的成员）
+  write(ASKS, { asks: [{ id: 'ask-1', q: '一人能开几个？', lean: '一个', options: ['一个', '不限'], about: { member: '账户' } }, { id: 'ask-2', q: '销户要不要留底？', options: ['留', '不留'] }] })
   write('上下文/后台/业务/模块业务/g9.json', { topic: 'g9', title: '旧写法的主题', asks: [{ id: 'q-1', q: '旧的一条？' }] })
 }
 const theme = (t = 'g1') => pageData(P, '业务').BIZ['后台'].MODULES[t]
 withTheme()
-check('新写法的主题：六个文件合成一份，带 folder；没写的文件当成空的；旧写法的原样、不带 folder', theme().folder === true && theme().title === '开户' && theme().members.length === 1 && Array.isArray(theme().goals) && theme().mapping.goals.length === 0 && theme().asks.length === 2 && theme('g9').folder === undefined && theme('g9').topic === 'g9')
+check('新写法的主题：问题、应用层、用到的成员合成一份，带 folder；没写的文件当成空的；旧写法的原样、不带 folder', theme().folder === true && theme().title === '开户' && theme().members.length === 1 && Array.isArray(theme().goals) && theme().mapping.goals.length === 0 && theme().asks.length === 2 && theme('g9').folder === undefined && theme('g9').topic === 'g9')
 check('没答的待定带记号；红点只数新写法的主题里没答的', theme().asks[0].sig && pageData(P, '业务').OPEN['后台/module/g1'] === 2 && !('后台/module/g9' in pageData(P, '业务').OPEN))
 r = act('答', { module: 'g1', ask: 'ask-1', text: '一个', sig: theme().asks[0].sig })
 check('答新写法主题的待定：写回 待定.json 的那一条，别的条、别的文件不动', r.ok && read(ASKS).asks[0].answer === '一个' && !!read(ASKS).asks[0].answeredAt && !read(ASKS).asks[1].answer && read(TH + '主题.json').title === '开户' && pageData(P, '业务').OPEN['后台/module/g1'] === 1, r)
@@ -187,7 +188,7 @@ check('改答案：再改回去', r.ok && read(ASKS).asks[0].answer === '一个'
 withTheme(); { const sig = theme().asks[1].sig, d = read(ASKS); d.asks[1].options = ['留', '不留', '留一年']; write(ASKS, d)
   r = act('答', { module: 'g1', ask: 'ask-2', text: '留', sig }) }
 check('待定在页面开着时改过：不记', !r.ok && r.error.includes('刷新') && !read(ASKS).asks[1].answer, r)
-withTheme(); write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }], waiting: [] })
+withTheme(); write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/问题/g1/'] }], waiting: [] })
 r = act('答', { module: 'g1', ask: 'ask-1', text: '一个' })
 check('业务建模正在改这个主题的文件夹：先答不了，页面数据上带着是谁在改', !r.ok && r.error.includes('业务建模') && theme().locked?.role === '业务建模' && !read(ASKS).asks[0].answer, r)
 withTheme()
@@ -208,7 +209,7 @@ withTheme()
   write(CMF, { comments: Array.from({ length: 103 }, (_, i) => ({ id: 'cm-' + (i + 1), about: { topic: true }, text: '话', at: '2026-01-01 09:00', done: { at: '2026-01-01 ' + String(1000 + i), say: '好' } })) })
   r = act('主题留言', { module: 'g1', op: 'add', about: { goal: 'g-1' }, text: '新的一条' })
   { const c = read(CMF).comments; check('处理过的只留最近 100 条，没处理的全留', r.ok && r.id === 'cm-104' && c.length === 101 && !c.some((x) => ['cm-1', 'cm-2', 'cm-3'].includes(x.id)) && c.some((x) => x.id === 'cm-4') && c.some((x) => x.id === 'cm-104'), c.length) }
-  write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }], waiting: [] })
+  write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/问题/g1/'] }], waiting: [] })
   r = act('主题留言', { module: 'g1', op: 'add', about: { topic: true }, text: '这时候留' })
   check('业务建模正在改这个主题：先留不了言', !r.ok && r.error.includes('业务建模'), r)
   fs.rmSync(path.join(P, CMF))
@@ -219,7 +220,7 @@ check('旧写法的主题：页面上不答它的待定', !r.ok && r.error.inclu
 { const pj = read('项目.json'); pj.kernel = { concepts: ['卡', '账户', '没用到的'] }; write('项目.json', pj)
   const uses = pageData(P, '业务').USES.c1
   check('新写法的主题没有概念文件：它的概念照成员算（根成员和它装着的），上下文地图数得出用了共享内核的哪几个', uses.includes('卡') && uses.includes('账户') && !uses.includes('没用到的'), uses) }
-// 屏的 step 指着这个主题里的号：工作台照主题的六个文件推出念给人听的几栏
+// 屏的 step 指着这个主题里的号：工作台照合成一份的主题推出念给人听的几栏
 withTheme()
 { const a = screen('g-1.1', 'a'), b = screen('g-1.1', 'b'), sigA = a.sig
   check('屏的 step 写目的号：推出它是哪个事项里的一步、那一句目的', a.stepKind === '步' && a.stepItem === '开户' && a.stepTitle === '客户的资料要记进账户。', a)
@@ -273,7 +274,7 @@ r = pick('g-3', { decision: '再看', sig: r.sig })
 check('做不做：只列了的事项也能填「再看」', r.ok && rowOf('g-3').decision === '再看' && rows().length === 3, r)
 { const s0 = r.sig; r = pick('g-3', { decision: '做', sig: 'aaaaaaaaaaaa' })
   check('做不做：页面打开以后文件被改过（记号对不上），不记，提示刷新', !r.ok && r.error.includes('刷新') && rowOf('g-3').decision === '再看', r)
-  write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/模块业务/g1/'] }], waiting: [] })
+  write('现场.json', { now: [{ role: '业务建模', context: '后台', step: '改主题', since: '2026-01-01 09:00', writes: ['上下文/后台/业务/问题/g1/'] }], waiting: [] })
   r = pick('g-3', { decision: '做', sig: s0 })
   check('做不做：业务建模正在改这个主题，人照样能填', r.ok && rowOf('g-3').order === 2, r)
   write('现场.json', { now: [], waiting: [] }) }
@@ -311,10 +312,13 @@ check('业务建模正为一段干：只有这一段业务在做', show(prog('g-
 write('现场.json', { now: [], waiting: [] })
 out('架构', '2026-11-03', '后台/g1')
 check('架构为主题派出过、还有没起名的：架构在做（没有名字文件算没起名）', show(prog('g-1.1')) === '绿黄灰灰' && show(prog('g-2')) === '绿黄灰灰', prog('g-1.1'))
-write('上下文/后台/模型/g1/名字.json', { module: 'accounts' })
-check('名字文件只起了模块的名字：没有要写的东西的派活的单位（g-2 只有一个行为目的、没有命令）架构做完，有命令的还在做', show(prog('g-2')) === '绿绿灰灰' && show(prog('g-1.1')) === '绿黄灰灰', prog('g-1.1'))
-write('上下文/后台/模型/g1/名字.json', { module: 'accounts', items: { 'g-1': 'opening' }, stages: { 'g-1.1': 'fill-in' }, features: { 'c-1': 'OpenAccount' } })
+write('上下文/后台/模型/领域核心/名字.json', { module: 'accounts' })
+check('名字文件只有领域核心那一份、只起了模块的名字：没有要写的东西的派活的单位（g-2 只有一个行为目的、没有命令）架构做完，有命令的还在做', show(prog('g-2')) === '绿绿灰灰' && show(prog('g-1.1')) === '绿黄灰灰', prog('g-1.1'))
+write('上下文/后台/模型/g1/名字.json', { folder: 'accounts', items: { 'g-1': 'opening' }, stages: { 'g-1.1': 'fill-in' }, features: { 'c-1': 'OpenAccount' } })
 check('这一段要写的都起了名：架构做完；别的段还有没起名的照旧在做', show(prog('g-1.1')) === '绿绿灰灰' && show(prog('g-1.2')) === '绿黄灰灰', [prog('g-1.1'), prog('g-1.2')])
+write('上下文/后台/模型/领域核心/名字.json', {})
+check('一个上下文一个模块：模块的名字（领域核心那一份的 module）没起，哪个派活的单位的架构都没做完', show(prog('g-1.1')) === '绿黄灰灰' && show(prog('g-2')) === '绿黄灰灰', [prog('g-1.1'), prog('g-2')])
+write('上下文/后台/模型/领域核心/名字.json', { module: 'accounts' })
 now1('架构', '后台/g1')
 check('架构正为主题干：没起全名的那一段点出是谁在干', prog('g-1.2').by.架构 === '架构' && !prog('g-1.1').by.架构)
 write('现场.json', { now: [], waiting: [] })
@@ -356,7 +360,7 @@ check('业务页上下文地图「事项」：一个定了做的也没有，tota
 fresh()
 writeIn(Q, '项目.json', { name: '聊天', contexts: [{ id: 'm', name: '消息' }, { id: 't', name: '通讯录' }], kernel: { concepts: [] } })
 writeIn(Q, '现场.json', { now: [{ role: 'UI 设计', context: '消息', task: '消息/t1/g-1', step: '出小样', since: '2026-01-01 09:00' }], waiting: [{ id: 'q-1', q: '先做哪个？' }] })
-writeIn(Q, '上下文/消息/业务/模块业务/t1/问题空间解构.json', { goals: [{ id: 'g-1', name: '发消息', desc: '消息发得出去', addressed: 'flow', 'sub-goals': [{ id: 'g-1.1', desc: '发一条', stop: '一个成员的行为办得成：发' }] }] })
+writeIn(Q, '上下文/消息/业务/问题/t1/问题空间解构.json', { goals: [{ id: 'g-1', name: '发消息', desc: '消息发得出去', addressed: 'flow', 'sub-goals': [{ id: 'g-1.1', desc: '发一条', stop: '一个成员的行为办得成：发' }] }] })
 writeIn(Q, DF, { items: [{ context: '消息', topic: 't1', goal: 'g-1', decision: '做', order: 1, at: '2026-01-01' }] })
 { const ps = pageData(P, '总览', { dirs: [P, Q] }).PROJECTS, [a, b] = ps
   check('所有项目：一个项目一项，目录名、项目名、现在谁在干、等你答几条、定了做的业务事项做完几个', ps.length === 2 && a.dir === 'sample-care' && b.dir === 'sample-chat' && b.name === '聊天' && b.now[0].role === 'UI 设计' && b.now[0].task === '消息/t1/g-1' && b.waiting === 1 && b.itemsTotal === 1 && b.itemsDone === 0 && a.itemsTotal === 2, ps)

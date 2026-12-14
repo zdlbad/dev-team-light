@@ -21,7 +21,7 @@
 //   node tools/scene.js <项目> pending                       打印等你定的：界面的小样里还没按定下的屏，一个派活的单位一行（主题名 › 事项名 › 段名，后面是键和几屏没定；和首页「等你定」同一份）；末尾带一行待处理留言几条
 //   node tools/scene.js <项目> notes                         打印主题上还没处理的留言：一个主题一组，指着哪一处、原话；指挥替人或者角色记的带上是谁说的。他说派再派给业务建模
 //   node tools/scene.js <项目> note <上下文>/<主题> "<一句话>" [--about <号>] [--from <你|角色>]
-//                                                           指挥替人（他在对话里说的、按小样时说的，照原话）或者角色（做活时发现的）在主题上记一条留言，写进 模块业务/<主题>/留言.json，带 from。
+//                                                           指挥替人（他在对话里说的、按小样时说的，照原话）或者角色（做活时发现的）在主题上记一条留言，写进 问题/<主题>/留言.json，带 from。
 //                                                           --about 不写指着整个主题；写目的号（g-1.2）、约束号（g-1.3/c1），或者命令、查询、响应、定时任务、行为、领域服务的号（c-3、q-2、h-1、b-4、ds-1）。
 //                                                           --from 不写算「你」。号找不到的、主题是旧写法的、主题正被一个角色写着的，报错；日志记一条「留言」，role 是指挥
 const fs = require('node:fs')
@@ -150,7 +150,7 @@ if (cmd === 'dispatch') {
   const keyOf = (x) => x.context + '/' + (x.screen ? 'ui:' + x.title : x.topic)
   for (const key of [...new Set(cms.map(keyOf))]) {
     const list = cms.filter((y) => keyOf(y) === key), h = list[0]
-    console.log(h.screen ? `「${h.context}」界面 · 小样 ${h.title}（${h.file}）` : `「${h.context}」业务 · ${h.title}（模块业务/${h.topic}/留言.json）`)
+    console.log(h.screen ? `「${h.context}」界面 · 小样 ${h.title}（${h.file}）` : `「${h.context}」业务 · ${h.title}（问题/${h.topic}/留言.json）`)
     for (const x of list) console.log(`  ${x.id}  指着 ${x.screen ? '屏 ' + x.screen.split('/').pop() : JSON.stringify(x.about)}：${x.text}${x.from ? `（${x.from} 说的，指挥记）` : ''}  （${x.at ?? ''}${x.again ? '，处理过以后他又改了' : ''}）`)
   }
 } else if (cmd === 'note') {
