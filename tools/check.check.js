@@ -33,7 +33,9 @@ function sampleTheme(t) {
   for (const m of members) { for (const a of m.attrs ?? []) fixTo(a); for (const c of m.children ?? []) for (const a of c.attrs ?? []) fixTo(a) }
   const pick = (keys) => Object.fromEntries(keys.filter((k) => k in d).map((k) => [k, d[k]]))
   return { '主题.json': pick(['title', 'note', 'summary', 'intro']), '问题空间解构.json': pick(['goals']), '应用层.json': { ...pick(['commands', 'queries', 'handlers', 'scheduled-sys-jobs']), events: (d.events ?? []).filter((e) => !e.core) },
-    '成员.json': { members, services: d.services, events: (d.events ?? []).filter((e) => e.core).map(({ core, by, ...e }) => e) }, 'mapping.json': { mapping: d.mapping }, '待定.json': { asks: d.asks } }
+    '成员.json': { members, services: d.services, events: (d.events ?? []).filter((e) => e.core).map(({ core, by, ...e }) => e) }, 'mapping.json': { mapping: d.mapping }, '待定.json': { asks: d.asks },
+    // 权限表里这个主题的那几行（不带 topic，写的时候 lib/layout.js 的 splitBundle 照写进去的主题号补上）
+    '权限.json': { items: d.perm ?? [] } }
 }
 // 六样写成新摆法：biz 是 <上下文>/业务/ 的相对路径；领域核心里已经有的成员合在一起（行为照号、属性和装着的照名字，已有的不动），领域服务照号合
 function writeBundle(biz, topic, bundle) {
@@ -42,6 +44,7 @@ function writeBundle(biz, topic, bundle) {
     if (fs.existsSync(p) && rel.startsWith(layout.A)) {
       const old = JSON.parse(fs.readFileSync(p, 'utf8')), byKey = (a, b, k) => [...(a ?? []), ...(b ?? []).filter((x) => !(a ?? []).some((y) => y?.[k] === x?.[k]))]
       if ('services' in data) write(path.join(biz, rel), { services: byKey(old.services, data.services, 'id') })
+      else if ('items' in data) write(path.join(biz, rel), { ...old, items: [...(old.items ?? []), ...data.items.filter((x) => !(old.items ?? []).some((y) => y?.topic === x.topic && y?.id === x.id))] })
       else if ('events' in data) write(path.join(biz, rel), { events: byKey(old.events, data.events, 'id') })
       else write(path.join(biz, rel), { ...old, attrs: byKey(old.attrs, data.attrs, 'name'), children: byKey(old.children, data.children, 'name'), behaviors: byKey(old.behaviors, data.behaviors, 'id') })
     } else write(path.join(biz, rel), data)
@@ -277,6 +280,9 @@ const svc = (d, id) => { const x = (d['成员.json'].services || []).find((y) =>
 const mgoal = (d, id) => d['mapping.json'].mapping.goals.find((x) => x.goal === id)
 const mcons = (d, id) => d['mapping.json'].mapping.constraints.find((x) => x.constraint === id)
 const ask = (d, id) => { const a = d['待定.json'].asks.find((x) => x.id === id); if (!a) throw new Error('样板里没有待定 ' + id); return a }
+// 权限表里这个主题的一行（按命令、查询的号找）；拿掉一行
+const perm = (d, id) => { const x = d['权限.json'].items.find((y) => y.id === id); if (!x) throw new Error('样板的权限表里没有 ' + id); return x }
+const dropPerm = (d, id) => { perm(d, id); d['权限.json'].items = d['权限.json'].items.filter((y) => y.id !== id) }
 // 每一种：改坏了什么、该由 tools/check-theme.js 的哪一条查出来、怎么改；第四栏写「提醒」的，那一条是当提醒报的（同一处改动别的条目报不报错不管）
 const THEME_CASES = [
   ['领域服务里有外部命令：在 ds-1 里加一步外部命令', '服2', d => { svc(d, 'ds-1').steps.push({ kind: '外部命令', ref: { topic: '服务发生与申报', title: '记一笔' } }); }],
@@ -486,11 +492,23 @@ const THEME_CASES2 = [
   // 命令、查询、响应、定时任务
   ['响应听的事件不存在：加一个响应，h-1 的 listen 改成 e-99', '动1', 'g5', (d) => { addHandler(d); feat(d, 'h-1').listen = 'e-99' }],
   ['定时任务没有写什么时候：加一项定时任务，再去掉它的 at', '动1', 'g2', (d) => { addJob(d); delete feat(d, 'sj-1').at }],
-  ['多了一条不对着树上哪一句的命令：加一条 c-16', '动2', 'g2', (d) => { d['应用层.json'].commands.push({ id: 'c-16', name: '多出来的一条命令', who: ['照护伙伴'], in: [], steps: [] }) }],
+  ['多了一条不对着树上哪一句的命令：加一条 c-16', '动2', 'g2', (d) => { d['应用层.json'].commands.push({ id: 'c-16', name: '多出来的一条命令', in: [], steps: [] }) }],
   ['多了一项不对着树上哪一句的定时任务：加一项，mapping 里不写', '动2', 'g2', (d) => { addJob(d); dropMG(d, 'g-2.4'); const p = goal(d, 'g-2'); p['sub-goals'] = p['sub-goals'].filter((k) => k.id !== 'g-2.4') }],
-  ['who 没有写成数组：c-1 的 who 写成一个字', '动3', 'g2', (d) => { feat(d, 'c-1').who = '照护伙伴' }],
+  ['命令上还写着的 who 没有写成数组：c-1 的 who 写成一个字', '动3', 'g2', (d) => { feat(d, 'c-1').who = '照护伙伴' }],
   ['命令没有名字：去掉 c-2 的 name', '动3', 'g2', (d) => { delete feat(d, 'c-2').name }],
-  ['命令没有写谁能做、也没有写给哪个主题调用（只提醒）：去掉 c-4 的 who', '动4', 'g2', (d) => { delete feat(d, 'c-4').who }, '提醒'],
+  ['命令在权限表里没有一行、也没有写给哪个主题调用（只提醒）：权限表里拿掉 c-4 那一行', '动4', 'g2', (d) => { dropPerm(d, 'c-4') }, '提醒'],
+  // 权限表（答案/权限.json）
+  ['权限表一行的 roles 不是一列：c-1 那一行写成一个名字', '权1', 'g2', (d) => { perm(d, 'c-1').roles = '照护伙伴' }],
+  ['权限表一行的 roles 里同一个角色写了两次：c-1 那一行', '权1', 'g2', (d) => { perm(d, 'c-1').roles = ['照护伙伴', '照护伙伴'] }],
+  ['权限表一行没有写号：c-1 那一行去掉 id', '权1', 'g2', (d) => { delete perm(d, 'c-1').id }],
+  ['权限表的 items 不是数组', '权1', 'g2', (d) => { d['权限.json'] = { items: {} } }],
+  ['权限表一行指着应用层里没有的命令：加一行 c-99', '权2', 'g2', (d) => { d['权限.json'].items.push({ id: 'c-99', roles: ['照护伙伴'] }) }],
+  ['权限表一行指着这个上下文里没有的主题：加一行 topic 写 g9', '权2', 'g2', (d) => { d['权限.json'].items.push({ topic: 'g9', id: 'c-1', roles: ['照护伙伴'] }) }],
+  ['权限表一行指着一个响应：加一个响应，再加一行 h-1', '权2', 'g5', (d) => { addHandler(d); d['权限.json'].items.push({ id: 'h-1', roles: ['财务'] }) }],
+  ['权限表里同一条命令有两行：c-1 再加一行', '权3', 'g2', (d) => { d['权限.json'].items.push({ id: 'c-1', roles: ['财务'] }) }],
+  ['命令上还写着 who，和权限表里那一行对不上：c-1 写 who [财务]，权限表那一行是照护伙伴', '权4', 'g2', (d) => { feat(d, 'c-1').who = ['财务'] }],
+  ['权限表一行的 roles 是空的（只提醒）：q-2 那一行写成 []', '权5', 'g2', (d) => { perm(d, 'q-2').roles = [] }, '提醒'],
+  ['应用层里还有命令写着 who（只提醒）：c-1 写上和权限表一样的 who', '权6', 'g2', (d) => { feat(d, 'c-1').who = ['照护伙伴'] }, '提醒'],
   ['查询的 exposed-to 写了同一个上下文里的主题：q-1 写给这个主题自己', '动5', 'g2', (d) => { feat(d, 'q-1')['exposed-to'] = ['参与者档案与她名下的钱'] }],
   // 行为
   ['行为的 kind 不是两类里的一类：b-2 写成「改」', '行1', 'g2', (d) => { beh(d, 'b-2').kind = '改' }],
@@ -525,7 +543,7 @@ const THEME_CASES2 = [
   ['who 的一列里同一个角色写了两次：g-2.1 的 who 写成 [照护伙伴, 照护伙伴]', '路1', 'g5', (d) => { goal(d, 'g-2.1').who = ['照护伙伴', '照护伙伴'] }],
   ['who 既不是一个角色也不是一列：g-2.1 的 who 写成 { 角色: 照护伙伴 }', '路1', 'g5', (d) => { goal(d, 'g-2.1').who = { 角色: '照护伙伴' } }],
   ['可选的一步用了查询，没有写谁来办：加一步可选的查询，再去掉它的 who', '路1', 'g2', (d) => { addOptional(d); delete goal(d, 'g-1.3').who }],
-  ['用只给别的系统调用的命令的一步写了 who：c-4 改成只写 exposed-to（聊天 app），g-2.1 的 who 留着', '路2', 'g2', (d) => { const c = feat(d, 'c-4'); c.who = []; c['exposed-to'] = ['聊天 app'] }],
+  ['用只给别的系统调用的命令的一步写了 who：c-4 改成只写 exposed-to（聊天 app）、权限表里拿掉它那一行，g-2.1 的 who 留着', '路2', 'g2', (d) => { dropPerm(d, 'c-4'); feat(d, 'c-4')['exposed-to'] = ['聊天 app'] }],
   ['stage 不是 true：g-1.1 的 stage 写成「是」', '路7', 'g2', (d) => { goal(d, 'g-1.1').stage = '是' }],
   ['写 stage 的一句不在事项下面、也不在另一段下面：g-1.2.2 写上 stage', '路7', 'g2', (d) => { goal(d, 'g-1.2.2').stage = true }],
   ['路线上排了听自己事件的响应：加一个响应，g-2.1 改成用 h-1', '路3', 'g5', (d) => { addHandler(d); mgoal(d, 'g-2.1').feature = 'h-1' }],
@@ -587,18 +605,32 @@ for (const [what, code, t, mutate, level] of THEME_CASES2) {
 // who 写成一列：每一个角色都在那条命令许的角色里，不报错；只在一列里出现的角色也算树上有的，主题.json 的 intro.roles 写它不提醒
 {
   const base = checkT(loadS('g5'))
-  const d = loadS('g5'); feat(d, 'c-5').who = ['照护伙伴', '护士']; goal(d, 'g-2.1').who = ['照护伙伴', '护士']; d['主题.json'].intro.roles.push({ who: '护士', says: '来这里留下照护管理的记录。' })
+  const d = loadS('g5'); perm(d, 'c-5').roles = ['照护伙伴', '护士']; goal(d, 'g-2.1').who = ['照护伙伴', '护士']; d['主题.json'].intro.roles.push({ who: '护士', says: '来这里留下照护管理的记录。' })
   const res = checkT(d)
-  check('新写法的主题（g5）：who 写成一列、每一个都在命令许的角色里，不报错', res.errs.length === base.errs.length && !res.errs.some((e) => e.code === '路1'), res.errs.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
+  check('新写法的主题（g5）：who 写成一列、每一个都在权限表那一行许的角色里，不报错', res.errs.length === base.errs.length && !res.errs.some((e) => e.code === '路1'), res.errs.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
   check('新写法的主题（g5）：只在 who 的一列里出现的角色也算树上有的，intro.roles 写它不提醒', !res.warns.some((w) => w.text.includes('护士')) && res.warns.length === base.warns.length, res.warns.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
   const d1 = loadS('g5'); goal(d1, 'g-2.1').who = ['照护伙伴']
   check('新写法的主题（g5）：who 写成只有一个角色的一列，和写一个角色一样不报错', checkT(d1).errs.length === base.errs.length, checkT(d1).errs.map((e) => e.text).join('\n'))
 }
 // 只给别的系统调用的命令排在路线上、不写 who，不报路1、路2
 {
-  const d = loadS('g2'); const c = feat(d, 'c-4'); c.who = []; c['exposed-to'] = ['聊天 app']; delete goal(d, 'g-2.1').who
+  const d = loadS('g2'); dropPerm(d, 'c-4'); feat(d, 'c-4')['exposed-to'] = ['聊天 app']; delete goal(d, 'g-2.1').who
   const res = checkT(d)
   check('新写法的主题（g2）：只给别的系统调用的命令排在路线上、不写 who，不报路1、路2', !res.errs.some((e) => ['路1', '路2'].includes(e.code)), res.errs.map((e) => e.text).join('\n'))
+}
+// 过渡期：命令、查询上还写着 who、权限表里没有它那一行的，照旧拿命令上的 who 用，不报错，只提醒一句该挪了（权6）
+{
+  const base = checkT(loadS('g2'))
+  const d = loadS('g2'); for (const x of d['权限.json'].items) feat(d, x.id).who = x.roles; d['权限.json'].items = []
+  const res = checkT(d)
+  check('过渡期（g2）：谁能做都还写在命令、查询上、权限表是空的，错的条数和搬完的一样', res.errs.length === base.errs.length, res.errs.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
+  check('过渡期（g2）：只多一句提醒该挪了（权6），一个主题一句', res.warns.length === base.warns.length + 1 && res.warns.filter((w) => w.code === '权6').length === 1, res.warns.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
+  const d2 = loadS('g2'); for (const x of d2['权限.json'].items) feat(d2, x.id).who = x.roles; delete d2['权限.json']
+  check('过渡期（g2）：没有权限表这个文件、谁能做都写在命令上，错的条数和搬完的一样', checkT(d2).errs.length === base.errs.length, checkT(d2).errs.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
+  const d3 = loadS('g2'); dropPerm(d3, 'c-1'); feat(d3, 'c-1').who = ['财务']
+  check('过渡期（g2）：权限表里没有 c-1、命令上写着只许财务，树上照护伙伴来办的那一步照命令上的 who 报路1', checkT(d3).errs.some((e) => e.code === '路1' && e.text.includes('还没挪进权限表')), checkT(d3).errs.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
+  const d4 = loadS('g2'); perm(d4, 'c-1').roles = ['照护伙伴', '财务']
+  check('多许一个角色只改权限表、不改树：c-1 那一行加上财务，不报错', checkT(d4).errs.length === base.errs.length, checkT(d4).errs.map((e) => '〔' + e.code + '〕' + e.text).join('\n'))
 }
 // 路线上一句 none 下面只剩一条路（另一句停在值上）：不是分路，不要 when
 {
@@ -637,6 +669,7 @@ clean(); write(A + '业务/概念/g1.json', { topic: 'g1', title: '开户', conc
 r = run()
 check('新写法的主题还留着概念文件：只提醒拿掉', r.code === 0 && r.out.includes('概念图由页面照领域核心（答案/领域核心/）算，这一份概念文件拿掉') && r.out.includes('业务/概念/g1.json') && r.out.includes(W(1)), r.out)
 clean(); copyDir(path.join(P, T1), path.join(P, A, '业务/问题/g2')); write(A + '业务/答案/应用层/g2.json', read(A + '业务/答案/应用层/g1.json'))
+edit(A + '业务/答案/权限.json', (d) => { d.items.push(...d.items.filter((x) => x.topic === 'g1').map((x) => ({ ...x, topic: 'g2' }))) })
 for (const t of ['g1', 'g2']) edit(A + '业务/问题/' + t + '/问题空间解构.json', (d) => { d.goals[0].source = '代码 src/account/open.ts' })
 r = run()
 check('目的的出处里写着的代码文件也在别的主题的出处里：只提醒，写着文件和主题', r.code === 0 && r.out.includes('出处里写着的 src/account/open.ts 也在别的主题（g2）的出处里') && r.out.includes('出处里写着的 src/account/open.ts 也在别的主题（g1）的出处里') && r.out.includes(W(2, ALL + 1)), r.out)

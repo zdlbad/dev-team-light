@@ -763,7 +763,8 @@ for (const tid of ['g2', 'g5']) {
       const io = c.indexOf('<h3 class="msh">输入和数据落点'), box = c.slice(io, c.indexOf('<h3 class="msh">主题职责'));
       const own = t.members.flatMap((m) => [m.name, ...(m.children || []).map((x) => x.name)]).filter(Boolean);
       const cmds = Object.values(t.fns).filter((x) => x.kind === '命令').map((x) => x.f);
-      const isIn = (f) => !(f.who || []).length || !(f.in || []).some((x) => own.some((nm) => String(x.name || '').includes(nm)));
+      // 许哪几个角色照权限表里这个主题的那几行（t.perm），没有的照旧看命令上写着的 who
+      const isIn = (f) => !((t.perm[f.id] ? t.perm[f.id].roles : f.who) || []).length || !(f.in || []).some((x) => own.some((nm) => String(x.name || '').includes(nm)));
       ok('主题 ' + tid + '：「输入和数据落点」在负责的业务场景下面，它下面是并排的主题职责和每个人来这里做什么', (() => { const at = ['负责的业务场景', '输入和数据落点', '主题职责', '每个人来这里做什么'].map((x) => c.indexOf('<h3 class="msh">' + x)); return at.every((x, i) => x > 0 && (!i || x > at[i - 1])) && c.slice(at[1], at[2]).includes('<div class="two"><div>'); })());
       ok('主题 ' + tid + '：数据落点一个成员一张卡，点了去成员', t.members.length > 0 && t.members.every((m) => box.includes('data-tf="mem:' + m.name + '"><a class="op" data-go="' + APP.K.mem(t, m.name) + '">打开</a><b>' + m.name + '</b>')));
       ok('主题 ' + tid + '：输入只列从外面交东西进来的命令', cmds.some(isIn) && cmds.every((f) => box.includes('data-go="' + APP.K.fn(t, f.id) + '"') === isIn(f)), cmds.filter(isIn).map((f) => f.id).join());
@@ -984,7 +985,7 @@ run('#样例系统/map', "global.__ML = { app: ML() }");
 let APP = global.__ML.app, g5 = APP.TH['样例系统/g5'];
 APP.select(APP.K.item(g5, 'g-1'));
 const baseLanes = lanesOf(canvas()), baseC3 = boxCol(canvas(), 'g-1.1.2.1.2'), baseC6 = boxCol(canvas(), 'g-1.2');
-const PRE = "(function w(l) { for (const n of l) { if (n.id === 'g-1.1.2.1.2') n.who = ['照护伙伴', '财务']; if (n.id === 'g-1.2') n.who = ['财务', '照护伙伴']; w(n['sub-goals'] || []) } })(SAMPLE_MODULES.g5.goals); SAMPLE_MODULES.g5.commands.find((c) => c.id === 'c-3').who = ['照护伙伴', '财务']; ";
+const PRE = "(function w(l) { for (const n of l) { if (n.id === 'g-1.1.2.1.2') n.who = ['照护伙伴', '财务']; if (n.id === 'g-1.2') n.who = ['财务', '照护伙伴']; w(n['sub-goals'] || []) } })(SAMPLE_MODULES.g5.goals); SAMPLE_MODULES.g5.perm.find((r) => r.id === 'c-3').roles = ['照护伙伴', '财务']; ";
 run('#样例系统/map', "global.__ML = { app: ML() }", PRE);
 APP = global.__ML.app; g5 = APP.TH['样例系统/g5'];
 const e3 = g5.entryOf['g-1.1.2.1.2'], e6 = g5.entryOf['g-1.2'];
@@ -1002,6 +1003,45 @@ APP.select(APP.K.stage(g5, 'g-1.1'));
 ok('who 写成一列：段的「谁来办」里每个角色只列一次', canvas().includes('<p class="meta">谁来办：照护伙伴、财务</p>'), (canvas().match(/<p class="meta">谁来办：[^<]*<\/p>/) || [''])[0]);
 const all = canvas() + biz() + c3;
 ok('who 写成一列：页面上没有把一列直接印成「照护伙伴,财务」', !all.includes('照护伙伴,财务') && !all.includes('财务,照护伙伴'));
+})();
+// ---- 权限表（答案/权限.json）：系统那一级一行一个功能、一列一个角色；步骤页、功能页的「能办的人」「谁能做」照它；过渡期权限表里没有的照命令上写着的 who ----
+(function () {
+const ok = (name, cond, more) => { if (cond) mlPass++; else { mlFail++; console.log('不过：' + name + (more ? '\n  ' + more : '')); } };
+const canvas = () => els.canvas.innerHTML;
+global.window = { addEventListener() {}, DATA: undefined }; global.location.search = '';
+run('#样例系统/map', "global.__ML = { app: ML() }");
+let APP = global.__ML.app; const S = APP.SYS['样例系统'];
+APP.select(APP.K.sys(S));
+const c = canvas(), at = c.indexOf('<h3 class="msh">权限表'), tb = c.slice(at), row = (id, topic) => { const k = tb.indexOf('data-go="fn:样例系统/' + topic + '/' + id + '"'); return k < 0 ? '' : tb.slice(tb.lastIndexOf('<tr>', k), tb.indexOf('</tr>', k)) };
+const head = tb.slice(tb.indexOf('<tr>'), tb.indexOf('</tr>'));
+ok('权限表：系统那一级有「权限表」一块，在全局图后面', at > 0 && at > c.indexOf('<h3 class="msh">全局图'));
+ok('权限表：一列一个角色（照护伙伴、财务），第一列是功能', head.includes('<th>功能</th>') && head.includes('<th class="pc">照护伙伴</th>') && head.includes('<th class="pc">财务</th>') && (head.match(/<th class="pc">/g) || []).length === 2, head);
+ok('权限表：照主题分组，每组头上是主题的名字、点了去主题', tb.includes('<tr class="pgh"><td colspan="3"><a data-go="theme:样例系统/g2">') && tb.includes('<tr class="pgh"><td colspan="3"><a data-go="theme:样例系统/g5">'));
+const r4 = row('c-4', 'g2');
+ok('权限表：一行一个功能，写名字和号，许的角色那一格打勾（g2 的扣款只许财务）', r4.includes('<b>照申报行从基金账户扣款</b>') && r4.includes('c-4 · 命令') && r4.endsWith('<td class="pc"></td><td class="pc">✓</td>'), r4);
+ok('权限表：查询也列（g2 的 q-2 许照护伙伴）', row('q-2', 'g2').endsWith('<td class="pc">✓</td><td class="pc"></td>'), row('q-2', 'g2'));
+ok('权限表：没有人直接查、只给别的动作当一步用的查询不列，表下面说一句', row('q-1', 'g2') === '' && /另有 \d+ 条查询没有人直接查、只给别的动作当一步用，不进这张表/.test(tb));
+// 过渡期：g2 的权限表是空的、谁能做还写在命令上
+run('#样例系统/map', "global.__ML = { app: ML() }", "SAMPLE_MODULES.g2.commands.forEach((x) => { x.who = [x.id === 'c-4' ? '财务' : '照护伙伴'] }); SAMPLE_MODULES.g2.perm = []; ");
+APP = global.__ML.app; const g2 = APP.TH['样例系统/g2'];
+APP.select(APP.K.sys(APP.SYS['样例系统']));
+const c2 = canvas(), t2 = c2.slice(c2.indexOf('<h3 class="msh">权限表'));
+ok('过渡期：权限表里没有、命令上写着 who 的，照命令上的打勾，名字后面标一句还写在命令上', t2.includes('（还写在命令上，没挪进权限表）') && t2.includes('data-go="fn:样例系统/g2/c-4"'));
+APP.select(APP.K.step(g2, 'g-2.1'));
+ok('过渡期：步骤页「能办的人」照命令上写着的 who，后面标一句', canvas().includes('<span class="pill main">财务</span> <span class="mut">照规矩由财务来办</span> <span class="mut">（还写在命令上，没挪进权限表）</span>'), (canvas().match(/能办的人.{0,400}/) || [''])[0]);
+// 多许一个角色只改权限表：g2 的扣款再许照护伙伴，树、泳道、步骤的标题不变，「能办的人」多一个
+run('#样例系统/map', "global.__ML = { app: ML() }", "SAMPLE_MODULES.g2.perm.find((r) => r.id === 'c-4').roles = ['财务', '照护伙伴']; ");
+APP = global.__ML.app; const g2b = APP.TH['样例系统/g2'];
+APP.select(APP.K.step(g2b, 'g-2.1'));
+const c4 = canvas();
+ok('多许一个角色：步骤的标题还是树上那个人，「能办的人」里两个角色，树上那个标成照规矩来办', c4.includes('财务：照申报行从基金账户扣款</h2>') && c4.includes('<span class="pill main">财务</span><span class="pill">照护伙伴</span> <span class="mut">照规矩由财务来办</span>'), (c4.match(/能办的人.{0,300}/) || [''])[0]);
+APP.select(APP.K.fn(g2b, 'c-4'));
+ok('多许一个角色：功能页的「谁能做」照权限表列两个角色', canvas().includes('<span class="pill">财务</span><span class="pill">照护伙伴</span>'));
+// 一行写了 note 的（比如推的），名字下面一行小字写出来，人在表上一次看完哪几格是推的
+run('#样例系统/map', "global.__ML = { app: ML() }", "SAMPLE_MODULES.g2.perm.find((r) => r.id === 'c-4').note = '推的：原料只说财务扣款'; ");
+APP = global.__ML.app; APP.select(APP.K.sys(APP.SYS['样例系统']));
+const t5 = canvas().slice(canvas().indexOf('<h3 class="msh">权限表'));
+ok('权限表：一行写了 note 的，名字下面一行小字写出来', t5.includes('c-4 · 命令</span><br><small class="mut">推的：原料只说财务扣款</small></td>'), (t5.match(/c-4 · 命令.{0,120}/) || [''])[0]);
 })();
 console.log('多级页面：' + mlPass + ' 条过，' + mlFail + ' 条不过');
 console.log(cases.length - 1 + mlPass + mlFail, '条，', bad + mlFail ? (bad + mlFail) + ' 条不过' : '全过');

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 核对一个上下文的业务（文件怎么摆见 lib/layout.js）：问题/<主题>/ 里是主题、问题空间解构、mapping、待定（另外可以有人在页面上留的 留言.json），
-// 这个主题的命令、查询、响应、定时任务、事件在 答案/应用层/<主题>.json，成员和领域服务在 答案/领域核心/，属于整个上下文。只读这个上下文的 业务/ 文件夹，不看工作区里别的东西。
+// 这个主题的命令、查询、响应、定时任务、事件在 答案/应用层/<主题>.json，成员和领域服务在 答案/领域核心/，属于整个上下文；哪个角色许做哪条命令、查询写在 答案/权限.json，也属于整个上下文。
+// 只读这个上下文的 业务/ 文件夹，不看工作区里别的东西。
 // 查的东西分两种范围：主题的（这个主题问题这一边的四个文件、它的应用层，和它用到的成员、领域服务里要照这个主题认的那几处），
 // 领域核心的（成员、行为、领域服务自己的写法，号在整个上下文里不重复，每个行为、每项领域服务有没有哪个主题的树对着它、有没有哪个主题的命令调用它）。
 // tools/check.js 对一个上下文调一次 check(业务文件夹, { mode: 'core' })，再对每个主题调 check(问题/<主题>, { mode: 'theme' })，交回 { counts, errs, warns }；
@@ -133,8 +134,8 @@ const CHECKS = [
   ['步11', '补', '提醒', '命令里有一步规则的检查：守业务约束的检查该在行为或者领域服务里，命令里只留不带业务规矩的一般检查（这个人能不能做、交来的号指着的东西在不在、数据全不全）；工具分不出是哪一种，只提醒'],
   ['动1', '搬', '错', '响应听的事件存在；定时任务写了什么时候'],
   ['动2', '搬', '错', '每条命令、查询、响应、定时任务都对着树上的一句，或者是被别的动作用到的查询'],
-  ['动3', '补', '错', '命令、查询、响应、定时任务有名字，steps 是数组；who、exposed-to 写成数组'],
-  ['动4', '补', '提醒', '命令写了谁能做，或者写了给哪个主题调用'],
+  ['动3', '补', '错', '命令、查询、响应、定时任务有名字，steps 是数组；exposed-to 写成数组（还写在命令、查询上的 who 也是数组）'],
+  ['动4', '补', '提醒', '命令在权限表里有一行（谁能做），或者写了给哪个主题调用（exposed-to）；过渡期命令上还写着不空的 who 的也算'],
   ['动5', '补', '错', '命令、查询、事件的 exposed-to 只写别的上下文里的东西和外面的系统，不写同一个上下文里的主题'],
   ['行1', '补', '错', '行为有名字，kind 是修改的行为或者查询的行为，steps 是数组'],
   ['行2', '搬', '错', '行为的副作用里写的属性、查询的行为读的属性，在它那个成员上有'],
@@ -151,13 +152,19 @@ const CHECKS = [
   ['事2', '搬', '提醒', '这边发出的事件有响应听；写了 exposed-to（给别的主题听）的不提'],
   ['事4', '补', '错', '事件的 exposed-to（给哪几个主题或者外面的系统听）写成数组'],
   ['事5', '补', '错', '领域核心的事件（答案/领域核心/事件.json）有名字，不写 by，至少有一个行为的副作用里写着它：行为一做就有的事件才放在这里'],
-  ['路1', '补', '错', '排在路线上、或者是可选的一步、用命令或者查询的一步写了 who：通常是一个角色，同一步照规矩有几个角色各办各的写成一列（至少一个，不重复）；写的每一个角色都在那条命令、查询许的角色里；只给别的主题调用的不写 who'],
-  ['路2', '补', '错', '用的是只给别的主题调用的命令、查询（只写了 exposed-to、没有 who）的那一句，不写 who'],
+  ['路1', '补', '错', '排在路线上、或者是可选的一步、用命令或者查询的一步写了 who（照规矩通常由谁来办）：通常是一个角色，同一步照规矩有几个角色各办各的写成一列（至少一个，不重复）；写的每一个角色都在权限表里那条命令、查询许的角色里（权限表里还没有它的，照命令上写着的 who）；只给别的主题调用的不写 who'],
+  ['路2', '补', '错', '用的是只给别的主题调用的命令、查询（只写了 exposed-to，权限表里没有许哪个角色）的那一句，不写 who'],
   ['路3', '补', '错', '排在路线上的响应听的是外面的事件；一步做完以后系统接着办的响应挂在那一步下面，不排进路线'],
   ['路4', '补', '错', '分路下面的每一条路写了 when：路线上一句 none 的目的，不算可选的一步、不算停在「一个成员的属性记得下」的、不算对着只由行为调用的查询的行为的，剩下两句以上的才是分路'],
   ['路5', '补', '错', 'between 只写在可选的一步上，是两项，不是两项都是 null；不是 null 的那一项是同一层路线上的一步'],
   ['路6', '补', '错', 'optional 写了就是 true'],
   ['路7', '补', '错', 'stage 写了就是 true；写 stage 的那一句挂在事项（树最上面一层）下面，或者挂在另一段下面'],
+  ['权1', '补', '错', '权限表（答案/权限.json，可以没有）读得成 JSON，顶层是 { note?, items }，items 是数组；每一行是对象，写了 topic（主题号）、id（命令或者查询的号）和 roles（一列角色的名字，每一项是一句话，不重复）'],
+  ['权2', '补', '错', '权限表一行指着的主题在这个上下文的 问题/ 下，号是那个主题应用层里的一条命令或者查询（响应、定时任务不进权限表）'],
+  ['权3', '补', '错', '权限表里同一个主题的同一条命令、查询只有一行'],
+  ['权4', '补', '错', '过渡期：命令、查询上还写着 who、权限表里也有它那一行的，两边许的角色一样'],
+  ['权5', '补', '提醒', '权限表一行的 roles 是空的（哪个角色都不许）'],
+  ['权6', '补', '提醒', '过渡期：应用层里还有命令、查询写着 who，该挪进权限表（指挥用搬权限的脚本一次搬完）'],
   ['成1', '补', '错', '成员有名字，attrs、behaviors 是数组；属性有名字，分类是标识、状态、业务属性、外部成员索引、业务概念、审计里的一种'],
   ['成2', '搬', '错', '装着的东西的 kind 只有实体、值对象；many 只能写 true 或者不写'],
   ['成3', '搬', '错', '根成员上分类是审计的那一栏，有同名的装着的东西的（操作日志），那一样是值对象、一组的；没有同名的是成员自身的审计属性，不查'],
@@ -216,7 +223,11 @@ function readContext(b) {
   for (const x of arr(map.topics)) if (isObj(x)) { if (str(x.id)) names.add(x.id.trim()); if (str(x.title)) names.add(x.title.trim()); }
   for (const th of themes) { names.add(th.topic); if (str(th.title)) names.add(th.title.trim()); }
   const apps = fs.existsSync(L.app) ? fs.readdirSync(L.app).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)) : [];
-  return { themes, names, apps };
+  // 权限表：整个上下文一份（可以没有）。读不出的记下为什么，查领域核心时报；rows 是读得出的那几行
+  const perm = { exists: fs.existsSync(L.perm), json: null, error: null };
+  if (perm.exists) { try { perm.json = JSON.parse(fs.readFileSync(L.perm, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { perm.error = e.message; } }
+  perm.rows = isObj(perm.json) ? arr(perm.json.items).filter(isObj) : [];
+  return { themes, names, apps, perm };
 }
 
 function check(dir, opts = {}) {
@@ -388,6 +399,12 @@ function check(dir, opts = {}) {
     }
   });
   const FE = id => (feats.has(id) ? feats.get(id).say : id + '（没有这个命令、查询、响应或者定时任务）');
+  // 权限表里这个主题的那几行（同一条有两行的认头一行，另报权3）。一条命令、查询许哪几个角色：权限表里有它那一行的照那一行；
+  // 没有的照旧认命令上写着的 who（过渡期：别的角色还在照旧写法写，挪完以后命令上不再写 who）。from 是 table、who，两样都没有是 null
+  const permRow = new Map();
+  if (topic) for (const x of CX.perm.rows) if (x.topic === topic && str(x.id) && !permRow.has(x.id)) permRow.set(x.id, x);
+  const permOf = o => { const row = str(o.id) ? permRow.get(o.id) : null; return row ? { roles: arr(row.roles).filter(str), from: 'table' } : { roles: arr(o.who).filter(str), from: 'who' in o ? 'who' : null }; };
+  const PERM_SAY = '权限表（' + layout.A + '/' + layout.PERM_FILE + '）';
   // 事件
   const events = new Map();
   doc.events.forEach((e, i) => {
@@ -748,13 +765,17 @@ function check(dir, opts = {}) {
       const o = r.o;
       if (!str(o.name)) err('动3', fA, r.say + '没有名字。');
       if (!Array.isArray(o.steps)) err('动3', fA, r.say + '的 steps 该是一个数组。');
-      for (const k of ['who', 'exposed-to']) if (k in o && !Array.isArray(o[k])) err('动3', fA, r.say + '的 ' + k + ' 该写成一个数组。');
+      for (const k of ['who', 'exposed-to']) if (k in o && !Array.isArray(o[k])) err('动3', fA, r.say + '的 ' + k + ' 该写成一个数组。' + (k === 'who' ? '谁能做现在写在' + PERM_SAY + '里，一条命令、查询一行 { topic, id, roles }；挪过去以后命令上不再写 who。' : ''));
       if ('in' in o && !Array.isArray(o.in)) err('动3', fA, r.say + '的 in 该是一个数组，每一项是 { name, note }。');
       arr(o.in).forEach((x, i) => { if (isObj(x)) unk(x, 'input', fA, r.say + '的第 ' + (i + 1) + ' 个输入'); });
       checkSteps(r);
       if (r.type === 'handlers' && !events.has(o.listen)) err('动1', fA, r.say + (o.listen === undefined ? '没有写 listen（它听哪个事件）。' : '听的事件 ' + o.listen + ' 这个主题的事件表和 答案/领域核心/事件.json 里都没有。'));
       if (r.type === 'scheduled-sys-jobs' && !str(o.at)) err('动1', fA, r.say + '没有写 at（什么时候做）。');
-      if (r.type === 'commands' && !arr(o.who).length && !arr(o['exposed-to']).length) warn('动4', fA, r.say + '没有写谁能做（who），也没有写给哪个主题调用（exposed-to）。');
+      if (r.type === 'commands' && permOf(o).from !== 'table' && !permOf(o).roles.length && !arr(o['exposed-to']).length) warn('动4', fA, r.say + '在' + PERM_SAY + '里没有一行（哪几个角色许做它），也没有写给哪个主题调用（exposed-to）。');
+      if ((r.type === 'commands' || r.type === 'queries') && 'who' in o && str(o.id) && permRow.has(o.id)) {
+        const a = arr(o.who).filter(str), b = permOf(o).roles;
+        if (a.length !== b.length || a.some(x => !b.includes(x))) err('权4', fA, r.say + '上还写着 who（' + (a.join('、') || '空的') + '），' + PERM_SAY + '里它那一行许的是 ' + (b.join('、') || '空的') + '，两边对不上。谁能做以权限表为准：照权限表改好以后，把命令上的 who 拿掉。');
+      }
       for (const k of ['exposed-to']) for (const x of arr(o[k])) if (str(x) && CX.names.has(x.trim())) err('动5', fA, r.say + '的 exposed-to 写了「' + x + '」，那是同一个上下文里的主题。同一个上下文里的主题直接调用领域核心里成员的行为、领域服务，不调用别的主题的命令、查询；exposed-to 只写别的上下文里的东西和外面的系统。');
       if (str(r.id) && !nodesOfFeat.has(r.id) && !(r.type === 'queries' && [...featList, ...svcList.filter(x => usedSvc.has(x.id))].some(g => typed(g).some(x => x.s.kind === '用查询' && x.s.ref === r.id)))) err('动2', fA, r.say + '不对着树上的哪一句' + (r.type === 'queries' ? '，也没有被别的动作用到' : '') + '。mapping 的 goals 表里要有一个目的的 feature 指着它。');
     }
@@ -986,14 +1007,14 @@ function check(dir, opts = {}) {
         if (route && f.type === 'handlers' && !isObj((events.get(f.o.listen) || {}).by) && !((events.get(f.o.listen) || {}).__core && !featList.some(x => emitted(x).includes(f.o.listen)))) err('路3', fG, r.say + '排在路线上，用的 ' + f.say + ' 听的不是外面的事件。路线只排有人办的步骤和听外面事件的响应；一步做完以后系统接着办的响应挂在那一步下面，不排进路线。');
         continue;
       }
-      const who = arr(f.o.who), exp = arr(f.o['exposed-to']);
-      if (!who.length && exp.length) { if ('who' in n) err('路2', fG, r.say + '写了 who，可它用的 ' + f.say + ' 是只给别的主题（' + exp.join('、') + '）调用的，不算这边哪个角色的事，不写 who。'); continue; }
+      const P = permOf(f.o), who = P.roles, exp = arr(f.o['exposed-to']);
+      if (!who.length && exp.length) { if ('who' in n) err('路2', fG, r.say + '写了 who，可它用的 ' + f.say + ' 是只给别的主题（' + exp.join('、') + '）调用的，权限表里也没有许哪个角色，不算这边哪个角色的事，不写 who。'); continue; }
       const nw = whoList(n.who), HOW = 'who 写照规矩由谁来办：通常写一个角色；同一步有几个角色各办各的，写成一列。';
       if ('who' in n && !str(n.who) && !Array.isArray(n.who)) err('路1', fG, r.say + '的 who 写的是 ' + JSON.stringify(n.who) + '。' + HOW);
       else if (Array.isArray(n.who) && !n.who.length) err('路1', fG, r.say + '的 who 是空的一列。' + HOW + '写成一列的至少写一个角色。');
       else if (Array.isArray(n.who) && n.who.some(x => !str(x))) err('路1', fG, r.say + '的 who 写的是 ' + JSON.stringify(n.who) + '，一列里的每一项都要是一个角色的名字。');
       else if (Array.isArray(n.who) && new Set(n.who).size !== n.who.length) err('路1', fG, r.say + '的 who 写的是 ' + JSON.stringify(n.who) + '，同一个角色写了不止一次。');
-      else if (nw.some(x => !who.includes(x))) { for (const x of nw) if (!who.includes(x)) err('路1', fG, r.say + '写的是「' + x + '」来办，可 ' + f.say + (who.length ? ' 许的角色是 ' + who.join('、') : ' 没有写许哪几个角色') + '。who 写的每一个角色都要在那条' + TYPE_NAME[f.type] + '许的角色里。'); }
+      else if (nw.some(x => !who.includes(x))) { for (const x of nw) if (!who.includes(x)) err('路1', fG, r.say + '写的是「' + x + '」来办，可 ' + (P.from === 'table' ? PERM_SAY + '里 ' + f.say + ' 那一行许的角色是 ' + (who.join('、') || '空的') : P.from === 'who' && who.length ? f.say + ' 上写着许的角色是 ' + who.join('、') + '（还没挪进' + PERM_SAY + '）' : PERM_SAY + '里没有 ' + f.say + ' 这一行') + '。树上的 who 是照规矩通常由谁来办，写的每一个角色都要在权限表里许做这条' + TYPE_NAME[f.type] + '的角色里；要多许一个角色，改权限表那一行，不改树。'); }
       else if (where && !nw.length) err('路1', fG, r.say + where + '，用了 ' + f.say + '，没有写 who（照规矩由谁来办：通常写一个角色，同一步有几个角色各办各的写成一列）。');
     }
   });
@@ -1179,6 +1200,41 @@ function check(dir, opts = {}) {
       }
     }
   }
+
+  // ---------- 权限表：一条命令、查询许哪几个角色，整个上下文一份 ----------
+  // 主题的：过渡期还写着 who 的命令、查询，提醒一句该挪了（一个主题一句，不一条条报）
+  {
+    const left = featList.filter(r => (r.type === 'commands' || r.type === 'queries') && 'who' in r.o);
+    if (left.length) warn('权6', fA, '还有 ' + left.length + ' 条命令、查询写着 who（' + left.slice(0, 6).map(r => r.id).join('、') + (left.length > 6 ? ' 等' : '') + '）。谁能做现在写在' + PERM_SAY + '里，一条一行 { topic, id, roles }，挪过去以后命令上不再写 who；整个工作区由指挥用搬权限的脚本一次搬完，不用一条条手挪。没挪之前检查照旧认命令上的 who。');
+  }
+  // 领域核心的（整个上下文查一次）：权限表自己的写法，一行指着的主题、命令、查询在不在
+  group('权限表', () => asCore(() => {
+    const fPm = layout.A + '/' + layout.PERM_FILE, P = CX.perm;
+    if (!P.exists) return;
+    if (P.error) { err('权1', fPm, '这个文件读不成 JSON：' + P.error); return; }
+    const j = P.json, SHAPE = '权限表的样子是 { note?, items: [{ topic: 主题号, id: 命令或者查询的号, roles: [角色], note? }] }，一条命令或者查询一行。';
+    if (!isObj(j)) { err('权1', fPm, '顶层不是一个对象。' + SHAPE); return; }
+    for (const k of Object.keys(j)) if (!['note', 'items'].includes(k)) warn('文5', fPm, '顶层有一个不认识的键「' + k + '」。权限表顶层只认 note、items。');
+    if (!Array.isArray(j.items)) { err('权1', fPm, '「items」' + ('items' in j ? '该是一个数组' : '没有写') + '。' + SHAPE); return; }
+    const byTopic = new Map(CX.themes.map(th => [th.topic, th])), seen = new Map();
+    j.items.forEach((x, i) => {
+      const say = '第 ' + (i + 1) + ' 行' + (isObj(x) && str(x.id) ? '（' + (str(x.topic) ? x.topic + ' ' : '') + x.id + '）' : '');
+      if (!isObj(x)) { err('权1', fPm, say + '不是一个对象。' + SHAPE); return; }
+      for (const k of Object.keys(x)) if (!['topic', 'id', 'roles', 'note'].includes(k)) warn('文5', fPm, say + '有一个不认识的键「' + k + '」。一行只认 topic、id、roles、note。');
+      if (!str(x.topic) || !str(x.id)) err('权1', fPm, say + '没有写' + [!str(x.topic) ? ' topic（主题号）' : '', !str(x.id) ? ' id（命令或者查询的号）' : ''].join('、') + '。' + SHAPE);
+      if (!Array.isArray(x.roles)) err('权1', fPm, say + '的 roles ' + ('roles' in x ? '写的是 ' + JSON.stringify(x.roles) : '没有写') + '。roles 是一列角色的名字，比如 ["照护伙伴", "财务"]。');
+      else if (x.roles.some(v => !str(v))) err('权1', fPm, say + '的 roles 写的是 ' + JSON.stringify(x.roles) + '，一列里的每一项都要是一个角色的名字。');
+      else if (new Set(x.roles).size !== x.roles.length) err('权1', fPm, say + '的 roles 写的是 ' + JSON.stringify(x.roles) + '，同一个角色写了不止一次。');
+      else if (!x.roles.length) warn('权5', fPm, say + '的 roles 是空的，哪个角色都不许做它。只给别的动作当一步用、没有人直接做的，不用写进权限表，把这一行拿掉；还没定谁能做的，攒着一起问人。');
+      if (!str(x.topic) || !str(x.id)) return;
+      const th = byTopic.get(x.topic);
+      if (!th) err('权2', fPm, say + '的 topic 写的是「' + x.topic + '」，这个上下文的 问题/ 下没有这个主题。topic 写主题号（问题/ 下的文件夹名）：' + (CX.themes.map(t => t.topic).join('、') || '这个上下文还没有主题') + '。');
+      else if (!['commands', 'queries'].some(k => arr(th.app[k]).some(o => isObj(o) && o.id === x.id))) err('权2', fPm, say + '：主题 ' + x.topic + ' 的应用层（' + layout.A + '/应用层/' + x.topic + '.json）里没有 ' + x.id + ' 这条命令或者查询。' + (/^(h|sj)-/.test(x.id) ? '响应、定时任务是系统自己办的，不进权限表。' : ''));
+      const key = x.topic + ' ' + x.id;
+      if (seen.has(key)) err('权3', fPm, say + '和第 ' + seen.get(key) + ' 行都是主题 ' + x.topic + ' 的 ' + x.id + '。一条命令、查询只有一行，许的几个角色都写在这一行的 roles 里。');
+      else seen.set(key, i + 1);
+    });
+  }));
 
   // ---------- 整个上下文：每个行为、每项领域服务有没有哪个主题的树对着它、有没有哪个主题的命令调用它，领域核心里的测试守的约束，领域核心里的检查 ----------
   group('整个上下文', () => asCore(() => {
