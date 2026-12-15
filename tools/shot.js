@@ -20,7 +20,7 @@ if (!exe) { console.error(why); process.exit(1) }
 // 无头截图时地址里的 # 带不到页面，改成 ?view=<hash>，工作台会在页面脚本跑之前写进 location.hash
 const u = new URL(url)
 if (u.hash) { u.searchParams.set('view', decodeURIComponent(u.hash.slice(1))); u.hash = '' }
-// Git Bash 里写的 /c/Users/... 在 Windows 上要换成 C:/Users/...，不然浏览器把图存到别处，这边还说截了
+// Git Bash 里写的 /c/ 开头的路径在 Windows 上要换成 C:/ 开头的，不然浏览器把图存到别处，这边还说截了
 const fixWin = (p) => (process.platform === 'win32' && /^\/[a-zA-Z]\//.test(p) ? p[1].toUpperCase() + ':' + p.slice(2) : p)
 const outPath = path.resolve(fixWin(out))
 // 无头的浏览器窗口最窄大约 500：再窄它也照 500 出图，页面却照你给的宽排，图就对不上。窄于 500 的不截，告诉人
