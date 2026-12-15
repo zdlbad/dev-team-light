@@ -155,6 +155,19 @@ fs.rmSync(path.join(P, '日志', '2000-01-01.jsonl'))
 r = run('没有的命令')
 check('不认识的命令报错', r.code === 1, r.out)
 
+// —— 同一个角色在同一个上下文同时干两件：写的文件不一样才让派，交回照派工书的号分 ——
+write('现场.json', { now: [], waiting: [] })
+r = run('dispatch', brief('two1', { role: '架构', context: '后台', step: '第一件', writes: ['上下文/后台/模型/g1/'] }))
+const ord1 = read('现场.json').now[0].order
+r = run('dispatch', brief('two2', { role: '架构', context: '后台', step: '第二件', writes: ['上下文/后台/模型/g2/'] }))
+check('dispatch：同一个角色同一个上下文，写的文件不一样可以再派一件；现场上各记着派工书的号', r.code === 0 && read('现场.json').now.length === 2 && /^\d{4}-\d\d-\d\d-\d+$/.test(ord1) && read('现场.json').now[1].order !== ord1, r.out)
+r = run('dispatch', brief('two3', { role: '架构', context: '后台', step: '第三件', writes: ['上下文/后台/模型/g2/'] }))
+check('dispatch：写的文件有一样的不让派', r.code === 1 && r.out.includes('还在干') && r.out.includes('有一样的'), r.out)
+r = run('back', '交了', '--role', '架构', '--context', '后台')
+check('back：同一个角色在同一个上下文干着两件时要 --order', r.code === 1 && r.out.includes('要 --order'), r.out)
+r = run('back', '交了', '--role', '架构', '--context', '后台', '--order', ord1)
+check('back：给了 --order 只收那一件', r.code === 0 && read('现场.json').now.length === 1 && read('现场.json').now[0].step === '第二件', r.out)
+
 fs.rmSync(root, { recursive: true, force: true })
 if (fails.length) { for (const f of fails) console.log('✗ ' + f); console.log(`${n} 条，${fails.length} 条不过`); process.exit(1) }
 console.log(`${n} 条，全过`)

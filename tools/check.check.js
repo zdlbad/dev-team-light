@@ -32,8 +32,8 @@ function sampleTheme(t) {
   const members = d.members.map((m) => ({ ...m, behaviors: m.behaviors.filter((b) => used.behaviors.has(b.id)) }))
   for (const m of members) { for (const a of m.attrs ?? []) fixTo(a); for (const c of m.children ?? []) for (const a of c.attrs ?? []) fixTo(a) }
   const pick = (keys) => Object.fromEntries(keys.filter((k) => k in d).map((k) => [k, d[k]]))
-  return { '主题.json': pick(['title', 'note', 'summary', 'intro']), '问题空间解构.json': pick(['goals']), '应用层.json': pick(['commands', 'queries', 'handlers', 'scheduled-sys-jobs', 'events']),
-    '成员.json': { members, services: d.services }, 'mapping.json': { mapping: d.mapping }, '待定.json': { asks: d.asks } }
+  return { '主题.json': pick(['title', 'note', 'summary', 'intro']), '问题空间解构.json': pick(['goals']), '应用层.json': { ...pick(['commands', 'queries', 'handlers', 'scheduled-sys-jobs']), events: (d.events ?? []).filter((e) => !e.core) },
+    '成员.json': { members, services: d.services, events: (d.events ?? []).filter((e) => e.core).map(({ core, by, ...e }) => e) }, 'mapping.json': { mapping: d.mapping }, '待定.json': { asks: d.asks } }
 }
 // 六样写成新摆法：biz 是 <上下文>/业务/ 的相对路径；领域核心里已经有的成员合在一起（行为照号、属性和装着的照名字，已有的不动），领域服务照号合
 function writeBundle(biz, topic, bundle) {
@@ -42,6 +42,7 @@ function writeBundle(biz, topic, bundle) {
     if (fs.existsSync(p) && rel.startsWith(layout.A)) {
       const old = JSON.parse(fs.readFileSync(p, 'utf8')), byKey = (a, b, k) => [...(a ?? []), ...(b ?? []).filter((x) => !(a ?? []).some((y) => y?.[k] === x?.[k]))]
       if ('services' in data) write(path.join(biz, rel), { services: byKey(old.services, data.services, 'id') })
+      else if ('events' in data) write(path.join(biz, rel), { events: byKey(old.events, data.events, 'id') })
       else write(path.join(biz, rel), { ...old, attrs: byKey(old.attrs, data.attrs, 'name'), children: byKey(old.children, data.children, 'name'), behaviors: byKey(old.behaviors, data.behaviors, 'id') })
     } else write(path.join(biz, rel), data)
   }
@@ -148,7 +149,8 @@ check('界面：照段出的小样，屏对着这一段里有人办的一步、�
 withG3UI('g-1.2', [{ id: 'a', title: '记一次服务', step: 'g-1.1.1', shows: [], does: [] }])
 r = run()
 check('界面：照段出的小样，屏对着的一步在别的段里：报错，说出是哪一段', r.code === 1 && r.out.includes('屏 a 对着的 g-1.1.1 不在这个派活的单位（g-1.2「') && r.out.includes('界面/g3/g-1.2.json'), r.out)
-broken('名字文件里类的名字写法不对', () => edit(TN, (d) => d.events['e-1'] = 'agreementSigned'), '「agreementSigned」写法不对', '模型/g1/名字.json')
+broken('名字文件里类的名字写法不对', () => edit(CN, (d) => d.events['de-1'] = 'agreementSigned'), '「agreementSigned」写法不对', '模型/领域核心/名字.json')
+broken('领域核心的事件的英文名写进了主题那一份：报错，说写在领域核心那一份', () => edit(TN, (d) => { d.events['de-1'] = 'AgreementSigned2' }), '事件 de-1 是领域核心的事件', '模型/g1/名字.json')
 broken('名字文件指着业务模型里没有的成员', () => edit(CN, (d) => d.members['没有的成员'] = { name: 'Ghost' }), '成员「没有的成员」业务模型里没有', '模型/领域核心/名字.json')
 broken('主题的名字文件还是一个主题一个模块时的老样子（写着 module、members）：报错，说用搬家的脚本搬', () => edit(TN, (d) => { d.module = 'x'; d.members = {} }), '一个主题一个模块时的名字文件', '名字和对照提到上下文一层.js', '模型/g1/名字.json')
 broken('领域核心那一份写了主题一层的东西（items）：报错，说写在主题那一份', () => edit(CN, (d) => { d.items = { 'g-1': 'x' } }), '「items」不写在这一份', '模型/<主题>/名字.json')
@@ -278,7 +280,7 @@ const ask = (d, id) => { const a = d['待定.json'].asks.find((x) => x.id === id
 // 每一种：改坏了什么、该由 tools/check-theme.js 的哪一条查出来、怎么改；第四栏写「提醒」的，那一条是当提醒报的（同一处改动别的条目报不报错不管）
 const THEME_CASES = [
   ['领域服务里有外部命令：在 ds-1 里加一步外部命令', '服2', d => { svc(d, 'ds-1').steps.push({ kind: '外部命令', ref: { topic: '服务发生与申报', title: '记一笔' } }); }],
-  ['领域服务里有「发出事件」：在 ds-1 里加一步', '服2', d => { svc(d, 'ds-1').steps.push({ kind: '发出事件', ref: 'e-1' }); }],
+  ['领域服务里有「发出事件」：在 ds-1 里加一步', '服2', d => { svc(d, 'ds-1').steps.push({ kind: '发出事件', ref: 'de-1' }); }],
   ['领域服务的步骤种类不是定好的：ds-1 第 1 步的 kind 改成「保存」', '服2', d => { svc(d, 'ds-1').steps[0].kind = '保存'; }],
   ['领域服务调用的行为不存在：ds-1 第 3 步调用 b-99', '服2', d => { svc(d, 'ds-1').steps[2].ref = 'b-99'; }],
   ['命令调用的领域服务不存在：c-3 第 3 步的 ref 改成 ds-9', '服5', d => { feat(d, 'c-3').steps[2].ref = 'ds-9'; }],
@@ -286,16 +288,22 @@ const THEME_CASES = [
   ['领域服务回答的目的在 mapping 里没有写 service：去掉 g-1.2.2 条目里的 service', '服3', d => { delete mgoal(d, 'g-1.2.2').service; }],
   ['mapping 里写了 service，树上却不是领域服务回答的目的：给 g-3.2 的条目也写上 service', '服3', d => { mgoal(d, 'g-3.2').service = 'ds-1'; }],
   ['领域服务里调用的行为，在那一句下面没有子目的：删掉 g-1.2.2.4 和它在 mapping 里的条目', '服4', d => { const p = goal(d, 'g-1.2.2'); p['sub-goals'] = p['sub-goals'].filter(k => k.id !== 'g-1.2.2.4'); const g = d['mapping.json'].mapping.goals; g.splice(g.findIndex(x => x.goal === 'g-1.2.2.4'), 1); }],
-  ['公式的目的挂在领域服务回答的目的下面，可那项领域服务没有用它：把 ds-1 用 b-5 的那一步改成一句话', '答4', d => { svc(d, 'ds-1').steps[1] = '算出这一次分到多少钱。'; }],
+  ['查询的行为的目的挂在领域服务回答的目的下面，可那项领域服务没有调用它：把 ds-1 调用 b-5 的那一步改成一句话', '答4', d => { svc(d, 'ds-1').steps[1] = '算出这一次分到多少钱。'; }],
   ['领域服务的号写法不对：ds-1 写成 s-1（命令里、mapping 里跟着改）', '号1', d => { svc(d, 'ds-1').id = 's-1'; feat(d, 'c-3').steps[2].ref = 's-1'; mgoal(d, 'g-1.2.2').service = 's-1'; }],
   ['领域服务对着的那一句写成了最下面的目的：g-1.2.2 去掉子目的，写上 stop「一项领域服务办得成」', '树2', d => { const g = goal(d, 'g-1.2.2'); delete g['sub-goals']; delete g.addressed; delete g.plan; g.stop = '一项领域服务办得成：照档案落到基金上。'; }],
   ['领域服务的 steps 不是数组：ds-1 的 steps 写成一句话', '服1', d => { svc(d, 'ds-1').steps = '照档案开账户'; }],
   ['领域服务没有谁调用（只提醒）：c-3 第 3 步改成一步查询', '服6', d => { feat(d, 'c-3').steps[2] = { kind: '用查询', ref: 'q-3' }; }, '提醒'],
   ['领域服务回答的目的下面挂了停在查询上的一句（只提醒）：g-1.2.2.1 的 stop 改成「一条查询办得成」', '服7', d => { goal(d, 'g-1.2.2.1').stop = '一条查询办得成：查一下就知道。'; }, '提醒'],
   // 事件、属性上的几处小规矩（2026-11-30 照常理先定的）
-  ['事件没有响应听、也没有标给别的主题听（只提醒）：去掉 e-1 的 exposed-to', '事2', d => { delete d['应用层.json'].events.find(e => e.id === 'e-1')['exposed-to']; }, '提醒'],
-  ['事件的 exposed-to 不是数组：e-1 的 exposed-to 写成一句话', '事4', d => { d['应用层.json'].events.find(e => e.id === 'e-1')['exposed-to'] = '聊天 app'; }],
-  ['行为产生的事件，发出它的命令没有调用这个行为：b-1 的副作用里也写上 e-1', '行3', d => { const e = beh(d, 'b-1').effects; e.events = [...(e.events || []), 'e-1']; }],
+  ['领域核心的事件没有响应听、也没有标给外面听（只提醒）：去掉 de-1 的 exposed-to', '事2', d => { delete d['成员.json'].events.find(e => e.id === 'de-1')['exposed-to']; }, '提醒'],
+  ['逐行对照的表一行的格数和列数不一样：参与者档案的「共付比例」加一张两列的表，第二行写三格', '成11', d => { member(d, '参与者档案').attrs.find(a => a.name === '共付比例').table = { cols: ['是哪一种', '怎么算'], rows: [['全额养老金', '照低的一档'], ['部分养老金', '照中间一档', '多的一格']] }; }],
+  ['逐行对照的表里同一种写了两行：参与者档案的「共付比例」', '成11', d => { member(d, '参与者档案').attrs.find(a => a.name === '共付比例').table = { cols: ['是哪一种', '怎么算'], rows: [['全额养老金', '照低的一档'], ['全额养老金', '照中间一档']] }; }],
+  ['事件的 exposed-to 不是数组：de-1 的 exposed-to 写成一句话', '事4', d => { d['成员.json'].events.find(e => e.id === 'de-1')['exposed-to'] = '聊天 app'; }],
+  ['行为的副作用里写的不是领域核心的事件：b-1 的副作用里写上 e-1（主题事件表的写法）', '行3', d => { const e = beh(d, 'b-1').effects; e.events = [...(e.events || []), 'e-1']; }],
+  ['调用了行为的命令没有把它产生的事件发出去（只提醒）：b-1 的副作用里也写上 de-1，调用它的命令没有发', '行11', d => { const e = beh(d, 'b-1').effects; e.events = [...(e.events || []), 'de-1']; }, '提醒'],
+  ['领域核心的事件没有哪个行为产生：事件.json 里加一个 de-9', '事5', d => { d['成员.json'].events.push({ id: 'de-9', name: '档案已归档', 'exposed-to': ['聊天 app'] }); }],
+  ['领域核心的事件写了 by：de-1 加上 by', '事5', d => { d['成员.json'].events.find(e => e.id === 'de-1').by = 'c-2'; }],
+  ['领域核心的事件的号写成了 e-7', '号1', d => { d['成员.json'].events.push({ id: 'e-7', name: '档案已归档', 'exposed-to': ['聊天 app'] }); }],
   ['外部成员索引的 many 写成 false：参与者档案的「批了的服务类型」', '成9', d => { member(d, '参与者档案').attrs.find(a => a.name === '批了的服务类型').many = false; }],
   ['不是外部成员索引的一栏写了 many（只提醒）：参与者档案的「共付比例」写上 many', '文5', d => { member(d, '参与者档案').attrs.find(a => a.name === '共付比例').many = true; }, '提醒'],
   // 待定（待定.json）
@@ -331,7 +339,8 @@ const TB = path.join(P, '_业务')
 const checkT = (d) => { const t = TOPIC.get(d) ?? 'g2'; fs.rmSync(TB, { recursive: true, force: true }); for (const [rel, data] of Object.entries(layout.splitBundle(t, d))) { fs.mkdirSync(path.dirname(path.join(TB, rel)), { recursive: true }); fs.writeFileSync(path.join(TB, rel), JSON.stringify(data, null, 2)) } const r = checkTheme(path.join(TB, layout.Q, t)); fs.rmSync(TB, { recursive: true, force: true }); return r }
 const attr = (d, m, name) => { const a = member(d, m).attrs.find((x) => x.name === name); if (!a) throw new Error('样板里成员 ' + m + ' 没有属性 ' + name); return a }
 const kid = (d, m, name) => { const c = (member(d, m).children || []).find((x) => x.name === name); if (!c) throw new Error('样板里成员 ' + m + ' 没有装着 ' + name); return c }
-const ev = (d, id) => { const e = d['应用层.json'].events.find((x) => x.id === id); if (!e) throw new Error('样板里没有事件 ' + id); return e }
+// 样板的事件都是行为产生的、在领域核心里；主题自己的事件（命令查过、判断过才有的）用例里现加一个
+const ownEvent = (d, by) => { const e = { id: 'e-1', name: '这件事已经判过', by, carries: [] }; d['应用层.json'].events.push(e); return e }
 const dropMG = (d, id) => { const g = d['mapping.json'].mapping.goals; g.splice(g.findIndex((x) => x.goal === id), 1) }
 // 加的三小块
 const addJob = (d) => {   // 一项定时任务：它自己只有一步外部命令，对着一句停在「别的上下文的一条命令办得成」的目的
@@ -354,7 +363,7 @@ const addInner = (d) => {   // 参与者档案装着一组实体「联系人」�
 }
 const addHandler = (d) => {   // g5：审核通过以后系统接着办的一个响应，只有一步外部命令（请聊天 app 告诉老人），挂在登记审核结果那一步下面
   goal(d, 'g-1.3.1')['sub-goals'].push({ id: 'g-1.3.1.2', desc: '审核通过的这一行申报，告诉老人一声。', stop: '别的上下文的一条命令办得成：通知由聊天 app 发，这边只能请它发。', made: '推出来的' })
-  d['应用层.json'].handlers.push({ id: 'h-1', name: '申报行审核通过以后告诉老人', listen: 'e-4', steps: [{ kind: '外部命令', ref: { topic: '聊天 app', title: '发一条通知' }, note: '带着是哪一行申报行。' }] })
+  d['应用层.json'].handlers.push({ id: 'h-1', name: '申报行审核通过以后告诉老人', listen: 'de-6', steps: [{ kind: '外部命令', ref: { topic: '聊天 app', title: '发一条通知' }, note: '带着是哪一行申报行。' }] })
   d['mapping.json'].mapping.goals.push({ goal: 'g-1.3.1.2', feature: 'h-1' })
 }
 const addExternal = (d) => {   // g2：扣款的命令最后加一步外部命令（请聊天 app 告诉老人扣了一笔），对着一句停在外部调用上的目的
@@ -362,10 +371,22 @@ const addExternal = (d) => {   // g2：扣款的命令最后加一步外部命�
   goal(d, 'g-2.1')['sub-goals'].push({ id: 'g-2.1.3', desc: '扣了一笔以后，老人收到一条通知。', stop: '别的上下文的一条命令办得成：通知由聊天 app 发，这边只能请它发。', made: '推出来的' })
   d['mapping.json'].mapping.goals.push({ goal: 'g-2.1.3', external: { in: 'c-4', step: 4 } })
 }
-const addCalc = (d) => {   // 领域服务里一步计算：照档案上批到的分级和先前分到的数，算出这一次要补多少（领域服务自己算的，不是哪个成员的公式）
+const addCalc = (d) => {   // 领域服务里一步计算：照档案上批到的分级和先前分到的数，算出这一次要补多少（领域服务自己算的，不是哪个成员的查询的行为）
   svc(d, 'ds-1').steps.push({ kind: '计算', short: '这一次要补多少', rule: '这一级一季的全额，减去这个账户先前已经分到的数；先前分到的已经是全额的，补零。', from: [2] })
 }
-for (const [what, t, add] of [['g2 原样', 'g2'], ['g2 的领域服务加一步计算', 'g2', addCalc], ['g5 原样', 'g5'], ['g5 加一个审核通过以后接着办的响应', 'g5', addHandler], ['g2 的扣款加一步外部命令', 'g2', addExternal], ['g2 加一项定时任务', 'g2', addJob], ['g2 的基金账户加一份操作日志', 'g2', addLog], ['g2 加一栏指到参与者档案里面的一位联系人', 'g2', addInner], ['g2 加一步可选的查询', 'g2', addOptional], ['g2 路线上的两步各写成一段，第二段下面再套一段', 'g2', (d) => { goal(d, 'g-1.1').stage = true; goal(d, 'g-1.2').stage = true; goal(d, 'g-1.2.2').stage = true }]]) {
+const addQueryByCommand = (d) => {   // 基金账户上一个查询的行为「这一笔够不够扣」：只判、不改，由扣款的命令最后一步调用；树上那一句和修改的行为一样挂在扣款那一步下面
+  member(d, '基金账户').behaviors.push({ id: 'b-90', name: '判这一笔够不够扣', kind: '查询的行为', in: [{ name: '金额', note: '要扣的这一笔' }], reads: ['余额'], steps: [{ kind: '规则的检查', short: '余额够扣这一笔', error: '基金账户余额不足', rule: '余额不少于这一笔的金额。', note: '扣之前先问一声，页面上好先告诉财务。' }] })
+  feat(d, 'c-4').steps.push({ kind: '调用行为', ref: 'b-90', from: [2], note: '扣完再判一次下一笔够不够，只看不改。' })
+  goal(d, 'g-2.1')['sub-goals'].push({ id: 'g-2.1.3', desc: '扣一笔之前，判得出这个账户够不够扣。', stop: '一个成员的行为办得成：账户自己判得了够不够。', made: '推出来的' })
+  d['mapping.json'].mapping.goals.push({ goal: 'g-2.1.3', action: { kind: '查询的行为', ref: 'b-90' }, fact: ['基金账户-余额'] })
+}
+const addQueryByBehavior = (d) => {   // 基金账户上一个查询的行为「还差多少」：算出一个数回出去，只由补足额度（b-8）的一步调用；树上那一句挂在写 none 的 g-2 下面
+  member(d, '基金账户').behaviors.push({ id: 'b-91', name: '算还差多少', kind: '查询的行为', in: [], reads: ['余额'], steps: ['这一级一季的全额减去余额。'], returns: '还差多少钱（澳元）。' })
+  beh(d, 'b-8').steps.unshift({ kind: '调用行为', ref: 'b-91' })
+  goal(d, 'g-2')['sub-goals'].push({ id: 'g-2.4', desc: '补额度之前算得出还差多少。', stop: '一个成员的行为办得成：账户自己算得出。', made: '推出来的' })
+  d['mapping.json'].mapping.goals.push({ goal: 'g-2.4', action: { kind: '查询的行为', ref: 'b-91' }, fact: ['基金账户-余额'] })
+}
+for (const [what, t, add] of [['g2 原样', 'g2'], ['g2 的领域服务加一步计算', 'g2', addCalc], ['g2 的扣款命令调用一个查询的行为', 'g2', addQueryByCommand], ['g2 的补足额度调用一个查询的行为', 'g2', addQueryByBehavior], ['g5 原样', 'g5'], ['g5 加一个审核通过以后接着办的响应', 'g5', addHandler], ['g2 的扣款加一步外部命令', 'g2', addExternal], ['g2 加一项定时任务', 'g2', addJob], ['g2 的基金账户加一份操作日志', 'g2', addLog], ['g2 加一栏指到参与者档案里面的一位联系人', 'g2', addInner], ['g2 加一步可选的查询', 'g2', addOptional], ['g2 路线上的两步各写成一段，第二段下面再套一段', 'g2', (d) => { goal(d, 'g-1.1').stage = true; goal(d, 'g-1.2').stage = true; goal(d, 'g-1.2.2').stage = true }]]) {
   const d = loadS(t); if (add) add(d); const res = checkT(d)
   check('样板主题没有错：' + what, res.errs.length === 0, res.errs.map((e) => e.text).join('\n'))
 }
@@ -413,14 +434,16 @@ const THEME_CASES2 = [
   ['写 flow 的目的在 mapping 里有了条目：给 g-1 加一条', '答1', 'g2', (d) => { d['mapping.json'].mapping.goals.push({ goal: 'g-1', feature: 'c-1' }) }],
   ['步骤指着一个不存在的命令：g-3.2 的 feature 改成 c-99', '答2', 'g2', (d) => { mgoal(d, 'g-3.2').feature = 'c-99' }],
   ['最下面的目的指着不存在的行为：g-1.1.1 的 action 指到 b-99', '答3', 'g2', (d) => { mgoal(d, 'g-1.1.1').action.ref = 'b-99' }],
-  ['公式算得出的那一句指着一个修改的行为：g-1.2.2.1 的 action 指到 b-6', '答3', 'g2', (d) => { mgoal(d, 'g-1.2.2.1').action = { kind: '公式的计算', ref: 'b-6' } }],
+  ['行为办得成的那一句，action 的 kind 和行为对不上：g-1.2.2.1 的 action.kind 写成修改的行为（b-4 是查询的行为）', '答3', 'g2', (d) => { mgoal(d, 'g-1.2.2.1').action.kind = '修改的行为' }],
+  ['mapping 里 action 的 kind 还写着「公式的计算」：g-1.2.2.1', '答3', 'g2', (d) => { mgoal(d, 'g-1.2.2.1').action.kind = '公式的计算' }],
+  ['树上 stop 的开头还写着「一个公式算得出」：g-1.2.2.1', '树2', 'g2', (d) => { goal(d, 'g-1.2.2.1').stop = '一个公式算得出：分级和路径定了，开哪几个账户就定了。' }],
   ['对着行为的那一句挂错了地方：g-3.2.1 指到 b-3，可上面那一步的命令没有调用 b-3', '答4', 'g2', (d) => { mgoal(d, 'g-3.2.1').action.ref = 'b-3' }],
   ['只落在值上的目的挂到了一个步骤下面：把 g-2.2 挪到 g-2.1 下面', '答5', 'g2', (d) => { const p = goal(d, 'g-2'), x = goal(d, 'g-2.2'); p['sub-goals'] = p['sub-goals'].filter((k) => k.id !== 'g-2.2'); x.id = 'g-2.1.3'; goal(d, 'g-2.1')['sub-goals'].push(x); mgoal(d, 'g-2.2').goal = 'g-2.1.3'; for (const a of d['待定.json'].asks) if (a.about?.goal === 'g-2.2') a.about.goal = 'g-2.1.3' }],
   ['停在查询上的目的指着一条命令：g-2.3 的 feature 改成 c-1', '答6', 'g2', (d) => { mgoal(d, 'g-2.3').feature = 'c-1' }],
   ['停在外部调用的目的指着的不是外部命令：扣款加一步外部命令，g-2.1.3 的 external 改成第 3 步', '答7', 'g2', (d) => { addExternal(d); mgoal(d, 'g-2.1.3').external.step = 3 }],
   ['fact 里写了成员上没有的属性：g-2.2 的 fact 加一个「基金账户-不存在的一栏」', '答8', 'g2', (d) => { mgoal(d, 'g-2.2').fact.push('基金账户-不存在的一栏') }],
   ['fact 里写了事件表里没有的事件：g-3.2.1 的 fact 加 e-9', '答8', 'g2', (d) => { mgoal(d, 'g-3.2.1').fact.push('e-9') }],
-  ['挂在一步下面的响应，听的不是那一步发出的事件：加一个响应，h-1 的 listen 改成 e-3', '答9', 'g5', (d) => { addHandler(d); feat(d, 'h-1').listen = 'e-3' }],
+  ['挂在一步下面的响应，听的不是那一步发出的事件：加一个响应，h-1 的 listen 改成 de-5', '答9', 'g5', (d) => { addHandler(d); feat(d, 'h-1').listen = 'de-5' }],
   ['行为对着的几处句子不一样：改掉 g-1.1.2.1.2.3 的句子（它和 g-1.1.1.1 对着同一个行为）', '答10', 'g5', (d) => { goal(d, 'g-1.1.2.1.2.3').desc = '核对无误的这一行另外记了一笔。' }],
   ['多了一个不对着树上哪一句的行为：给基金账户加一个 b-9', '答10', 'g2', (d) => { member(d, '基金账户').behaviors.push({ id: 'b-9', name: '停用', kind: '修改的行为', in: [], steps: ['把这个账户记成停用。'], effects: { attrs: ['余额'], events: [] } }) }],
   ['对着行为的条目，fact 和行为的副作用不一样（只提醒）：把 g-3.2.1 的 fact 清空', '答11', 'g2', (d) => { mgoal(d, 'g-3.2.1').fact = [] }, '提醒'],
@@ -444,14 +467,15 @@ const THEME_CASES2 = [
   // 步骤
   ['步骤的种类不是定好的：c-1 第 1 步的 kind 改成「查一下」', '步1', 'g2', (d) => { feat(d, 'c-1').steps[0].kind = '查一下' }],
   ['行为里有外部命令：在 b-2 里加一步外部命令', '步1', 'g2', (d) => { beh(d, 'b-2').steps.push({ kind: '外部命令', ref: { topic: '聊天 app', title: '放进一条' } }) }],
-  ['命令直接用了公式：c-3 加一步用公式 b-4', '步1', 'g2', (d) => { feat(d, 'c-3').steps.push({ kind: '用公式', ref: 'b-4' }) }],
-  ['行为里有「发出事件」：在 b-2 里加一步', '步2', 'g2', (d) => { beh(d, 'b-2').steps.push({ kind: '发出事件', ref: 'e-1' }) }],
+  ['命令里还写着「用公式」：c-3 加一步用公式 b-4', '行10', 'g2', (d) => { feat(d, 'c-3').steps.push({ kind: '用公式', ref: 'b-4' }) }],
+  ['行为里有「发出事件」：在 b-2 里加一步', '步2', 'g2', (d) => { beh(d, 'b-2').steps.push({ kind: '发出事件', ref: 'de-1' }) }],
   ['命令的一步只是一句话、没有写种类（只提醒）：c-3 加一步', '步3', 'g2', (d) => { feat(d, 'c-3').steps.push('最后把结果给回页面。') }, '提醒'],
   ['查询里改了东西（只提醒）：q-2 加一步调用行为 b-2', '步3', 'g2', (d) => { feat(d, 'q-2').steps.push({ kind: '调用行为', ref: 'b-2' }) }, '提醒'],
   ['步骤的 ref 指着不存在的号：c-1 第 3 步调用 b-99', '步4', 'g2', (d) => { feat(d, 'c-1').steps[2].ref = 'b-99' }],
   ['删掉一个行为：把 b-7「扣」从成员里删掉', '步4', 'g2', (d) => { const m = member(d, '基金账户'); m.behaviors = m.behaviors.filter((b) => b.id !== 'b-7') }],
   ['用的查询不存在：c-1 第 1 步用 q-99', '步5', 'g2', (d) => { feat(d, 'c-1').steps[0].ref = 'q-99' }],
-  ['发出的事件不是这条命令自己的：c-1 加一步发出 e-1', '步5', 'g2', (d) => { feat(d, 'c-1').steps.push({ kind: '发出事件', ref: 'e-1' }) }],
+  ['发出的领域核心的事件不是它调用的行为产生的：c-1 加一步发出 de-1', '步5', 'g2', (d) => { feat(d, 'c-1').steps.push({ kind: '发出事件', ref: 'de-1' }) }],
+  ['发出的主题自己的事件不是这条命令的：加一个 e-1（by 写 c-2、c-2 发出它），c-1 也加一步发出它', '步5', 'g2', (d) => { ownEvent(d, 'c-2'); feat(d, 'c-2').steps.push({ kind: '发出事件', ref: 'e-1' }); feat(d, 'c-1').steps.push({ kind: '发出事件', ref: 'e-1' }) }],
   ['规则的检查没有短话：去掉 c-1 第 2 步的 short', '步6', 'g2', (d) => { delete feat(d, 'c-1').steps[1].short }],
   ['规则的检查没有写错误的名字（只提醒）：去掉 c-1 第 2 步的 error', '步9', 'g2', (d) => { delete feat(d, 'c-1').steps[1].error }, '提醒'],
   ['from 指着后面的步骤：c-1 第 2 步的 from 写成 [5]', '步7', 'g2', (d) => { feat(d, 'c-1').steps[1].from = [5] }],
@@ -471,9 +495,17 @@ const THEME_CASES2 = [
   // 行为
   ['行为的 kind 不是两类里的一类：b-2 写成「改」', '行1', 'g2', (d) => { beh(d, 'b-2').kind = '改' }],
   ['副作用里写了成员上没有的属性：b-2 的 effects.attrs 加「审核意见」', '行2', 'g2', (d) => { beh(d, 'b-2').effects.attrs.push('审核意见') }],
-  ['公式读了成员上没有的属性：b-4 的 reads 加「不存在的一栏」', '行2', 'g2', (d) => { beh(d, 'b-4').reads.push('不存在的一栏') }],
+  ['查询的行为读了成员上没有的属性：b-4 的 reads 加「不存在的一栏」', '行2', 'g2', (d) => { beh(d, 'b-4').reads.push('不存在的一栏') }],
   ['行为的副作用里写了不是它产生的事件：b-3 的 events 写上 e-1', '行3', 'g2', (d) => { beh(d, 'b-3').effects.events = ['e-1'] }],
-  ['公式带了副作用：给 b-4 加 effects', '行4', 'g2', (d) => { beh(d, 'b-4').effects = { attrs: ['批到的分级和路径-分级'], events: [] } }],
+  ['查询的行为带了副作用：给 b-4 加 effects', '行4', 'g2', (d) => { beh(d, 'b-4').effects = { attrs: ['批到的分级和路径-分级'], events: [] } }],
+  ['查询的行为没有谁调用：ds-1 调用 b-4 的那一步改成一句话', '行4', 'g2', (d) => { svc(d, 'ds-1').steps[0] = '定出她名下要开哪几个账户。' }],
+  ['查询的行为的一步写了 { say, attrs }：b-4 第 1 步', '行8', 'g2', (d) => { beh(d, 'b-4').steps[0] = { say: '照分级和路径定开哪几个账户', attrs: ['批到的分级和路径-分级'] } }],
+  ['查询的行为调用了修改的行为：b-4 加一步调用 b-3', '行8', 'g2', (d) => { beh(d, 'b-4').steps.push({ kind: '调用行为', ref: 'b-3' }) }],
+  ['查询的行为既不回结果、又没有一步规则的检查：去掉 b-4 的 returns', '行8', 'g2', (d) => { delete beh(d, 'b-4').returns }],
+  ['修改的行为副作用是空的、步骤全是规则的检查（只提醒）：b-8 的步骤只留一步检查，副作用清空', '行9', 'g2', (d) => { const b = beh(d, 'b-8'); b.steps = [{ kind: '规则的检查', short: '先前分到的是一部分', error: '已经是全额', rule: '先前分到的是一部分才补。', note: '只判不改。' }]; b.effects = { attrs: [], events: [] } }, '提醒'],
+  ['行为的 kind 还写着「公式的计算」：b-4', '行10', 'g2', (d) => { beh(d, 'b-4').kind = '公式的计算' }],
+  ['领域服务的一步还写着「用公式」：ds-1 第 1 步', '行10', 'g2', (d) => { svc(d, 'ds-1').steps[0].kind = '用公式' }],
+  ['行为的一步还写着「用公式」：b-3 加一步用公式 b-4', '行10', 'g2', (d) => { beh(d, 'b-3').steps.push({ kind: '用公式', ref: 'b-4' }) }],
   ['副作用里状态的取值不存在：b-2 的 state.to 改成「签完了」', '行5', 'g2', (d) => { beh(d, 'b-2').effects.state.to = '签完了' }],
   ['走到两个状态里的一个，其中一个不是状态的取值：b-16 的 state.to 写成 [审核通过, 审完了]', '行5', 'g5', (d) => { beh(d, 'b-16').effects.state.to = ['审核通过', '审完了'] }],
   ['没有状态那一栏的成员写了 state：基金账户的 b-7', '行5', 'g2', (d) => { beh(d, 'b-7').effects.state = { to: '扣过了' } }],
@@ -481,9 +513,9 @@ const THEME_CASES2 = [
   ['一步改的栏不在这个行为的副作用里：b-6 第 2 步的 attrs 加上「开立的日子」', '行7', 'g2', (d) => { beh(d, 'b-6').steps[1].attrs.push('开立的日子') }],
   ['一步写了 attrs 没有写 say：去掉 b-6 第 2 步的 say', '行7', 'g2', (d) => { delete beh(d, 'b-6').steps[1].say }],
   // 事件
-  ['事件没有命令发出：去掉 c-2 里发出 e-1 的那一步', '事1', 'g2', (d) => { const c = feat(d, 'c-2'); c.steps = c.steps.filter((s) => !(s.kind === '发出事件' && s.ref === 'e-1')) }],
-  ['事件的 by 写成了行为（by 写发出它的命令）：e-1 的 by 改成 b-2', '事1', 'g2', (d) => { ev(d, 'e-1').by = 'b-2' }],
-  ['几条命令都发出的事件，by 的一列里有一条不发出它：e-1 的 by 加上 c-2', '事1', 'g5', (d) => { ev(d, 'e-1').by.push('c-2') }],
+  ['主题自己的事件没有命令发出：加一个 e-1，by 写 c-2，c-2 里没有一步发出它', '事1', 'g2', (d) => { ownEvent(d, 'c-2') }],
+  ['主题自己的事件的 by 写成了行为（by 写发出它的命令）：加一个 e-1，by 写 b-2', '事1', 'g2', (d) => { ownEvent(d, 'b-2') }],
+  ['几条命令都发出的事件，by 的一列里有一条不发出它：加一个 e-1，c-1 发出它，by 写 c-1、c-2', '事1', 'g5', (d) => { ownEvent(d, ['c-1', 'c-2']); feat(d, 'c-1').steps.push({ kind: '发出事件', ref: 'e-1' }) }],
   // 路线：都写在树上
   ['路线上的一步没有写谁来办：去掉 g-1.1 的 who', '路1', 'g2', (d) => { delete goal(d, 'g-1.1').who }],
   ['路线上的人不在命令许的人里：g-1.1 的 who 改成「财务」', '路1', 'g2', (d) => { goal(d, 'g-1.1').who = '财务' }],
@@ -576,6 +608,19 @@ for (const [what, code, t, mutate, level] of THEME_CASES2) {
   delete goal(d, 'g-1.1.1').when
   const res = checkT(d)
   check('新写法的主题（g5）：路线上一句 none 下面只剩一条路，不报路4', !res.errs.some((e) => e.code === '路4'), res.errs.map((e) => e.text).join('\n'))
+}
+// 路线上一句 none 下面只剩一条路（另一句对着一个只由行为调用的查询的行为）：也不是分路，不要 when
+{
+  const d = loadS('g5'), fork = goal(d, 'g-1.1'), way2 = goal(d, 'g-1.1.2'), m = d['成员.json'].members.find((x) => x.behaviors.some((b) => b.kind === '修改的行为' && b.effects))
+  const host = m.behaviors.find((b) => b.kind === '修改的行为' && b.effects), seen = (m.attrs || []).find((a) => a && a.name)
+  fork['sub-goals'] = fork['sub-goals'].filter((k) => k !== way2)
+  m.behaviors.push({ id: 'b-92', name: '判一下', kind: '查询的行为', in: [], reads: [seen.name], steps: ['照这一栏判一下。'], returns: '判出来的结果。' })
+  host.steps.push({ kind: '调用行为', ref: 'b-92' })
+  fork['sub-goals'].push({ id: 'g-1.1.3', desc: '判得出这一栏怎么样。', stop: '一个成员的行为办得成：它自己判得了。', made: '推出来的' })
+  d['mapping.json'].mapping.goals.push({ goal: 'g-1.1.3', action: { kind: '查询的行为', ref: 'b-92' }, fact: [m.name + '-' + seen.name] })
+  delete goal(d, 'g-1.1.1').when
+  const res = checkT(d)
+  check('新写法的主题（g5）：路线上一句 none 下面另一句对着只由行为调用的查询的行为，只剩一条路，不报路4', !res.errs.some((e) => e.code === '路4'), res.errs.map((e) => e.text).join('\n'))
 }
 // tools/check-theme.js 查的每一条，至少有一种改坏了能查出来的测试。「脚本」那一条是核对脚本自己出错时才报的，靠改坏数据测不到，不算在里面
 {

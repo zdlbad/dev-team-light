@@ -100,6 +100,7 @@ nav > .sys0:first-child { margin-top: 5px; }
 nav > .cx:first-child { margin-top: 4px; }
 nav .cx .tri, nav .gn .tri, nav a.sub .tri { display: inline-block; width: 12px; color: var(--side-ink-3); font-size: 10px; font-weight: 400; }
 nav .cx small { margin-left: auto; font-weight: 400; color: var(--side-ink-3); font-size: 11px; }
+nav .cx small .wn { color: var(--warn, #b35c00); }   /* 页面给的提醒（比如界面页的「N 屏未定」） */
 /* 上下文那一行：展开了、是当前的，也只加粗，不换底色 */
 nav div.cx.on { background: transparent; color: var(--side-ink); }
 /* 项目级的链接（上下文地图、全局结构、总览、全项目）和上下文之间一条细线 */

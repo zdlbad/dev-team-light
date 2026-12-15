@@ -877,13 +877,25 @@ ok('g2 c-4 命令：调用申报行的行为 b-17，没有谁叫它（只有财�
 ok('g2 c-4 命令：业务那一栏跟着到 g2 的 g-2.1 那一步', APP.state().CTX === 'step:样例系统/g2/g-2.1');
 APP.select(APP.K.beh(g2, 'ds-1'));
 ok('g2 ds-1 领域服务：被 c-3 第 3 步调用，步骤里带着条件', canvas().includes('c-3 记下分到资金并开出她名下的基金 第 3 步') && canvas().includes('只在她名下还没有开过基金账户时'));
-// 领域服务里的「计算」：照公式那一格画（同一种框色），框里是算出的是什么，每一步细说里是怎么算；命令那一级「里面」也列出来。样例里没有，临时加一步，看完拿掉
+// 查询的行为：领域服务的图上那一格标「某某的查询的行为」，下面不挂副作用；它自己的画布写着是查询的行为、回什么、没有副作用；成员那一栏它后面标「查询」
+{
+  const cv = canvas();
+  ok('g2 ds-1 领域服务：调用 b-4、b-5 的两格标「参与者档案的查询的行为」，下面不挂副作用', cv.includes('<div class="sb beh" data-n="1"><div class="st"><span>参与者档案的查询的行为</span><i>b-4</i></div>') && cv.includes('<div class="sb beh" data-n="2"><div class="st"><span>参与者档案的查询的行为</span><i>b-5</i></div>')
+    && !cv.split('data-n="1"')[1].split('data-n="2"')[0].includes('class="fxb"'));
+  APP.select(APP.K.fn(g2, 'c-3'));
+  ok('g2 c-3 命令：成员那一栏 b-4、b-5 后面标「查询」，修改的行为不标', /data-go="beh:样例系统\/g2\/b-4"[^>]*><span class="nm">[^<]*<\/span><small>查询<\/small>/.test(mem()) && /data-go="beh:样例系统\/g2\/b-5"[^>]*><span class="nm">[^<]*<\/span><small>查询<\/small>/.test(mem()) && /data-go="beh:样例系统\/g2\/b-6"[^>]*><span class="nm">[^<]*<\/span><\/a>/.test(mem()));
+  APP.select(APP.K.beh(g2, 'b-5'));
+  const b5 = canvas();
+  ok('g2 b-5 查询的行为：写着是查询的行为，被 ds-1 第 2 步调用，右边写回什么、没有副作用', b5.includes('b-5 · 查询的行为 · ') && b5.includes('ds-1 照她的档案把分到的钱落到她名下的基金账户上 第 2 步') && b5.includes('这一次分到多少钱（澳元）。') && b5.includes('<div class="mut">没有副作用</div>'));
+  APP.select(APP.K.beh(g2, 'ds-1'));
+}
+// 领域服务里的「计算」：照调用查询的行为那一格画（同一种框色），框里是算出的是什么，每一步细说里是怎么算；命令那一级「里面」也列出来。样例里没有，临时加一步，看完拿掉
 {
   const ds1 = g2.behs['ds-1'].b;
   ds1.steps.push({ kind: '计算', short: '这一次要补多少', rule: '这一级一季的全额，减去这个账户先前已经分到的数。', from: [2] });
   APP.select(APP.K.beh(g2, 'ds-1'));
   const cv = canvas();
-  ok('g2 ds-1 加一步计算：图上是一格「计算」，框色和公式那一格一样，框里是算出的是什么', cv.includes('<div class="sb beh" data-n="5"><div class="st"><span>计算</span></div><div class="sx"><b>这一次要补多少</b>'));
+  ok('g2 ds-1 加一步计算：图上是一格「计算」，框色和调用查询的行为那一格一样，框里是算出的是什么', cv.includes('<div class="sb beh" data-n="5"><div class="st"><span>计算</span></div><div class="sx"><b>这一次要补多少</b>'));
   ok('g2 ds-1 加一步计算：每一步细说里写「怎么算」和用到第 2 步', cv.includes('<span class="dl">怎么算</span><span class="dv">这一级一季的全额，减去这个账户先前已经分到的数。</span>') && cv.includes('<span class="dk">计算</span>') && cv.includes('第 2 步取来的'));
   APP.select(APP.K.fn(g2, 'c-3'));
   ok('g2 c-3 命令：调用的领域服务「里面」列出计算那一步', canvas().includes('5. 计算 <b>这一次要补多少</b>：这一级一季的全额'));

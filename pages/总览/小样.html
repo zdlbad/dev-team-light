@@ -107,6 +107,7 @@ svg .live{animation:pulse 1.2s ease-in-out infinite}
 .undecided{margin:0 0 8px;font-size:13px}
 .undecided a{color:var(--warn);text-decoration:none}
 .undecided a:hover{text-decoration:underline}
+.pgfold{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
 .undecided .act{margin-left:8px}
 .pick{margin-bottom:12px}
 .pick h4{margin:10px 0 2px;font-size:12px;font-weight:600;color:var(--ink-2)}
@@ -532,7 +533,11 @@ function progressView() {
       : `<tr class="un"><td></td><td class="nm idle" colspan="5">${it.listed ? '这个业务事项只列了，还没有往下写，还没有段' : '还没有段'}${who.length ? `：${who.map(role).join('')} 在干` : ''}</td></tr>`
     return head + units
   }).join('')
-  return `${und}<div class="card"><table class="m">${rows}</table>
+  // 整张列表可以收起：收起以后只留一行，写定了做的几个、做完几个
+  const folded = pickFold.has('progress'), nDone = items.filter((it) => it.done).length
+  const bar = `<p class="pgfold"><button class="act sm" data-fold="progress">${folded ? '展开列表 ▾' : '收起列表 ▴'}</button><span class="x">定了做的 ${items.length} 个，做完 ${nDone} 个</span></p>`
+  if (folded) return `${und}${bar}`
+  return `${und}${bar}<div class="card"><table class="m">${rows}</table>
     <div class="legend"><span><span class="sg done">业务 ✓</span> 做完了</span><span><span class="sg doing">架构 ●</span> 在做</span><span><span class="sg">界面 ○</span> 没到</span><span>点一行收起或者展开它的段；● 谁在干；行尾可以改成不做、再看</span></div></div>`
 }
 // 做不做的几个按钮：now 是这个业务事项现在的（做、不做、再看，还没定的是 null），opts 是给哪几个；现在的那一个标出来

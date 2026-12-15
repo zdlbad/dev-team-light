@@ -81,10 +81,13 @@ if (cmd === 'dispatch') {
   const file = `派工/${today}-${pad(n)}.json`
   // 几个角色可以同时在干：now 是一排；同一个角色在同一个上下文不能派两次，不同上下文可以
   if (!Array.isArray(scene.now)) scene.now = scene.now ? [scene.now] : []
-  if (scene.now.some((x) => x.role === brief.role && (x.context ?? null) === (brief.context ?? null))) { console.error(`${brief.role}${brief.context ? '（' + brief.context + '）' : ''} 还在干，先 back 再派`); process.exit(1) }
+  // 同一个角色在同一个上下文也可以同时干两件，只要写的文件不一样；写的文件有一样的就不让派
+  const same = scene.now.filter((x) => x.role === brief.role && (x.context ?? null) === (brief.context ?? null))
+  const clash = same.find((x) => (x.writes ?? []).some((w) => (brief.writes ?? []).includes(w)) || !(brief.writes ?? []).length || !(x.writes ?? []).length)
+  if (clash) { console.error(`${brief.role}${brief.context ? '（' + brief.context + '）' : ''} 还在干（${clash.order ?? clash.step}），写的文件和这一份有一样的（或者有一份没写 writes），先 back 再派`); process.exit(1) }
   fs.mkdirSync(path.join(P, '派工'), { recursive: true })
   fs.writeFileSync(path.join(P, file), JSON.stringify(brief, null, 2) + '\n')
-  scene.now.push({ role: brief.role, context: brief.context ?? null, task: brief.task ?? null, stage: brief.stage ?? null, step: brief.step, since: now, reads: brief.reads ?? [], writes: brief.writes ?? [], stop: brief.stop ?? '' })
+  scene.now.push({ order: `${today}-${pad(n)}`, role: brief.role, context: brief.context ?? null, task: brief.task ?? null, stage: brief.stage ?? null, step: brief.step, since: now, reads: brief.reads ?? [], writes: brief.writes ?? [], stop: brief.stop ?? '' })
   save()
   log({ kind: '派出', role: brief.role, context: brief.context ?? null, task: brief.task ?? null, stage: brief.stage ?? null, text: brief.step, files: brief.writes ?? [] })
   console.log('派出', brief.role, '→', file, scene.now.length > 1 ? `（同时在干：${scene.now.map((x) => x.role).join('、')}）` : '')
@@ -101,8 +104,12 @@ if (cmd === 'dispatch') {
   // 同一个角色在几个上下文都在干时，再要 --context
   const ctx = opt('--context')
   const mine = who ? scene.now.filter((x) => x.role === who && (!ctx || x.context === ctx)) : [scene.now[0]]
-  if (mine.length > 1) { console.error(`${who} 在几个上下文都在干（${mine.map((x) => x.context).join('、')}），要 --context 说是哪个`); process.exit(1) }
-  const n = mine[0]
+  // 同一个角色在同一个上下文干着两件时，再要 --order <派工书的号>（派工/ 下的文件名，不带 .json）
+  const ord = opt('--order')
+  const pick = ord ? mine.filter((x) => x.order === ord) : mine
+  if (pick.length > 1 && new Set(pick.map((x) => x.context)).size > 1) { console.error(`${who} 在几个上下文都在干（${pick.map((x) => x.context).join('、')}），要 --context 说是哪个`); process.exit(1) }
+  if (pick.length > 1) { console.error(`${who}${ctx ? '（' + ctx + '）' : ''} 干着几件（${pick.map((x) => x.order ?? x.step).join('、')}），要 --order 说是哪一份派工书`); process.exit(1) }
+  const n = pick[0]
   if (!n) { console.error(`${who}${ctx ? '（' + ctx + '）' : ''} 没在干`); process.exit(1) }
   const files = opt('--files') ? opt('--files').split(',') : undefined
   const answers = opt('--answers') ? opt('--answers').split(',').filter(Boolean) : []

@@ -57,7 +57,7 @@ function render(dir, cxWant, topicWant, unitWant) {
     if (n.methods.length || all) {
       lines.push(pad + '方法/' + (n.methods.length < all ? '（只列这个派活的单位调用到的 ' + n.methods.length + ' 个；这个类一共 ' + all + ' 个，别的由别的派活的单位写）' : ''))
       // 领域服务的方法就是这项领域服务本身，名字不再重复印
-      for (const m of n.methods) lines.push(pad + '  ' + (m.name && m.name !== n.label ? m.name + ' ' : '') + m.id + named(m) + '（' + m.in.join('；') + '）' + (m.formula ? '  〔公式〕' : '') + (m.throws?.length ? '  不成立时抛 ' + m.throws.join('、') : '') + mark(m))
+      for (const m of n.methods) lines.push(pad + '  ' + (m.name && m.name !== n.label ? m.name + ' ' : '') + m.id + named(m) + '（' + m.in.join('；') + '）' + (m.query ? '  〔查询的行为〕' : '') + (m.throws?.length ? '  不成立时抛 ' + m.throws.join('、') : '') + mark(m))
     }
     if (checked && (fit.extra.attrs.length || fit.extra.methods.length)) lines.push(pad + '代码里多的：' + [...fit.extra.attrs.map((r) => '属性 ' + r.code + '（' + r.path + '）'), ...fit.extra.methods.map((r) => '方法 ' + r.code + '（' + r.path + '）')].join('；'))
     if (fit?.unwritten.length) lines.push(pad + '对照里 ' + fit.unwritten.join('、') + ' 没有写 has，这个类里的属性和方法还没有核')

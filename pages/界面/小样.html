@@ -124,6 +124,7 @@ nav a.sub.tr{display:flex;align-items:flex-start;gap:2px}
 nav a.sub.tr .t{flex:1;min-width:0}
 nav a.sub.tr .open{margin-top:1px}
 nav a.sub.tr .dc{flex:none;margin-left:6px;font-size:10.5px;font-weight:400;color:var(--ink-3)}
+nav a.sub.tr .dc.nd{color:var(--warn)}
 nav a.sub.tr.at{font-weight:600}
 nav a.sub.tr .mk{font-size:10.5px;font-weight:400;color:var(--warn)}
 nav .tri[data-tg]{cursor:pointer;flex:none;width:14px;text-align:center;font-size:11px}
@@ -133,6 +134,7 @@ nav a.sub2.vw .tri{display:inline-block;margin-left:-14px;font-size:10px;color:v
 nav a.sub2.vw.on{background:none;color:var(--ink);font-weight:600}
 nav a.sub2.scr{display:flex;align-items:center}
 nav a.sub2.scr i{margin-left:auto;font-style:normal;font-size:10px;color:var(--data-line);white-space:nowrap}
+nav a.sub2.scr i.nd{color:var(--warn)}
 /* 左边栏段、屏那行的红点，数字是还没答的问题条数（照业务页） */
 nav a .open,nav a.sub2.scr i.open{display:inline-block;min-width:8px;padding:0 5px;margin-left:6px;border-radius:3px;background:var(--red);color:#fff;font-style:normal;font-size:10.5px;font-weight:600;text-align:center;line-height:16px;vertical-align:1px}
 </style>
@@ -392,6 +394,7 @@ const scNum = (vw, id) => { const i = vw.screens.findIndex((s) => s.id === id); 
 const nextOf = (vw, sc) => sc.does.find((d) => d.to !== '完' && d.to !== sc.id && vw.screens.some((s) => s.id === d.to))?.to ?? null
 const prevOf = (vw, i) => { for (let k = i - 1; k >= 0; k--) if (vw.screens[k].does.some((d) => d.to === vw.screens[i].id)) return vw.screens[k].id; return null }
 const decidedCount = (m) => screensOf(m).filter((s) => s.decidedAt).length
+const undecidedOf = (ms) => ms.reduce((t, m) => t + screensOf(m).length - decidedCount(m), 0)   // 这几份小样里还没定下的屏数
 // 还没答的问题条数：工作台注入 DATA.OPEN（键是一屏的全称 <上下文>/<主题>/<号>/<屏 id>）；单开时（或单开里答了一条之后）从小样里数
 const openIn = (sc) => asksOf(sc).length
 const openOfScreen = (m, sc) => DATA.OPEN ? (DATA.OPEN[m.key + '/' + sc.id] ?? 0) : openIn(sc)
@@ -424,15 +427,16 @@ let navAt = []   // 上一次画左边栏时正在看的那一串，切换时才
 const tri = (key, open) => `<span class="tri" data-tg="1" data-key="${esc(key)}" data-open="${open ? 1 : 0}" title="${open ? '收起' : '展开'}">${open ? '▾' : '▸'}</span>`
 const PAD = (d) => 18 + d * 12   // 第几层缩进多少
 // 主题、事项、派活的单位那一行：三角、名字（可折行）、红点、已定几屏。on 是正在看的这一份（亮），at 是正在看的那一串上别的行（加粗）
-function rowOf({ href, d, key, open, on, at, text, n, dc }) {
+// nd 是这一行下面还没定下的屏数：带「已定几屏」的那一行（段）没定全时换成提醒的颜色；不带的（主题、事项折着）写「N 屏未定」
+function rowOf({ href, d, key, open, on, at, text, n, dc, nd }) {
   const self = on || at ? ` data-tg="1" data-key="${esc(key)}" data-open="${open ? 1 : 0}"` : ''
-  return `<a href="#${esc(href)}" class="sub tr${on ? ' on' : at ? ' at' : ''}" style="padding-left:${PAD(d)}px"${self}>${tri(key, open)}<span class="t">${text}</span>${dot(n)}${dc != null ? `<span class="dc" title="已定几屏">${dc}</span>` : ''}</a>`
+  return `<a href="#${esc(href)}" class="sub tr${on ? ' on' : at ? ' at' : ''}" style="padding-left:${PAD(d)}px"${self}>${tri(key, open)}<span class="t">${text}</span>${dot(n)}${dc != null ? `<span class="dc${nd ? ' nd' : ''}" title="已定几屏">${dc}</span>` : nd ? `<span class="dc nd" title="里面有 ${nd} 屏还没定下">${nd} 屏未定</span>` : ''}</a>`
 }
 // 一份小样下面的视角和屏；d 是这一份那一行的层数。只有一个视角的不出视角那一层，屏直接挂在下面。
-// 视角那行折起来时带它下面各屏没答的红点；屏那行有没答的标红点加条数，定过的标 ✓ 和日期
+// 视角那行折起来时带它下面各屏没答的红点；屏那行有没答的标红点加条数，定过的标 ✓ 和日期，没定的标「未定」
 function screensNav(m, d, cur) {
   const onM = !!cur && cur.m === m
-  const scrRow = (s, i, dd) => `<a href="#${esc(m.path + '/' + s.id)}" class="sub2 scr${onM && cur.sc.id === s.id ? ' on' : ''}" style="padding-left:${PAD(dd) + 4}px"><small>${num(i)}</small>${esc(s.title)}${dot(openOfScreen(m, s))}${s.decidedAt ? `<i title="已定 ${esc(s.decidedAt)}">✓ ${esc(s.decidedAt.slice(5))}</i>` : ''}</a>`
+  const scrRow = (s, i, dd) => `<a href="#${esc(m.path + '/' + s.id)}" class="sub2 scr${onM && cur.sc.id === s.id ? ' on' : ''}" style="padding-left:${PAD(dd) + 4}px"><small>${num(i)}</small>${esc(s.title)}${dot(openOfScreen(m, s))}${s.decidedAt ? `<i title="已定 ${esc(s.decidedAt)}">✓ ${esc(s.decidedAt.slice(5))}</i>` : '<i class="nd" title="还没定下：照着小样按一遍，按得通就按「定下」">未定</i>'}</a>`
   const vs = viewsOf(m)
   if (vs.length === 1) return vs[0].screens.map((s, i) => scrRow(s, i, d + 1)).join('')
   return vs.map((v) => {
@@ -445,9 +449,11 @@ function screensNav(m, d, cur) {
 
 // 左边栏：框架画上下文那一层；这页交每个上下文展开后的 主题 › 业务事项 › 段 › 视角 › 屏，右边小字几份小样，只列有小样的。
 // 没有分段的业务事项不出段那一层，事项那一行就是这一份小样；分了段的事项里不在哪一段里的几步，在段那一层列成一行「不在哪一段里的几步」。
-// 这一份那一行（段，或者没有分段的事项）带没答的红点（各屏之和）和已定几屏，折起来也照样显示；主题、事项那一行折起来时才带红点。
+// 这一份那一行（段，或者没有分段的事项）带没答的红点（各屏之和）和已定几屏，折起来也照样显示；主题、事项那一行折起来时才带红点和「N 屏未定」。
+// 上下文那一行的小字也带「N 屏未定」：上下文折着的时候，人不点进去也看得到里面有屏等他定。
 Shell.init({ contexts: CONTEXTS, page: {
   badge: (cx) => { const n = mockupsOf(cx).length; return n ? `${n} 份小样` : '' },
+  warn: (cx) => { const u = undecidedOf(mockupsOf(cx)); return u ? `${u} 屏未定` : '' },
   items: (cx) => {
     const ms = mockupsOf(cx)
     if (!ms.length) return ''
@@ -463,17 +469,17 @@ Shell.init({ contexts: CONTEXTS, page: {
       const id = itemOf(m); let it = g.items.find((x) => x.id === id); if (!it) g.items.push(it = { id, ms: [] })
       it.ms.push(m)
     }
-    const unitRow = (m, d, key, text) => rowOf({ href: m.path + '/' + firstOf(m), d, key, open: isOpen(key), on: isOn(m), text, n: openOf([m]), dc: decidedCount(m) + '/' + screensOf(m).length }) + (isOpen(key) ? screensNav(m, d, cur) : '')
+    const unitRow = (m, d, key, text) => rowOf({ href: m.path + '/' + firstOf(m), d, key, open: isOpen(key), on: isOn(m), text, n: openOf([m]), dc: decidedCount(m) + '/' + screensOf(m).length, nd: undecidedOf([m]) }) + (isOpen(key) ? screensNav(m, d, cur) : '')
     return groups.map((g) => {
       const tk = 'T:' + cx + '/' + g.topic, all = g.items.flatMap((it) => it.ms), tOpen = isOpen(tk)
-      const head = rowOf({ href: all[0].path + '/' + firstOf(all[0]), d: 0, key: tk, open: tOpen, at: path.includes(tk), text: esc(g.title), n: tOpen ? 0 : openOf(all) })
+      const head = rowOf({ href: all[0].path + '/' + firstOf(all[0]), d: 0, key: tk, open: tOpen, at: path.includes(tk), text: esc(g.title), n: tOpen ? 0 : openOf(all), nd: tOpen ? 0 : undecidedOf(all) })
       if (!tOpen) return head
       return head + g.items.map((it) => {
         const ik = 'I:' + cx + '/' + g.topic + '/' + it.id, m0 = it.ms[0]
         // 没有分段的事项、树上找不到的那一份：只有一份小样，不出段那一层，事项那一行就是这一份
         if (it.ms.length === 1 && (m0.whole || m0.unknown)) return unitRow(m0, 1, ik, m0.unknown ? `${esc(m0.goal)} <span class="mk">树上找不到这一段</span>` : esc(m0.itemName ?? m0.name))
         const iOpen = isOpen(ik)
-        return rowOf({ href: m0.path + '/' + firstOf(m0), d: 1, key: ik, open: iOpen, at: path.includes(ik), text: esc(m0.itemName ?? m0.item), n: iOpen ? 0 : openOf(it.ms) })
+        return rowOf({ href: m0.path + '/' + firstOf(m0), d: 1, key: ik, open: iOpen, at: path.includes(ik), text: esc(m0.itemName ?? m0.item), n: iOpen ? 0 : openOf(it.ms), nd: iOpen ? 0 : undecidedOf(it.ms) })
           + (iOpen ? it.ms.map((m) => unitRow(m, 2, 'U:' + m.key, esc(m.name))).join('') : '')
       }).join('')
     }).join('')

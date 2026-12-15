@@ -98,7 +98,7 @@
       "path": "src/participant-file/events.ts",
       "is": [
         {
-          "topic": "g2",
+          "topic": "领域核心",
           "name": "AgreementSigned"
         }
       ],

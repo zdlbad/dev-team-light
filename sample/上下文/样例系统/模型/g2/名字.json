@@ -18,9 +18,7 @@
     "q-5": "ViewFundBalance",
     "q-6": "GetAgreementSigning"
   },
-  "events": {
-    "e-1": "AgreementSigned"
-  },
+  "events": {},
   "errors": {
     "这个编号已经有参与者档案": "DuplicateParticipant"
   }

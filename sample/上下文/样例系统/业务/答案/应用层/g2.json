@@ -86,7 +86,7 @@
         },
         {
           "kind": "发出事件",
-          "ref": "e-1"
+          "ref": "de-1"
         }
       ]
     },
@@ -284,18 +284,5 @@
   ],
   "handlers": [],
   "scheduled-sys-jobs": [],
-  "events": [
-    {
-      "id": "e-1",
-      "name": "协议已签",
-      "by": "c-2",
-      "exposed-to": [
-        "聊天 app"
-      ],
-      "carries": [
-        "她的 My Aged Care 编号",
-        "签约日期"
-      ]
-    }
-  ]
+  "events": []
 }

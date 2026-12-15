@@ -19,7 +19,9 @@ const navClick = (tg, href) => { const ev = { defaultPrevented: false, preventDe
 const TRI = (key, open) => '<span class="tri" data-tg="1" data-key="' + key + '" data-open="' + (open ? 1 : 0) + '" title="' + (open ? '收起' : '展开') + '">' + (open ? '▾' : '▸') + '</span>'
 const DOT = (n) => `<i class="open" title="${n} 条没答">${n}</i>`
 // 主题、事项、段那一行：d 是第几层；on 是正在看的这一份，at 是正在看的那一串上别的行，这两种整行也是开关
-const ROW = ({ href, d, key, on, at, open, text, n, dc }) => '<a href="#' + href + '" class="sub tr' + (on ? ' on' : at ? ' at' : '') + '" style="padding-left:' + (18 + d * 12) + 'px"' + (on || at ? ' data-tg="1" data-key="' + key + '" data-open="' + (open ? 1 : 0) + '"' : '') + '>' + TRI(key, open) + '<span class="t">' + text + '</span>' + (n ? DOT(n) : '') + (dc ? '<span class="dc" title="已定几屏">' + dc + '</span>' : '') + '</a>'
+// 段那一行 dc 写「已定/一共」：没定全的自己带 nd；主题、事项折着的那一行给 nd（没定的屏数）
+const UND = (dc) => { const [x, y] = String(dc).split('/').map(Number); return x < y }
+const ROW = ({ href, d, key, on, at, open, text, n, dc, nd }) => '<a href="#' + href + '" class="sub tr' + (on ? ' on' : at ? ' at' : '') + '" style="padding-left:' + (18 + d * 12) + 'px"' + (on || at ? ' data-tg="1" data-key="' + key + '" data-open="' + (open ? 1 : 0) + '"' : '') + '>' + TRI(key, open) + '<span class="t">' + text + '</span>' + (n ? DOT(n) : '') + (dc ? '<span class="dc' + (UND(dc) ? ' nd' : '') + '" title="已定几屏">' + dc + '</span>' : nd ? '<span class="dc nd" title="里面有 ' + nd + ' 屏还没定下">' + nd + ' 屏未定</span>' : '') + '</a>'
 const SCR = (href, d, on, i, title, rest = '') => '<a href="#' + href + '" class="sub2 scr' + (on ? ' on' : '') + '" style="padding-left:' + (18 + d * 12 + 4) + 'px"><small>' + '①②③④'[i] + '</small>' + title + rest + '</a>'
 const R1 = '报销系统/r1', ITEM1 = '费用报销的提交与支付'
 const GATE = '<span class="badge">未定</span><button class="act">定下</button>';
@@ -90,12 +92,12 @@ const cases = [
     && main.includes('class="vw on" data-go="fill">申请人<small>2/2</small>') && count(main, /class="vw( on)?" data-go=/g) === 1
     && !main.includes('发现了什么') && !main.includes('需求') && main.includes('<span class="none">没有要问的</span>') && main.includes('disabled>‹ 上一屏</button>') && main.includes('data-go="sent">下一屏 交上去了 ›')],
   ['顶栏单开时写死四页：总览、业务、界面、架构与代码，没有项目管理', '', ({ top }) => count(top, /<span( class="on")?>(总览|业务|界面|架构与代码)<\/span>/g) === 4 && top.includes('<span>总览</span><span>业务</span><span class="on">界面</span><span>架构与代码</span>') && !top.includes('项目管理')],
-  ['左边栏：主题 › 业务事项 › 段三层，正在看的那一串展开；别的段收起，带红点和已定几屏；部门预算收起带红点；没有「旧写法」那一组；上下文小字是几份小样', '', ({ nav }) => nav.includes('报销系统<small>4 份小样</small>')
+  ['左边栏：主题 › 业务事项 › 段三层，正在看的那一串展开；别的段收起，带红点和已定几屏；部门预算收起带红点；没有「旧写法」那一组；上下文小字是几份小样', '', ({ nav }) => nav.includes('报销系统<small>4 份小样<span class="wn"> · 5 屏未定</span></small>')
     && nav.includes(T1() + I1() + ROW({ href: 'r1/g-1.1/fill', d: 2, key: 'U:' + R1 + '/g-1.1', on: 1, open: 1, text: '填单提交', dc: '2/2' })
       + SCR('r1/g-1.1/fill', 3, 1, 0, '填一张报销单', '<i title="已定 2026-12-08">✓ 12-08</i>') + SCR('r1/g-1.1/sent', 3, 0, 1, '交上去了', '<i title="已定 2026-12-08">✓ 12-08</i>')
       + ROW({ href: 'r1/g-1.2/todo', d: 2, key: 'U:' + R1 + '/g-1.2', open: 0, text: '审核', n: 3, dc: '1/2' })
       + ROW({ href: 'r1/g-1/mine', d: 2, key: 'U:' + R1 + '/g-1', open: 0, text: '不在哪一段里的几步', dc: '0/2' })
-      + ROW({ href: 'r2/g-1/set', d: 0, key: 'T:报销系统/r2', open: 0, text: '部门预算', n: 1 }))
+      + ROW({ href: 'r2/g-1/set', d: 0, key: 'T:报销系统/r2', open: 0, text: '部门预算', n: 1, nd: 2 }))
     && !nav.includes('付款') && !nav.includes('旧写法') && !nav.includes('oldg') && !nav.includes('N-01')],
   ['切到第二屏（go 再 hashchange），地址是一屏的全称', '', ({ main }) => global.location.hash === '#报销系统/r1/g-1.1/sent' && main.includes('class="step on" data-go="sent">② 交上去了') && main.includes('title="交上去了" srcdoc="') && main.includes('data-go="fill">‹ 上一屏 填一张报销单') && main.includes('disabled>下一屏 ›'),
     "go('r1/g-1.1/sent'); window.handlers.hashchange()"],
@@ -122,8 +124,8 @@ const cases = [
     && main.includes('；这个业务事项没有分段，整个当一段。') && main.includes('class="vw on" data-go="set">财务<small>1/2</small>') && main.includes('class="vw" data-go="budget">部门经理<small>0/1</small>')
     && nav.includes(ROW({ href: 'r2/g-1/set', d: 0, key: 'T:报销系统/r2', at: 1, open: 1, text: '部门预算' }) + ROW({ href: 'r2/g-1/set', d: 1, key: 'I:报销系统/r2/g-1', on: 1, open: 1, text: '部门预算的设立与占用', n: 1, dc: '1/3' })
       + '<a href="#r2/g-1/set" class="sub2 vw on" style="padding-left:56px">' + TRI('V:报销系统/r2/g-1/财务', 1) + '财务</a>' + SCR('r2/g-1/set', 3, 1, 0, '设一个部门的年度预算', '<i title="已定 2026-12-07">✓ 12-07</i>'))
-    && nav.includes('<a href="#r2/g-1/budget" class="sub2 vw" style="padding-left:56px">' + TRI('V:报销系统/r2/g-1/部门经理', 1) + '部门经理</a>' + SCR('r2/g-1/budget', 3, 0, 0, '我部门的预算还剩多少', DOT(1)))
-    && nav.includes(ROW({ href: 'r1/g-1.1/fill', d: 0, key: 'T:' + R1, open: 0, text: '费用报销', n: 3 }))],
+    && nav.includes('<a href="#r2/g-1/budget" class="sub2 vw" style="padding-left:56px">' + TRI('V:报销系统/r2/g-1/部门经理', 1) + '部门经理</a>' + SCR('r2/g-1/budget', 3, 0, 0, '我部门的预算还剩多少', DOT(1) + '<i class="nd" title="还没定下：照着小样按一遍，按得通就按「定下」">未定</i>'))
+    && nav.includes(ROW({ href: 'r1/g-1.1/fill', d: 0, key: 'T:' + R1, open: 0, text: '费用报销', n: 3, nd: 3 }))],
   ['视角切换：按「部门经理」进那个视角第一屏', '#报销系统/r2/g-1/list', ({ main }) => global.location.hash === '#报销系统/r2/g-1/budget' && main.includes('class="vw on" data-go="budget">部门经理') && main.includes('<h3>谁在用</h3><span class="who">部门经理</span>') && main.includes('class="step end">完') && count(main, /class="step( on)?" data-go=/g) === 1,
     click('[data-go]', 'budget') + '; window.handlers.hashchange()'],
   ['交棒：各部门的预算那一屏「给部门经理看」标「→ 部门经理」；小样里按了切到部门经理视角', '#报销系统/r2/g-1/list', ({ main, snap }) => snap[0].includes('<li>给部门经理看 <span class="to">→ <b>我部门的预算还剩多少</b></span> <span class="hand">→ 部门经理</span> <span class="badge nt">交给部门经理</span></li>') && snap[0].includes('<li>再设一个 <span class="to">→ <b>设一个部门的年度预算</b></span></li>')
@@ -136,14 +138,14 @@ const cases = [
     click('.gate button.act')],
   ['单开点选项：不发 post，本地记成答了，那条挪到「答过的」里，红点条数跟着少', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => global.posted.length === 0
     && main.includes('答的 <b>一定要写</b>') && count(main, /class="ask done"/g) === 1 && count(main, /class="ask"/g) === 2 && main.includes('2 条，带着偏向') && main.includes(CARD('approve/a-2', 1))
-    && nav.includes('<span class="t">审核</span>' + DOT(2)) && nav.includes('<small>②</small>审一张报销单' + DOT(1) + '</a>'),
+    && nav.includes('<span class="t">审核</span>' + DOT(2)) && nav.includes('<small>②</small>审一张报销单' + DOT(1) + '<i class="nd" title="还没定下：照着小样按一遍，按得通就按「定下」">未定</i></a>'),
     clickOpt({ screen: 'approve', ask: 'a-1', opt: '一定要写' })],
   ['单开在审一张报销单那屏答别的屏（待审）的问题：那条挪到「答过的」里，那一屏的红点没了', '#报销系统/r1/g-1.2/approve', ({ main, nav }) => count(main, /class="ask done"/g) === 1 && count(main, /class="ask"/g) === 2
     && nav.includes('<small>①</small>我名下待审的报销单<i title="已定 2026-12-08">') && nav.includes('<span class="t">审核</span>' + DOT(2)),
     clickOpt({ screen: 'todo', ask: 'a-3', other: '1' })],
   ['没有小样的上下文：说 UI 设计照段出小样，左边栏没有小字', '#差旅预订', ({ main, nav }) => main.includes('还没有小样。UI 设计照段出小样，一段一份，放在 上下文/差旅预订/界面/&lt;主题&gt;/ 下。') && !main.includes('<iframe') && nav.includes('class="cx on" data-cx="差旅预订"') && !nav.includes('差旅预订<small>')],
   // ---- 左边栏折叠 ----
-  ['点主题的三角收起：事项、段、屏都不见，主题那行带它下面没答的红点；再点展开回来', '', ({ snap, nav }) => snap[0].includes(ROW({ href: 'r1/g-1.1/fill', d: 0, key: 'T:' + R1, at: 1, open: 0, text: '费用报销', n: 3 })) && !snap[0].includes('填单提交') && !snap[0].includes('class="sub2')
+  ['点主题的三角收起：事项、段、屏都不见，主题那行带它下面没答的红点；再点展开回来', '', ({ snap, nav }) => snap[0].includes(ROW({ href: 'r1/g-1.1/fill', d: 0, key: 'T:' + R1, at: 1, open: 0, text: '费用报销', n: 3, nd: 3 })) && !snap[0].includes('填单提交') && !snap[0].includes('class="sub2')
     && nav.includes(T1() + I1()) && count(nav, /class="sub2 scr( on)?"/g) === 2,
     "navClick({ key: 'T:" + R1 + "', open: '1' }); snap.push(els.nav.innerHTML); navClick({ key: 'T:" + R1 + "', open: '0' })"],
   ['点没在看的段的三角：只展开它，不切过去，正在看的照旧展开', '', ({ nav }) => global.location.hash === '' && nav.includes(ROW({ href: 'r1/g-1.2/todo', d: 2, key: 'U:' + R1 + '/g-1.2', open: 1, text: '审核', n: 3, dc: '1/2' }) + SCR('r1/g-1.2/todo', 3, 0, 0, '我名下待审的报销单', DOT(1) + '<i title="已定 2026-12-08">✓ 12-08</i>'))
@@ -175,9 +177,13 @@ const cases = [
     clickOpt({ screen: 'approve', ask: 'a-1', opt: '不用写' }), WBDATA()],
   ['工作台按另说：prompt 里写的那句发出去；prompt 取消就不发', '', () => global.posted.length === 1 && global.posted[0].body.text === '另一个说法' && global.posted[0].body.mockup === 'r1/g-1.2',
     clickOpt({ screen: 'approve', ask: 'a-1', other: '1' }) + '; prompt = () => null; ' + clickOpt({ screen: 'approve', ask: 'a-1', other: '1' }), WBDATA()],
-  ['工作台左边栏红点照 OPEN（键是一屏的全称）；只有一个视角的不出视角那一层；顶栏照工作台给的四页', '', ({ nav, top }) => nav.includes(ROW({ href: 'r1/g-1.2/approve', d: 2, key: 'U:' + R1 + '/g-1.2', on: 1, open: 1, text: '审核', n: 1, dc: '0/2' })) && nav.includes('<small>①</small>审一张报销单' + DOT(1) + '</a>') && !nav.includes('sub2 vw')
+  ['工作台左边栏红点照 OPEN（键是一屏的全称）；只有一个视角的不出视角那一层；顶栏照工作台给的四页', '', ({ nav, top }) => nav.includes(ROW({ href: 'r1/g-1.2/approve', d: 2, key: 'U:' + R1 + '/g-1.2', on: 1, open: 1, text: '审核', n: 1, dc: '0/2' })) && nav.includes('<small>①</small>审一张报销单' + DOT(1) + '<i class="nd" title="还没定下：照着小样按一遍，按得通就按「定下」">未定</i></a>') && !nav.includes('sub2 vw')
     && top.includes('<a href="/demo/' + encodeURIComponent('界面') + '" class="on">界面</a>') && !top.includes('项目管理'), '', WBDATA({ '报销系统/r1/g-1.2/approve': 1 })],
-  ['工作台 OPEN 里没有的屏不标红点（不再从小样里数）', '', ({ nav }) => count(nav, /class="open"/g) === 0 && nav.includes('<small>①</small>审一张报销单</a>'), '', WBDATA({})],
+  ['工作台 OPEN 里没有的屏不标红点（不再从小样里数）', '', ({ nav }) => count(nav, /class="open"/g) === 0 && nav.includes('<small>①</small>审一张报销单<i class="nd" title="还没定下：照着小样按一遍，按得通就按「定下」">未定</i></a>'), '', WBDATA({})],
+  ['左边栏没定的屏行尾标「未定」，定过的标 ✓ 和日期，不两样都标', '', ({ nav }) => count(nav, /class="nd"/g) === 2 && nav.includes('<small>①</small>审一张报销单<i class="nd" title="还没定下：照着小样按一遍，按得通就按「定下」">未定</i></a>') && !/✓[^<]*<\/i><i class="nd"/.test(nav), '', WBDATA({})],
+  ['折着也看得到有屏等人定：上下文小字带「N 屏未定」；折着的主题带「N 屏未定」，展开的不带；段那一行没定全的「已定几屏」带 nd，定全的不带', '', ({ nav }) => nav.includes('报销系统<small>4 份小样<span class="wn"> · 5 屏未定</span></small>')
+    && nav.includes('<span class="t">部门预算</span>' + DOT(1) + '<span class="dc nd" title="里面有 2 屏还没定下">2 屏未定</span></a>') && !nav.includes('<span class="t">费用报销</span><span class="dc nd"')
+    && nav.includes('<span class="dc" title="已定几屏">2/2</span>') && nav.includes('<span class="dc nd" title="已定几屏">1/2</span>')],
   ['角色正在改这一份：页头下面一句，定下按不了', '', ({ main }) => main.includes('<p class="lock">UI 设计正在改这一段的小样（改审核那一段的小样）。等它交回再按「定下」、再答问题') && main.includes('<span class="badge">UI 设计正在改，先按不了</span>') && !main.includes(GATE), '', WBTWO()],
   ['指到另一个上下文的小样：念出上下文、主题和事项，能点过去；小样里按了换到那个上下文的那一屏', '', ({ main, snap, nav }) => snap[0].includes('<li>去订票 <span class="to">→ <a href="#差旅预订/t1/g-1/book"><b>差旅预订 › 订票 › 订一张机票</b>「订一张机票」</a></span> <span class="hand">另一段</span> <span class="badge nt">下一步在差旅预订办</span></li>')
     && snap[0].includes('<li>看付款 <span class="to">→ <b>付款</b></span> <span class="hand miss">那一段的小样还没有出</span></li>')
@@ -287,7 +293,7 @@ const cases = [
     cases.push(['照工作台算出来的数据把页面跑一遍：页头、对着的那一步、指到下一段的按钮、左边栏排法', '#报销系统/r1/g-1.1/fill', ({ main, nav }) => main.includes('<h1><span class="up">费用报销</span><span class="sep">›</span><span class="up">' + ITEM1 + '</span><span class="sep">›</span>填单提交 <span class="key">报销系统/r1/g-1.1</span><span class="cnt">已定 1/2 屏</span></h1>')
       && main.includes('<span class="stp">对着事项「' + ITEM1 + '」里的这一步：申请人填好报销单交上来。</span>') && main.includes('<li>提交 <span class="to">→ <a href="#报销系统/r1/g-1.2/todo"><b>审核</b></a></span> <span class="hand">另一段</span></li>')
       && main.includes('title="填一张报销单" srcdoc="&lt;p&gt;填单&lt;/p&gt;') && nav.indexOf('>填单提交<') < nav.indexOf('>审核<') && nav.indexOf('>审核<') < nav.indexOf('g-9') && nav.includes('<span class="t">审核</span>' + DOT(1)) && !nav.includes('旧写法')
-      && nav.includes('报销系统<small>3 份小样</small>'), '', D])
+      && nav.includes('报销系统<small>3 份小样<span class="wn"> · 3 屏未定</span></small>'), '', D])
   }
 }
 let bad = 0;

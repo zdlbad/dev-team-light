@@ -65,6 +65,10 @@ const cases = [
     && main().includes('做完 <b>1</b> / 4 段<span class="pbar"><i style="width:25%"></i></span>') && main().includes('<span class="cxt">消息通知</span> <span class="x">通知</span>') && main().includes('<b>审核结果通知申请人</b> <span class="badge">只列了</span>') && between('data-it="消息通知/n1/g-1"', '</tr>').includes('<td class="n"><span class="x">还没有段</span></td>')
     && !main().includes('里程碑') && !main().includes('当期') && !main().includes('日程')],
   ['进度：上面一行「还有 2 个业务事项没定做不做」，链到业务页（单开是占位），后面有「在这里选」，没按以前不列表', () => main().includes('<p class="undecided"><a href="#">还有 2 个业务事项没定做不做，去业务页填 ›</a><button class="act sm" data-pick="1">在这里选 ▾</button></p>') && !main().includes('class="card pick"') && before('id="progress"', 'class="undecided"')],
+  ['进度：列表上面有「收起列表」，按了整张列表收起、只留一行写定了做的几个做完几个，再按展开', () => { const tog = () => click({ closest: (sel) => sel === '[data-fold]' ? { dataset: { fold: 'progress' } } : null })
+    const a0 = main().includes('<button class="act sm" data-fold="progress">收起列表 ▴</button><span class="x">定了做的 3 个，做完 0 个</span>') && count(/<tr class="it open/g) === 3
+    tog(); const b0 = main().includes('data-fold="progress">展开列表 ▾</button>') && count(/<tr class="it/g) === 0 && main().includes('class="undecided"')
+    tog(); return a0 && b0 && count(/<tr class="it open/g) === 3 }],
   ['进度：定了做的业务事项默认全部展开，一段一行四个阶段，键小字；绿的做完、黄的在做、灰的没到；点出谁在干哪个阶段、哪天记了做完', () => count(/<tr class="it open/g) === 3 && count(/<tr class="un">/g) === 6
     && main().includes('<td class="nm">审核<span class="ref">报销系统/r1/g-1.2</span></td>') && main().includes('<td class="nm">不在哪一段里的几步<span class="ref">报销系统/r1/g-1</span></td>')
     && between('<td class="nm">填单提交', '</tr>').includes('class="dn">12/8 记了做完</span>') && count(/class="sg done" title="编码：做完">/g) === 1

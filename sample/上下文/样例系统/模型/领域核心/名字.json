@@ -80,5 +80,8 @@
       "name": "FundAllocation",
       "method": "allocate"
     }
+  },
+  "events": {
+    "de-1": "AgreementSigned"
   }
 }
