@@ -53,10 +53,11 @@ function answers(ws, cx, want) {
   }
   // 经领域服务、别的行为调到的：哪几个主题
   const reach = (id, seen = new Set()) => { if (seen.has(id)) return new Set(); seen.add(id); const out = new Set(direct.get(id) ?? []); for (const c of items.get(id)?.callers ?? []) if (c.inner) for (const t of reach(c.inner, seen)) out.add(t); return out }
+  for (const it of items.values()) it.themes = [...reach(it.id)] // 用到它的主题，tools/index.js 也读
   const lines = []
   for (const it of items.values()) {
     if (want && it.id !== want) continue
-    const ts = [...reach(it.id)]
+    const ts = it.themes
     lines.push(it.say + (it.member ? `（成员「${it.member}」）` : ''))
     lines.push('  对着的句子：' + (it.answers.length ? '' : '没有'))
     for (const a of it.answers) lines.push('    ' + a)

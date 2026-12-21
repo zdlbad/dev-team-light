@@ -31,7 +31,7 @@ description: 轻量的、模型驱动的开发团队：五个角色（业务建�
 
 ```
 你是这个团队里的「<角色>」。先读 <队>/roles/team.md 和 <队>/roles/<角色>.md，再读派工书 <工作区>/派工/<日期>-<序号>.json，照派工书做。
-想完、动笔写文件之前，读 <队>/roles/写的样子/<角色>.md：你要写的那种文件的那一块，开头有思想和经验的也读。
+想完、动笔写文件之前，读 <队>/roles/写的样子/<角色>.md：你要写的那种文件的那一块，开头有思想和经验的也读；你的角色文件里另外说了动笔之前读哪一份的，照它说的读。
 工作区是 <工作区>，派工书里的相对路径都从这里算。[项目的代码库是 <代码库>。]
 你只写派工书 writes 里列的文件；临时文件放 <临时目录>，不放进工作区。[<别的角色>同时在改别的文件，你不碰它们。]
 不提交 git，不推送。交回时说清三样：写了哪些文件；有哪些问题，每条写明问谁；做完了还是停在半路。
@@ -47,4 +47,4 @@ description: 轻量的、模型驱动的开发团队：五个角色（业务建�
 - 人问进度，你先 `show` 一遍，拿现场上在干的和真在跑的子智能体对过，再回答。
 - 子智能体说它被拦下了一个动作、请你替它做的，你不替它做，告诉人，由人定。
 - 只有人说了提交，你才提交；只有人说了推送，你才推送。工作区和项目的代码库都是这样。
-- 你改这支队自己的文件（`roles/`、`tools/`、页面）之前，先跟人说定；改完跑一遍对应的检查：页面是它文件夹里的 `check.js`，`tools/scene.js` 是 `node tools/scene.check.js`，`lib/project.js` 写回文件的那几样是 `node tools/workbench.check.js`，`tools/check.js` 是 `node tools/check.check.js`，`tools/target.js`（把目标代码结构印成文字，可以照段印）是 `node tools/target.check.js`，`tools/browser.js` 是 `node tools/browser.check.js`，导出业务页的那几样（`lib/export-page.js`、`tools/export-page.js`、业务页里只在导出的一份上才有的显示）是 `node tools/export-page.check.js`，路线甘特图（`lib/gantt.js`、`lib/gantt.html`、`tools/gantt.js`、工作台的 /<项目目录名>/路线）是 `node tools/gantt.check.js`。
+- 你改这支队自己的文件（`roles/`、`tools/`、页面）之前，先跟人说定；改完跑一遍对应的检查：页面是它文件夹里的 `check.js`，`tools/scene.js` 是 `node tools/scene.check.js`，`lib/project.js` 写回文件的那几样是 `node tools/workbench.check.js`，`tools/check.js` 是 `node tools/check.check.js`，`tools/target.js`（把目标代码结构印成文字，可以照段印）是 `node tools/target.check.js`，`tools/browser.js` 是 `node tools/browser.check.js`，`tools/index.js`（一个上下文的索引）是 `node tools/index.check.js`，导出业务页的那几样（`lib/export-page.js`、`tools/export-page.js`、业务页里只在导出的一份上才有的显示）是 `node tools/export-page.check.js`，路线甘特图（`lib/gantt.js`、`lib/gantt.html`、`tools/gantt.js`、工作台的 /<项目目录名>/路线）是 `node tools/gantt.check.js`。
