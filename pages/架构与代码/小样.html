@@ -13,7 +13,7 @@
   /* 四种状态：未写 灰空心、已写 蓝、有测试 黄、跑过 绿 */
   --s0:transparent; --s0l:#b8b5ad; --s1:#dbe7ff; --s1l:#2563eb; --s2:#fdf6d5; --s2l:#b45309; --s3:#e7f5ec; --s3l:#2f855a;
   --code:#f4f4f1; --kw:#7c3aed; --str:#2f855a; --cm:#8a877f;
-  /* 全局结构：一个上下文一种颜色（线色、底色），用的人沙色 */
+  /* 全局结构：一个系统一种颜色（线色、底色），用的人沙色 */
   --g0:#3e6b34; --g0s:#e6efe2; --g1:#3f5f8a; --g1s:#e4ebf4; --g2:#b0642c; --g2s:#f6e9db; --g3:#6b4fa0; --g3s:#ece6f6; --gu:#efe8da;
   --warn:#b35c00; --bad:#d6342c;
   /* 对得怎么样的四种线，和对不上的那一行的底色 */
@@ -38,7 +38,7 @@
 .sum{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;font-size:12.5px}
 .sum span{border:1px solid var(--line);border-radius:3px;padding:1px 12px;background:var(--panel)}
 .sum b{font-size:13.5px}
-/* 一个主题：两部分对着摆，中间的空带走线。左右各自最宽 560，整体居中，页面两侧留白 */
+/* 一个模块：两部分对着摆，中间的空带走线。左右各自最宽 560，整体居中，页面两侧留白 */
 .fbar{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 0;margin-top:6px;background:var(--bg);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
 .fbar .lg{display:inline-flex;align-items:center;gap:6px}
 .fbar .lg i{width:26px;height:0;border-top:2px solid var(--c)}
@@ -54,6 +54,10 @@
 .xc .xc{background:var(--area)}
 .xc .xc .xc{background:var(--panel)}
 .xc .xc .xc .xc{background:var(--area)}
+.xc .xc .xc .xc .xc{background:var(--panel)}
+.xc .xc .xc .xc .xc .xc{background:var(--area)}
+.xc .xc .xc .xc .xc .xc .xc{background:var(--panel)}
+.xc .xc .xc .xc .xc .xc .xc .xc{background:var(--area)}
 .xh{display:flex;align-items:baseline;gap:8px;padding:5px 10px;cursor:pointer;border-radius:3px}
 .xh .t{font-weight:600}
 .xk{flex:none;font-size:11px;color:var(--ink-3);font-style:normal}
@@ -220,77 +224,89 @@ details.mv td code{font:11.5px ui-monospace,Menlo,Consolas,monospace}
 </div>
 
 <script>
-// 「架构与代码」：一个主题两部分对着摆。左边是照业务模型排出来的目标代码结构（每一行写业务上的名字和架构起的英文名，类里面有属性和方法），右边是现有的代码。
-// 左边由工作台照六个文件算好（lib/target.js），右边是架构角色读代码以后写的对照（代码/对照.json）里列着的文件；中间的线照对照画，颜色说明对得怎么样。
-// 一个上下文一个模块：选一个主题时，左边是整个上下文的模块，领域层、端口、对外的入口照整个上下文全列（选哪个主题都一样），应用层只展开选中的主题，别的主题各一行（点左边栏换过去看）。
+// 「架构与代码」：一个模块两部分对着摆。左边是照业务模型排出来的目标代码结构（每一行写业务上的名字和架构起的英文名，类里面有属性和方法），右边是现有的代码。
+// 左边由工作台照这个模块的业务文件算好（lib/target.js）：从 src 起，下面是 shared-kernel/（这个系统的共享内核，有才有）和 modules/ 下面的这一个模块；
+// 模块里依次是对外的口（对外提供的命令、查询、事件）、端口、adapters、领域层、应用层（事项一层、段一层）。
+// 右边是架构角色读代码以后写的对照（代码/对照/ 下面的几份）里列着的文件，一份对照一块：这个模块的、全局的（不归哪个模块的文件）、每个端各一份（前端的代码只列出来，不连线）。中间的线照对照画，颜色说明对得怎么样。
 // 鼠标停在一行上，连着它的线和线另一头的行亮起来；点一行定住，点空白处取消。点卡片的头收起、展开。右边的文件点「看全文」，下面看它的全文（工作台现取）。
-// 左边栏另有「规范」一组：软件工程师定的全局结构（整个项目一份）、每个上下文的结构设计、文件命名、技术选型，有前端的上下文另有前端的结构设计、文件命名；还没定的画模板，标出来。
-// 地址：#<上下文>/<主题号>、#<上下文>/规范/<结构设计 | 结构设计-前端 | 文件命名 | 文件命名-前端 | 技术选型>、#全局结构。单开这份小样时没有数据，只说一句去工作台里看。
+// 左边栏每个系统下面先列模块，再列规范：后端一组、每个端各一组，每组是结构设计、文件命名、技术选型三样；还没定的画模板，标出来。软件工程师定的全局结构整个项目一份，在最上面。
+// 地址：#<系统>/<模块>、#<系统>/规范/<哪一样>（后端的）、#<系统>/规范/<端>/<哪一样>（一个端的）、#全局结构。单开这份小样时没有数据，只说一句去工作台里看。
+// 工作台给的数据里，一个系统是一个上下文（CONTEXTS 里的一项、TARGET 的一个键），一个模块是 TARGET[系统].themes 里的一项；这几个键名照工作台给的读。
 const DATA = (typeof window !== 'undefined' && window.DATA) || {}
 const CONTEXTS = DATA.CONTEXTS ?? ['样例系统']
 const TARGET = DATA.TARGET ?? {}
+// ENDS：每个系统有哪几个端
+const ENDS = DATA.ENDS ?? {}
 const LIVE = !!DATA.WB
-// 规范上拿不准的：OPEN 是每样规范还没答的条数（键 <上下文>/规范/<哪一样>），左边栏那一行后面写出来；reAsk 是正在改答案的（<哪一样>/<第几条>）
+const KERNEL = '共享内核'
+// 规范：SPECS[系统] 是后端的三样，SPECS_ENDS[系统][端] 是一个端的三样（定了哪几样有哪几样）；TEMPLATES 是还没定时画的模板；GLOBAL 是整个项目的全局结构（还没定的带 fromTemplate）
+const SPECS = DATA.SPECS ?? {}
+const SPECS_ENDS = DATA.SPECS_ENDS ?? {}
+const TEMPLATES = DATA.TEMPLATES ?? { 结构设计: {}, '结构设计-前端': {}, 文件命名: { sample: [] }, '文件命名-前端': { sample: [] }, 技术选型: [], '技术选型-前端': [] }
+const questionsOf = (end) => TEMPLATES[end ? '技术选型-前端' : '技术选型'] ?? []
+const GLOBAL = DATA.GLOBAL ?? { nodes: [], edges: [] }
+const KINDS = ['结构设计', '文件命名', '技术选型']
+// 一样规范定下的那一份（没定的是 undefined）和它的模板。end 是哪个端，后端是 null。端的三样用带「-前端」的那三份模板，技术选型的问题后端一套、端一套
+const specOwn = (c, end, k) => (end ? SPECS_ENDS[c]?.[end] : SPECS[c])?.[k]
+const specTpl = (end, k) => (k === '技术选型' ? { answers: {} } : TEMPLATES[end ? k + '-前端' : k] ?? { sample: [] })
+const specFile = (end, k) => '代码/规范/' + (end ?? '后端') + '/' + k + '.json'
+// 规范上拿不准的：OPEN 是每样规范还没答的条数（后端的键是 <系统>/规范/<哪一样>，一个端的键是 <系统>/规范/<端>/<哪一样>），左边栏那一行后面写出来；reAsk 是正在改答案的（specKey() 加第几条）
 const OPEN = DATA.OPEN ?? {}
+const openKey = (c, end, k) => c + '/规范/' + (end ? end + '/' : '') + k
 const reAsk = new Set()
 function answerSpecAsk(i, text, change) {
-  const x = (SPECS[cx]?.[specKind]?.asks ?? [])[i]; if (!x || !text.trim()) return
-  fetch('api/答', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ context: cx, spec: specKind, index: i, q: x.q, text: text.trim(), ...(change ? { change: true } : {}) }) }).then((r) => r.json()).then((o) => { if (o.ok) location.reload(); else alert(o.error ?? '没答上') })
+  const x = (specOwn(cx, specEnd, specKind)?.asks ?? [])[i]; if (!x || !text.trim()) return
+  fetch('api/答', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ context: cx, spec: specKind, ...(specEnd ? { end: specEnd } : {}), index: i, q: x.q, text: text.trim(), ...(change ? { change: true } : {}) }) }).then((r) => r.json()).then((o) => { if (o.ok) location.reload(); else alert(o.error ?? '没答上') })
 }
-// 规范：SPECS 一个上下文一份（定了哪几样有哪几样）；TEMPLATES 是还没定时画的模板；GLOBAL 是整个项目的全局结构（还没定的带 fromTemplate）
-const SPECS = DATA.SPECS ?? {}
-const TEMPLATES = DATA.TEMPLATES ?? { 结构设计: {}, '结构设计-前端': {}, 文件命名: { sample: [] }, '文件命名-前端': { sample: [] }, 技术选型: [] }
-const QUESTIONS = { 技术选型: TEMPLATES.技术选型 ?? [] }
-const GLOBAL = DATA.GLOBAL ?? { nodes: [], edges: [] }
-// 后端的两份是 结构设计.json、文件命名.json；前端的两份是 结构设计-前端.json、文件命名-前端.json，形状照前端的模板
-let STRUCTURE = TEMPLATES.结构设计, NAMING = TEMPLATES.文件命名, FRONT_STRUCTURE = TEMPLATES['结构设计-前端'] ?? {}, FRONT_NAMING = TEMPLATES['文件命名-前端'] ?? { sample: [] }, ANSWERS = { 技术选型: { answers: {} } }
-function useSpecs(c) { const sp = SPECS[c] ?? {}; STRUCTURE = sp.结构设计 ?? TEMPLATES.结构设计; NAMING = sp.文件命名 ?? TEMPLATES.文件命名; FRONT_STRUCTURE = sp['结构设计-前端'] ?? TEMPLATES['结构设计-前端'] ?? {}; FRONT_NAMING = sp['文件命名-前端'] ?? TEMPLATES['文件命名-前端'] ?? { sample: [] }; ANSWERS = { 技术选型: sp.技术选型 ?? { answers: {} } } }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-const brief = (s, n) => (String(s ?? '').length > n ? String(s).slice(0, n - 1) + '…' : String(s ?? ''))
 
-// view：topic（一个主题的两部分）| spec（一个上下文的一样规范）| global（全局结构）
-let view = 'topic', cx = null, topic = null, specKind = null, on = new Set(), NAMED = {}   // NAMED：每一份名字文件（「领域核心」、主题号）有没有；没有的那一份管的行不一行行标「没起名」，只在顶上说一句
-const KINDS = ['结构设计', '结构设计-前端', '文件命名', '文件命名-前端', '技术选型']
-const isFront = (k) => k.endsWith('-前端')
-const kindLabel = (k) => k.replace('-前端', '（前端）')
-// 这个上下文有没有前端：定了前端的规范，或者定下的全局结构里有它的前端。没有前端的上下文，左边栏不列前端的两份
-const hasFront = (c) => !!(SPECS[c]?.['结构设计-前端'] || SPECS[c]?.['文件命名-前端']) || (!GLOBAL.fromTemplate && (GLOBAL.nodes ?? []).some((n) => n.kind === '前端' && n.context === c))
-const codeCxs = () => CONTEXTS.filter((c) => c !== '共享内核')
-const firstCx = () => CONTEXTS.find((c) => TARGET[c]?.themes.length) ?? codeCxs()[0] ?? null
-const where = () => view + '|' + cx + '|' + (view === 'topic' ? topic : view === 'spec' ? specKind : '')
+// view：module（一个模块的两部分）| spec（一个系统的一样规范）| global（全局结构）
+// specEnd：看的是哪个端的规范，后端是 null。NAMED：两份名字文件（这个模块的、共享内核的）有没有；没有的那一份管的行不一行行标「没起名」，只在顶上说一句
+let view = 'module', cx = null, mod = null, specKind = null, specEnd = null, on = new Set(), NAMED = {}
+const specKey = () => (specEnd ?? '后端') + '/' + specKind
+const firstCx = () => CONTEXTS.find((c) => TARGET[c]?.themes.length) ?? CONTEXTS[0] ?? null
+const where = () => view + '|' + cx + '|' + (view === 'module' ? mod : view === 'spec' ? specKey() : '')
 function parseHash() {
   const h = decodeURIComponent((typeof location !== 'undefined' ? location.hash : '').slice(1)), parts = h.split('/')
   on = new Set()
   if (h === '全局结构') { view = 'global'; return }
   const c = parts[0]
-  if (parts[1] === '规范' && codeCxs().includes(c)) { view = 'spec'; cx = c; specKind = KINDS.includes(parts[2]) ? parts[2] : KINDS[0]; Shell.show(cx); return }
-  view = 'topic'
-  cx = TARGET[c] || codeCxs().includes(c) ? c : firstCx()
-  const ts = TARGET[cx]?.themes ?? [], t = parts.slice(1).join('/')
-  topic = ts.some((x) => x.id === t) ? t : ts[0]?.id ?? null
+  if (parts[1] === '规范' && CONTEXTS.includes(c)) {
+    // 第三截是这个系统的一个端的，看的是那个端的规范；不是的，看的是后端的
+    const end = parts.length > 3 && (ENDS[c] ?? []).includes(parts[2]) ? parts[2] : null, k = parts[end ? 3 : 2]
+    view = 'spec'; cx = c; specEnd = end; specKind = KINDS.includes(k) ? k : KINDS[0]; Shell.show(cx); return
+  }
+  view = 'module'
+  cx = CONTEXTS.includes(c) ? c : firstCx()
+  const ms = TARGET[cx]?.themes ?? [], m = parts.slice(1).join('/')
+  mod = ms.some((x) => x.id === m) ? m : ms[0]?.id ?? null
   if (cx) Shell.show(cx)
 }
 const hashOf = (...xs) => '#' + xs.map(encodeURIComponent).join('/')
 
 Shell.init({ contexts: CONTEXTS, page: {
   top: () => [{ href: '#全局结构', text: '全局结构', on: view === 'global' }],
-  // todo：这个上下文几样规范里还没答的条数，壳子在上下文那一行后面画成红底的「N 条待答」，收着的时候也看得到
-  badge: (c) => (TARGET[c] ? TARGET[c].themes.length + ' 个业务主题' : c === '共享内核' ? '共用的概念' : ''),
+  // todo：这个系统几样规范里还没答的条数（后端的和各个端的都算），壳子在系统那一行后面画成红底的「N 条待答」，收着的时候也看得到
+  badge: (c) => (TARGET[c] ? TARGET[c].themes.length + ' 个模块' : ''),
   todo: (c) => Object.entries(OPEN).filter(([k]) => k.startsWith(c + '/规范/')).reduce((s, [, v]) => s + v, 0),
   items: (c) => {
-    if (c === '共享内核') return Shell.line('共享内核没有代码，只有概念', true)
-    const ts = (TARGET[c]?.themes ?? []).map((t) => Shell.link(hashOf(c, t.id), t.title, view === 'topic' && c === cx && t.id === topic)).join('') || Shell.line('还没有照新写法写的主题', true)
-    return ts + Shell.group('规范') + KINDS.filter((k) => !isFront(k) || hasFront(c)).map((k) => { const n = OPEN[c + '/规范/' + k]; return `<a href="${esc(hashOf(c, '规范', k))}" class="sub${view === 'spec' && c === cx && specKind === k ? ' on' : ''}">${esc(kindLabel(k) + (SPECS[c]?.[k] ? '' : '（模板）'))}${n ? `<i class="open" title="${n} 条等你答">${n} 条待答</i>` : ''}</a>` }).join('')
+    const ms = (TARGET[c]?.themes ?? []).map((t) => Shell.link(hashOf(c, t.id), t.title, view === 'module' && c === cx && t.id === mod)).join('') || Shell.line('还没有写了业务模型的模块', true)
+    // 规范照后端和每个端分组，每组三样
+    const specs = (end) => Shell.group('规范 · ' + (end ?? '后端')) + KINDS.map((k) => { const n = OPEN[openKey(c, end, k)], at = view === 'spec' && c === cx && specEnd === end && specKind === k; return `<a href="${esc(end ? hashOf(c, '规范', end, k) : hashOf(c, '规范', k))}" class="sub${at ? ' on' : ''}">${esc(k + (specOwn(c, end, k) ? '' : '（模板）'))}${n ? `<i class="open" title="${n} 条等你答">${n} 条待答</i>` : ''}</a>` }).join('')
+    return ms + [null, ...(ENDS[c] ?? [])].map(specs).join('')
   },
-  pick: (c) => { if (c !== cx && c !== '共享内核') location.hash = encodeURIComponent(c); else Shell.nav() } },
+  pick: (c) => { if (c !== cx) location.hash = encodeURIComponent(c); else Shell.nav() } },
   topbar: { project: DATA.WB?.project ?? '样例项目', pages: DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码'], current: '架构与代码', live: LIVE } })
 
 // 一行对得怎么样：ok 对得上、diff 认到了但代码里的名字和架构起的英文名不一样、miss 目标里有代码里没有、extra 代码里有目标里没有、na 不算（没有对照、没有起名、不看的文件）
 // 线：{ a, b, kind }，a 是左边的行，b 是右边的行；只有一头的画到中间打个叉就停。单位照 lib/target.js 标的 st 算，属性和方法照文件上的 has 算
-const BOX = ['模块', '层', '夹', '聚合', '主题', '事项', '段']
+const BOX = ['代码', '模块', '层', '夹', '聚合', '事项', '段']
+// 「全部收起」时留着不收的那几层：左边的 src、modules、这个模块，右边一份对照一块的那一层
+const isTop = (id) => id === 'src' || id === 'mods' || id === 'mod' || id.startsWith('blk:')
 const TAG = { diff: '名字不一样', miss: '代码里没有', extra: '目标里没有' }
 let FIT = { st: {}, lines: [] }, ONLY = false, SHUT = new Set()
-function fitOf(t) {
+// unknown：全局的对照里认不出的文件的号（它们不在这个模块的那棵树里），和模块里认不出的一样标「目标里没有」
+function fitOf(t, unknown = []) {
   const st = {}, lines = [], filesOf = {}, fileById = {}, used = new Set(), order = ['na', 'ok', 'diff', 'miss', 'extra']
   const worse = (id, k) => { if (order.indexOf(k) > order.indexOf(st[id] ?? 'na')) st[id] = k }
   for (const [u, f] of t.links2 ?? []) (filesOf[u] ??= []).push(f)
@@ -326,6 +342,7 @@ function fitOf(t) {
       if (!used.has(rid)) { st[rid] = 'extra'; lines.push({ a: null, b: rid, kind: 'extra' }) }
     })
   }
+  for (const id of unknown) { st[id] = 'extra'; lines.push({ a: null, b: id, kind: 'extra' }) }
   return { st, lines }
 }
 const stOf = (id) => FIT.st[id] ?? 'na'
@@ -337,38 +354,65 @@ const xrow = (id, kind, zh, en, tip, more = '', note = '') => `<div class="xr" d
 // 一张卡片：头上是种类、名字、英文名，点头收起、展开；里面有对不上的行的带 bad，「只看对不上的」时别的卡片不画
 const xcard = (id, kind, title, en, body, more = '', tip = '') => {
   const head = `<div class="xh" data-id="${esc(id)}" data-st="${FIT.st[id] ?? ''}"${tip ? ` title="${esc(tip)}"` : ''}><i class="xk">${esc(kind)}</i><span class="t">${esc(title)}</span>${en ? `<span class="xe">${esc(en)}</span>` : ''}${tail(more, tagOf(id), '<span class="fold"></span>')}</div>`
-  return `<div class="xc${isBad(head + body) ? ' bad' : ''}${SHUT.has(id) ? ' shut' : ''}">${head}<div class="xb">${body}</div></div>`
+  return `<div class="xc${isTop(id) ? ' top' : ''}${isBad(head + body) ? ' bad' : ''}${SHUT.has(id) ? ' shut' : ''}">${head}<div class="xb">${body}</div></div>`
 }
 // 卡片里的一组（属性或者方法）：组名一行，点了收起、展开；收起的记在 SHUT 里，键是卡片的 id 加 #ga 或者 #gm
 const xgroup = (cardId, t, name, rows) => { const g = cardId + '#g' + t, n = (rows.match(/class="xr"/g) || []).length; return rows ? `<div class="xgp${isBad(rows) ? ' bad' : ''}${SHUT.has(g) ? ' shut' : ''}" data-gid="${esc(g)}"><div class="xg">${name}<small>${n}</small></div><div class="xgb">${rows}</div></div>` : '' }
-// 左边：目标代码结构。模块、层、文件夹、聚合、事项、段是套着的卡片；带属性和方法的类是卡片，里面分「属性」「方法」两组；别的一样一行
+// 左边：目标代码结构。src、文件夹、模块、层、聚合、事项、段是套着的卡片；带属性和方法的类（共享内核的概念也是）是卡片，里面分「属性」「方法」两组；
+// 对外的口是卡片，里面一行一样对外提供的命令、查询、事件；别的一样一行。里面什么都没有的文件夹写它的说明（adapters 不往下排，说明里讲了为什么），没有说明的写「没有」
 function leftNode(n) {
-  if (BOX.includes(n.kind)) return xcard(n.id, n.kind, n.label, n.en, n.kids.map(leftNode).join('') || '<div class="xn">没有</div>', '', n.note ?? '')
+  if (BOX.includes(n.kind)) return xcard(n.id, n.kind, n.label, n.en, n.kids.map(leftNode).join('') || `<div class="xn">${esc(n.note ?? '没有')}</div>`, '', n.kids.length ? n.note ?? '' : '')
   const where = n.path ? '放在 ' + n.path : ''
   const more = (n.code ? `<code>${esc(n.code)}</code>` : '') + (n.unnamed && NAMED[n.of] ? '<span class="xt w">没起名</span>' : '')
     + (n.st === 'split' ? `<span class="xt g">分在 ${n.places} 个文件里</span>` : '') + (n.st === 'misplaced' ? '<span class="xt g">放的位置不对</span>' : '')
-  const attrs = (n.attrs ?? []).map((a, i) => xrow(n.id + '#a' + i, '', a.name, a.en, a.cls + (a.to ? '，指着 ' + a.to : ''))).join('')
+  const attrs = (n.attrs ?? []).map((a, i) => xrow(n.id + '#a' + i, '', a.name, a.en, a.cls + (a.to ? '，指着 ' + a.to : '') + (a.kernel ? '，是共享内核的概念「' + a.kernel + '」' : ''))).join('')
   const methods = (n.methods ?? []).map((m, i) => xrow(n.id + '#m' + i, '', m.name, m.en, [m.in?.length ? '要给它：' + m.in.join('、') : '', m.throws?.length ? '会发出的错误：' + m.throws.join('、') : ''].filter(Boolean).join('；'))).join('')
   const ports = n.kids.filter((k) => k.kind === '方法').map((k) => xrow(k.id, '', k.label, k.en)).join('')
-  if (!attrs && !methods && !ports) return xrow(n.id, n.kind, n.label, n.en, where, more, n.note ?? '')
-  return xcard(n.id, n.kind, n.label, n.en, xgroup(n.id, 'a', '属性', attrs) + xgroup(n.id, 'm', '方法', methods + ports), more, where)
+  const inside = n.kids.filter((k) => k.kind !== '方法').map(leftNode).join('')
+  if (!attrs && !methods && !ports && !inside) return xrow(n.id, n.kind, n.label, n.en, where, more, n.note ?? '')
+  return xcard(n.id, n.kind, n.label, n.en, xgroup(n.id, 'a', '属性', attrs) + xgroup(n.id, 'm', '方法', methods + ports) + inside, more, where)
 }
-// 右边：现有的代码。文件夹是卡片；对照里写了属性和方法的文件是卡片，别的文件一行。「看全文」在页面下面摆出这个文件
+// 右边：现有的代码，一份对照一块：这个模块的、全局的（不归哪个模块的文件）、每个端各一份。
+// 全局的对照里认到共享内核的概念上的文件，工作台已经放进这个模块的那棵树里（带 global）、连好了线，这里把它挪回全局那一块；全局里别的文件和端的文件照对照原样列。
+// 回 { blocks: [{ id, title, file: 这一份对照的路径, nodes: 文件夹的行, none: 里面没有文件时说的一句 }], files: { 文件那一行的号: { path, note } }（「看全文」用）,
+//      unknown: 全局里认不出的文件的号, own: 这个模块的那一份列了几个文件 }
+function rightBlocks(T, t) {
+  const kernelFile = {}, files = {}, unknown = []
+  const own = t.code.kids.map((d) => ({ ...d, kids: d.kids.filter((f) => { if (f.global) kernelFile[f.path] = f; return !f.global }) })).filter((d) => d.kids.length)
+  const tree = (list, pre, nodeOf) => {
+    const dirs = {}
+    for (const e of (list ?? []).filter((e) => e && typeof e.path === 'string').sort((a, b) => a.path.localeCompare(b.path))) { const parts = e.path.split('/'); (dirs[parts.slice(0, -1).join('/')] ??= []).push(nodeOf(e, parts.at(-1))) }
+    return Object.keys(dirs).sort().map((d) => ({ id: pre + d, label: (d || '.') + '/', kind: '夹', kids: dirs[d] }))
+  }
+  const raw = (id, e, label, st) => ({ id, label, kind: '', kids: [], path: e.path, st, ...(e.note ? { note: e.note } : {}) })
+  // 全局的文件：不看的（infra）、写了它是共享内核的哪一样却连不上的（unlinked）、认不出的（unknown）
+  const globalNodes = tree(T.global, 'gdir:', (e, label) => kernelFile[e.path] ?? raw('file:' + e.path, e, label, e.infra ? 'infra' : (e.is ?? []).length ? 'unlinked' : 'unknown'))
+  const blocks = [
+    { id: 'blk:mod', title: '这个模块', file: '代码/对照/' + t.id + '.json', nodes: own, none: t.csum.linked ? '这一份对照里没有列文件。' : '架构角色还没有读这个模块的代码，所以还没有这一份对照。' },
+    { id: 'blk:global', title: '全局', file: '代码/对照/全局.json', nodes: globalNodes, none: '还没有全局的对照，或者里面没有列文件。' },
+    ...Object.entries(T.ends ?? {}).map(([end, list]) => ({ id: 'blk:end:' + end, title: '端 · ' + end, file: '代码/对照/' + end + '.json', nodes: tree(list, 'edir:' + end + ':', (e, label) => raw('end:' + end + ':' + e.path, e, label, e.infra ? 'infra' : 'front')), none: '还没有这个端的对照，或者里面没有列文件。' })),
+  ]
+  for (const b of blocks) for (const d of b.nodes) for (const f of d.kids) { files[f.id] = { path: f.path, note: f.note }; if (b.id === 'blk:global' && f.st === 'unknown') unknown.push(f.id) }
+  return { blocks, files, unknown, own: own.reduce((a, d) => a + d.kids.length, 0) }
+}
+// 一块：头上是这一份对照叫什么、存在哪，里面的文件夹是卡片；对照里写了属性和方法的文件是卡片，别的文件一行。「看全文」在页面下面摆出这个文件
+const isFile = (n) => /^(file|end):/.test(n.id)
+const blockView = (b) => xcard(b.id, '对照', b.title, b.file, b.nodes.map(rightNode).join('') || `<div class="xn">${esc(b.none)}</div>`)
 function rightNode(n) {
-  if (!n.id.startsWith('file:')) return xcard(n.id, '文件夹', n.label, '', n.kids.map(rightNode).join(''))
+  if (!isFile(n)) return xcard(n.id, '文件夹', n.label, '', n.kids.map(rightNode).join(''))
   const see = `<a class="see" data-file="${esc(n.id)}">看全文</a>`
-  const mark = n.st === 'infra' ? '<span class="xt g">不看：基础设施和接线</span>' : n.st === 'other' ? '<span class="xt g">别的主题的</span>' : ''
+  const mark = n.st === 'infra' ? '<span class="xt g">不看：基础设施和接线</span>' : n.st === 'unlinked' ? '<span class="xt g" title="对照里写了它实现的是共享内核的哪一样，可是共享内核的名字文件还没有，或者名字文件里没有这个名字">没有连到共享内核的概念上</span>' : ''
   const list = (t) => (n.has?.[t === 'a' ? 'attrs' : 'methods'] ?? []).map((r, j) => xrow(n.id + '#' + t + j, '', '', r.code)).join('')
   const a = list('a'), m = list('m')
   if (!a && !m) return xrow(n.id, '', '', n.label, '', see + mark, [n.kind, n.note].filter(Boolean).join('　'))
   return xcard(n.id, n.kind, n.label, '', (n.note ? `<div class="xn" style="padding:0 8px 2px">${esc(n.note)}</div>` : '') + xgroup(n.id, 'a', '属性', a) + xgroup(n.id, 'm', '方法', m), see)
 }
 
-// 顶上数右边：几个文件，几个认不出、几个是基础设施、几个是别的主题的。对得怎么样的条数在图例上
-function codeSum(c) {
-  if (!c.linked) return '<span style="color:var(--warn)">架构角色还没有读这个上下文的代码（没有 代码/对照.json）</span>'
+// 顶上数右边：这个模块的那一份对照几个文件，几个认不出、几个是基础设施；全局的、每个端的各几个文件。对得怎么样的条数在图例上
+function codeSum(c, T, R) {
   const part = (n, text, color) => (n ? `<span${color ? ` style="color:var(--${color})"` : ''}>${text} <b>${n}</b></span>` : '')
-  return `<span>现有的代码 <b>${c.files}</b> 个文件</span>` + part(c.unknown, '认不出', 'bad') + part(c.infra, '基础设施') + part(c.other, '别的主题的')
+  const own = c.linked ? `<span>这个模块现有的代码 <b>${R.own}</b> 个文件</span>` + part(c.unknown, '认不出', 'bad') + part(c.infra, '基础设施') : '<span style="color:var(--warn)">架构角色还没有读这个模块的代码（还没有 代码/对照/ 下面这个模块的那一份）</span>'
+  return own + part((T.global ?? []).length, '全局的文件') + Object.entries(T.ends ?? {}).map(([end, list]) => part(list.length, '「' + esc(end) + '」这个端的文件')).join('')
 }
 // 搬家的单子：对上了但不在该放的文件夹的，从哪搬到哪。页面照对照和目标代码结构算，没有人写
 function movesView(moves) {
@@ -377,7 +421,7 @@ function movesView(moves) {
 }
 
 // ---------- 规范：从原来的编码页搬过来，画法照旧 ----------
-// ---------- 定规范：每类几个问题，答案是这个上下文的；改了的标出，拿不准的带着偏向等你定 ----------
+// ---------- 定规范：每类几个问题，答案是这个系统的后端或者它的一个端的；改了的标出，拿不准的带着偏向等你定 ----------
 // 后端三层；前端功能里的几块照 React 常用的叫法：components 近外壳、hooks 近应用、api 近领域那一头的颜色
 const LAYER_COLOR = { '领域': 'var(--s3)', '应用': 'var(--accent-bg)', '外壳': 'var(--badge)', 'components': 'var(--badge)', 'hooks': 'var(--accent-bg)', 'api': 'var(--s3)' }
 // 关系图：层从上到下一格一格，箭头是谁引谁；左边另一个模块靠事件来往；右边是外面的东西，有几样竖着排几个框，各自一条线连到领域那层（端口在领域）
@@ -407,7 +451,7 @@ const modsDirOf = (st) => { const ls = (st.sample ?? []).map((r) => r.line.trim(
 // modules/ 只画一个模块看结构，别的模块收进一个虚框
 // 箭头是谁依赖谁：模块里照 deps 画层与层；bootstrap → 各模块的 module.ts；module.ts → infras 的总线，adapters/ → infras 的 http；两个示例模块之间一条虚线，后一个经 ports/ 向前一个要东西
 // 线走框与框之间留出的空道（模块左右两边各一条、模块之间一条、src/ 左边一条），不穿过叶子格子，也不压字
-function structSvg(W, st = STRUCTURE) {
+function structSvg(W, st) {
   const sample = st.sample ?? [], buses = st.buses ?? [], outs = st.outside ?? []
   const MONO = 0.62, wrapM = (t, fs, w) => wrapText(t, fs, w)
   // 小样里某个文件夹下面的文件：按缩进还原成相对路径
@@ -424,9 +468,9 @@ function structSvg(W, st = STRUCTURE) {
     }
     return out
   }
-  // 只画一个模块看结构，不挑真主题；它的 ports/ 经端口向「别的模块」要东西
-  const ex = st.modules.length ? [{ topic: '模块' }] : []
-  const tname = () => '<模块>/', tsub = '一个上下文一个模块，每个都这样摆'
+  // 只画一个模块看结构，不挑真的模块；它的 ports/ 经端口向「别的模块」要东西
+  const ex = st.modules.length ? [{ id: '模块' }] : []
+  const tname = () => '<模块>/', tsub = '每个模块都这样摆'
   // 模块里的几块：外壳在上、应用、领域，没层的放最后；同一层里文件在前
   const RANK = { '外壳': 0, '应用': 1, '领域': 2 }
   const parts = [...(st.parts ?? [])].sort((a, b) => (RANK[a.layer] ?? 3) - (RANK[b.layer] ?? 3) || a.dir.endsWith('/') - b.dir.endsWith('/'))
@@ -493,10 +537,10 @@ function structSvg(W, st = STRUCTURE) {
   rect({ x: bx, y: by, w: bw, h: bh }, 'b boot', 'bootstrap'); { let y = by + 10; y += 20; txt(bx + 10, y - 4, 'tt', 'bootstrap/'); if (bt) y = flow(bx + 10, y, bw - 20, bt.holds, 'ho', 13, 18); if (bootFiles) flow(bx + 10, y, bw - 20, bootFiles, 'fl', 12, 17) }
   rect({ x: bx, y: ctxY, w: bw, h: ctxH }, 'fr ctx', 'modules', 8); txt(bx + 10, ctxY + 20, 'tt', modsDirOf(st))
   ex.forEach((m, i) => {
-    rect({ x: mx(i), y: my, w: mw, h: modH }, 'fr mod', m.topic, 8)
+    rect({ x: mx(i), y: my, w: mw, h: modH }, 'fr mod', m.id, 8)
     let y = my + 10; y = flow(mx(i) + gL, y, iw, tname(m), 'mt', 14, 19); flow(mx(i) + gL, y, iw, tsub, 'sm', 12, 16)
     parts.forEach((p, j) => {
-      const r = rowR(i, j); R.push('<rect class="b" data-id="' + esc(m.topic + '/' + p.dir) + '" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="4" style="fill:' + (LAYER_COLOR[p.layer] ?? 'var(--panel)') + '"><title>' + esc(p.holds ?? '') + '</title></rect>')
+      const r = rowR(i, j); R.push('<rect class="b" data-id="' + esc(m.id + '/' + p.dir) + '" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="4" style="fill:' + (LAYER_COLOR[p.layer] ?? 'var(--panel)') + '"><title>' + esc(p.holds ?? '') + '</title></rect>')
       txt(r.x + 7, r.y + 17, 'mo', p.dir)
       if (p.layer && textW(p.dir, 13) * (MONO / 0.62) + textW(p.layer, 12) + 22 <= iw) txt(r.x + iw - 7 - textW(p.layer, 12), r.y + 16, 'tag', p.layer)
     })
@@ -546,11 +590,11 @@ function structSvg(W, st = STRUCTURE) {
       const ia = parts.map((p) => p.layer).lastIndexOf(a), ib = parts.findIndex((p) => p.layer === b)
       if (ia < 0 || ib < 0) continue
       const ra = rowR(i, ia), rb = rowR(i, ib)
-      if (ib - ia === 1) line([[ra.x + iw / 2, ra.y + rowH], [rb.x + iw / 2, rb.y]], m.topic + '/' + parts[ia].dir, m.topic + '/' + parts[ib].dir)
-      else if (ib > ia) { const lx = xr + 15 + 5 * lane++; line([[xr, mid(ra)], [lx, mid(ra)], [lx, mid(rb)], [xr, mid(rb)]], m.topic + '/' + parts[ia].dir, m.topic + '/' + parts[ib].dir) }
+      if (ib - ia === 1) line([[ra.x + iw / 2, ra.y + rowH], [rb.x + iw / 2, rb.y]], m.id + '/' + parts[ia].dir, m.id + '/' + parts[ib].dir)
+      else if (ib > ia) { const lx = xr + 15 + 5 * lane++; line([[xr, mid(ra)], [lx, mid(ra)], [lx, mid(rb)], [xr, mid(rb)]], m.id + '/' + parts[ia].dir, m.id + '/' + parts[ib].dir) }
     }
     // bootstrap → module.ts，走右边的空道下来
-    if (modTs) { const r = rowR(i, pIdx('module.ts')), lx = xr + 7; line([[lx, by + bh], [lx, mid(r)], [xr, mid(r)]], 'bootstrap', m.topic + '/module.ts') }
+    if (modTs) { const r = rowR(i, pIdx('module.ts')), lx = xr + 7; line([[lx, by + bh], [lx, mid(r)], [xr, mid(r)]], 'bootstrap', m.id + '/module.ts') }
   })
   // bootstrap → 模块间总线：走 src/ 左边的空道
   if (busR['模块间']) { const r = busR['模块间'], lx = x0 + 11; line([[bx, by + bh / 2], [lx, by + bh / 2], [lx, mid(r)], [r.x, mid(r)]], 'bootstrap', 'bus/模块间') }
@@ -571,10 +615,10 @@ function structSvg(W, st = STRUCTURE) {
   }
   downL.sort((a, b) => b.lx - a.lx).forEach((d, j) => {
     const jy = ctxBottom + 14 + 9 * j
-    line([[d.x0, d.y0], [d.lx, d.y0], [d.lx, jy], [d.tx, jy], [d.tx, d.t.r.y]], d.m.topic + '/' + d.p.dir, 'infras/' + groups[d.t.g].dir)
+    line([[d.x0, d.y0], [d.lx, d.y0], [d.lx, jy], [d.tx, jy], [d.tx, d.t.r.y]], d.m.id + '/' + d.p.dir, 'infras/' + groups[d.t.g].dir)
   })
   // ports/ 经端口向别的模块要东西
-  if (other) { const b = rowR(0, iP), y = mid(b); line([[b.x + iw, y], [other.x, y]], ex[0].topic + '/' + parts[iP].dir, '别的模块', 'e x', { t: '端口', seg: [[mx(0) + mw, y], [other.x, y]] }) }
+  if (other) { const b = rowR(0, iP), y = mid(b); line([[b.x + iw, y], [other.x, y]], ex[0].id + '/' + parts[iP].dir, '别的模块', 'e x', { t: '端口', seg: [[mx(0) + mw, y], [other.x, y]] }) }
   // 外面的东西 → http
   oBox.forEach((r, i) => {
     if (http < 0) return
@@ -589,21 +633,20 @@ function structSvg(W, st = STRUCTURE) {
   return '<svg class="struct" viewBox="0 0 ' + Wt + ' ' + H + '" width="' + Wt + '" height="' + H + '"><defs><marker id="sah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink-2)"/></marker></defs>' + R.join('') + T.join('') + P.join('') + LB.join('') + '</svg>'
 }
 let structW = 1100
-function structureView(st = STRUCTURE) {
-  if (!st.modules?.length) return layerView(st)
+// file 是这一份规范存在哪（代码/规范/后端/结构设计.json）
+function structureView(st, file) {
+  if (!st.modules?.length) return layerView(st, file)
   const notes = [
     '<li><b>模块之间</b>：' + esc(st.between) + '</li>',
     (st.parts ?? []).length ? '<li><b>每个模块里</b>：' + st.parts.map((p) => '<code>' + esc(p.dir) + '</code> ' + esc(p.holds)).join('；') + '</li>' : '',
     ...(st.buses ?? []).map((b) => '<li><b>' + esc(b.name) + '</b>（' + esc(b.scope) + '）：' + esc(b.holds) + '。放在 <code>' + esc(b.where) + '</code></li>'),
-    ...(st.outside ?? []).map((o) => '<li><b>' + esc(o.name) + '</b>：' + esc(o.how) + '</li>'),
-    // 模型在别的上下文的模块：标出归哪个上下文
-    ...st.modules.filter((m) => m.context).map((m) => '<li class="xcx"><b>' + esc(modsDirOf(st) + m.dir + '/') + '</b>：模型在「' + esc(m.context) + '」上下文' + (m.holds ? '，' + esc(m.holds) : '') + '</li>') ].join('')
-  return '<p class="sub">代码照文件结构摆：src/ 里 bootstrap/、' + modsDirOf(st) + '、infras/；' + modsDirOf(st) + ' 一个上下文一个模块（模块里的应用层再照主题分文件夹），图上只画一个看结构，它经 ports/ 的端口向别的模块（别的上下文）要东西；两条事件总线都在 infras/ 里，模块内那条每个模块各 new 一条，模块间那条整个后端一条；module.ts 只管装载（new 总线、接线），真用 infras/ 的总线和 HTTP 件的是 adapters/；箭头是谁依赖谁，虚线是模块之间、外面的东西经端口来往。下面一份文件结构小样，看每样东西放哪。存 代码/规范/结构设计.json；一个上下文定一次。</p>' +
+    ...(st.outside ?? []).map((o) => '<li><b>' + esc(o.name) + '</b>：' + esc(o.how) + '</li>') ].join('')
+  return '<p class="sub">后端的代码照文件结构摆：src/ 里 bootstrap/、' + modsDirOf(st) + '、infras/；' + modsDirOf(st) + ' 下面一个模块一个文件夹，图上只画一个看结构，它经 ports/ 的端口向别的模块要东西；两条事件总线都在 infras/ 里，模块内那条每个模块各 new 一条，模块间那条整个后端一条；module.ts 只管装载（new 总线、接线），真用 infras/ 的总线和 HTTP 件的是 adapters/；箭头是谁依赖谁，虚线是模块之间、外面的东西经端口来往。下面一份文件结构小样，看每样东西放哪。存 ' + esc(file) + '；一个系统定一次。</p>' +
     '<div class="card"><div class="cap">结构图 · 箭头是谁依赖谁</div><div class="struct-host">' + structSvg(structW, st) + '</div><ul class="notes">' + notes + '</ul></div>' +
     '<div class="card"><div class="cap">文件结构小样</div><pre class="code tree-sample">' + sampleTree(st.sample) + '</pre></div>'
 }
 // 旧数据没有 modules：层从上到下一格一格，箭头是谁引谁；左边另一个模块靠事件来往；右边是外面的东西
-function layerView(st = STRUCTURE) {
+function layerView(st, file) {
   const L = st.layers ?? [], bx = 200, bh = 58, gap = 26, top = 16, mw = 110
   const bw = Math.max(220, ...L.map((l) => Math.ceil(textW(l.holds, 13)) + 28))
   const y = (name) => top + L.findIndex((l) => l.name === name) * (bh + gap)
@@ -634,7 +677,7 @@ function layerView(st = STRUCTURE) {
   }).join('')
   const svg = `<svg class="arch" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink-2)"/></marker></defs>${L.map(box).join('')}${(st.deps ?? []).map(arrow).join('')}${other}${out}</svg>`
   const tree = sampleTree(st.sample)
-  return `<p class="sub">代码分几层、谁引谁、模块之间怎么来往、外面的东西怎么接，一张图；下面一份文件结构小样，看每样东西放哪。存 代码/规范/结构设计.json；一个上下文定一次。</p>
+  return `<p class="sub">代码分几层、谁引谁、模块之间怎么来往、外面的东西怎么接，一张图；下面一份文件结构小样，看每样东西放哪。存 ${esc(file)}；一个系统定一次。</p>
     <div class="card" style="max-width:${W + 40}px"><div class="cap">关系图 · 箭头是谁引谁</div>${svg}<div class="sub" style="font-size:13px;margin:8px 0 0">${esc(st.between)}。${(st.outside ?? []).map((o) => esc(o.name) + '：' + esc(o.how)).join('；')}。</div></div>
     <div class="card"><div class="cap">文件结构小样</div><pre class="code tree-sample">${tree}</pre></div>`
 }
@@ -748,14 +791,14 @@ function frontSvg(W, st) {
   const H = Math.ceil(Math.max(pad + srcH, ...oBox.map((r) => r.y + r.h)) + pad)
   return '<svg class="struct front" viewBox="0 0 ' + Wt + ' ' + H + '" width="' + Wt + '" height="' + H + '"><defs><marker id="fah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink-2)"/></marker></defs>' + R.join('') + T.join('') + P.join('') + '</svg>'
 }
-// 一个功能管的一屏：写一屏的全称「<上下文>/<主题>/<号>/<屏 id>」。工作台里点过去就是界面页上的那一屏（地址就是这个全称）；单开时只摆出来。
+// 一个功能管的一屏：写一屏的全称「<系统>/<模块>/<号>/<屏 id>」。工作台里点过去就是界面页上的那一屏（地址就是这个全称）；单开时只摆出来。
 // 不是四截的认不出是哪一屏，也只摆出来
 function screenRef(s) {
   const p = String(s ?? '').split('/'), code = '<code>' + esc(s) + '</code>'
   return LIVE && p.length === 4 && p.every((x) => x) ? '<a class="scr" href="' + esc((DATA.WB.base ?? '') + '/' + encodeURIComponent('界面') + '#' + p.map(encodeURIComponent).join('/')) + '" title="到界面页看这一屏">' + code + '</a>' : code
 }
-// 前端的结构设计：一张图、路由表、要调的后端、文件结构小样
-function frontView(st) {
+// 一个端的结构设计：一张图、路由表、要调的后端、文件结构小样。file 是这一份规范存在哪
+function frontView(st, file = '代码/规范/<端>/结构设计.json') {
   const notes = [
     st.between ? '<li><b>功能之间</b>：' + esc(st.between) + '</li>' : '',
     (st.app ?? []).length ? '<li><b>app/</b>：' + st.app.map((a) => '<code>' + esc(a.dir) + '</code> ' + esc(a.holds ?? '')).join('；') + '</li>' : '',
@@ -764,42 +807,41 @@ function frontView(st) {
     ...(st.api ?? []).map((a) => '<li><b>' + esc(a.name) + '</b>：' + esc(a.how ?? '') + '</li>') ].join('')
   const routes = st.routes ?? []
   const table = routes.length ? '<div class="card"><div class="cap">路由 · 路径、哪一屏、谁进得了</div><table class="t">' + routes.map((r) => '<tr><td><code>' + esc(r.path) + '</code></td><td>' + esc(r.page ?? '') + '</td><td>' + esc(r.who ?? '') + '</td></tr>').join('') + '</table></div>' : ''
-  return '<p class="sub">前端照 React 常用的按功能分：src/app/ 放入口、provider、router 和 routes/（一屏一个路由组件）；src/features/ 一个功能一个文件夹，按用的人做的事分，里面 components/、hooks/、api/；跨功能共用的放 src/components/、src/lib/（调口底座）、src/hooks/ 这些。箭头是谁依赖谁，虚线是调口连到后端。下面一份文件结构小样，看每样东西放哪。存 代码/规范/结构设计-前端.json；有前端的上下文定一次。</p>' +
+  return '<p class="sub">前端照 React 常用的按功能分：src/app/ 放入口、provider、router 和 routes/（一屏一个路由组件）；src/features/ 一个功能一个文件夹，按用的人做的事分，里面 components/、hooks/、api/；跨功能共用的放 src/components/、src/lib/（调口底座）、src/hooks/ 这些。箭头是谁依赖谁，虚线是调口连到后端。下面一份文件结构小样，看每样东西放哪。存 ' + esc(file) + '；一个端定一次。</p>' +
     '<div class="card"><div class="cap">结构图 · 箭头是谁依赖谁</div><div class="struct-host">' + frontSvg(structW, st) + '</div><ul class="notes">' + notes + '</ul></div>' + table +
     '<div class="card"><div class="cap">文件结构小样</div><pre class="code tree-sample">' + sampleTree(st.sample ?? []) + '</pre></div>'
 }
-// 结构设计照哪种画：结构设计-前端.json 照前端画。结构设计.json 讲后端；老项目里还在这一份写着 kind「前端」的，先照前端画，检查工具提醒把它挪进 结构设计-前端.json，都挪完以后这一半删掉
-const drawStruct = (W, st, front) => front || st?.kind === '前端' ? frontSvg(W, st) : structSvg(W, st)
-function namingView(nm = NAMING, file = '文件命名') {
-  return `<p class="sub">一份文件结构小样，每种东西一行：文件夹、每种文件、测试怎么叫，里面导出什么。名字照模型起，看一眼就能对回模型。存 代码/规范/${esc(file)}.json；${isFront(file) ? '有前端的上下文' : '一个上下文'}定一次。</p>
+function namingView(nm, file, once) {
+  return `<p class="sub">一份文件结构小样，每种东西一行：文件夹、每种文件、测试怎么叫，里面导出什么。名字照模型起，看一眼就能对回模型。存 ${esc(file)}；${once}。</p>
     <div class="card"><div class="cap">文件结构小样 · 名字怎么起</div><pre class="code tree-sample">${sampleTree(nm.sample ?? [])}</pre></div>`
 }
-function specView(k, own) {
-  if (k === '结构设计') { const st = own ?? STRUCTURE; return st.kind === '前端' ? frontView(st) : structureView(st) }
-  if (k === '结构设计-前端') return frontView(own ?? FRONT_STRUCTURE)
-  if (k === '文件命名') return namingView(own ?? NAMING)
-  if (k === '文件命名-前端') return namingView(own ?? FRONT_NAMING, k)
-  const an = own ?? ANSWERS[k] ?? { answers: {} }
+// 一样规范的画法。end 是哪个端（后端是 null）：后端的结构设计照后端的画，一个端的照前端的画；own 是定下的那一份，没定的画模板
+function specView(k, end, own) {
+  const st = own ?? specTpl(end, k), file = specFile(end, k), once = end ? '一个端定一次' : '一个系统定一次'
+  if (k === '结构设计') return end ? frontView(st, file) : structureView(st, file)
+  if (k === '文件命名') return namingView(st, file, once)
+  const an = { answers: {}, ...st }
   // 模板的问题照排，文件里多出来的接在后面；拿不准的挂在它问的那题上，哪题都对不上的另起一行
   const asks = an.asks ?? []
   // 拿不准的一条：没答的下面一个框、一个「答」；答过的写出答的，可以「改答案」。单开小样时只看不答
-  const askOne = (x) => { const i = asks.indexOf(x), re = reAsk.has(k + '/' + i)
-    const box = LIVE && SPECS[cx]?.[k] && (!x.answer || re) ? `<div class="ansbox"><textarea data-i="${i}" rows="2" placeholder="照偏向就写「照偏向」，或者写你定的">${re ? esc(x.answer) : ''}</textarea><button class="act" data-ans="${i}"${re ? ' data-change="1"' : ''}>答</button></div>` : ''
-    const done = x.answer ? `<div class="ans">答的（${esc(x.answeredAt ?? '')}）：<b>${esc(x.answer)}</b>${LIVE && SPECS[cx]?.[k] ? ` <button class="act sm" data-re="${i}">${re ? '不改了' : '改答案'}</button>` : ''}</div>` : ''
+  const askOne = (x) => { const i = asks.indexOf(x), re = reAsk.has(specKey() + '/' + i)
+    const box = LIVE && own && (!x.answer || re) ? `<div class="ansbox"><textarea data-i="${i}" rows="2" placeholder="照偏向就写「照偏向」，或者写你定的">${re ? esc(x.answer) : ''}</textarea><button class="act" data-ans="${i}"${re ? ' data-change="1"' : ''}>答</button></div>` : ''
+    const done = x.answer ? `<div class="ans">答的（${esc(x.answeredAt ?? '')}）：<b>${esc(x.answer)}</b>${LIVE && own ? ` <button class="act sm" data-re="${i}">${re ? '不改了' : '改答案'}</button>` : ''}</div>` : ''
     return `<div class="ask${x.answer ? ' done' : ''}">拿不准：${esc(x.text)}${done}${box}</div>` }
   const askHtml = (q) => asks.filter((x) => x.q === q).map(askOne).join('')
-  const extra = Object.keys(an.answers).filter((q) => !QUESTIONS[k].some((x) => x.q === q)).map((q) => ({ q, a: null }))
-  const all = [...QUESTIONS[k], ...extra]
+  const QUESTIONS = questionsOf(end)
+  const extra = Object.keys(an.answers).filter((q) => !QUESTIONS.some((x) => x.q === q)).map((q) => ({ q, a: null }))
+  const all = [...QUESTIONS, ...extra]
   const rows = all.map(({ q, a }) => {
     const mine = an.answers[q]
     const ans = mine != null ? `${esc(mine)}<span class="chip">改过</span>${a != null ? `<div class="dflt">模板：${esc(a)}</div>` : '<div class="dflt">模板里没有这题</div>'}` : esc(a)
     return `<tr><td class="q">${esc(q)}</td><td>${ans}${askHtml(q)}</td></tr>`
   }).join('') + asks.filter((x) => !all.some((y) => y.q === x.q)).map((x) => `<tr><td class="q">${esc(x.q)}</td><td>${askOne(x)}</td></tr>`).join('')
-  return `<p class="sub">${k === '技术选型' ? '用什么，各一条；原型阶段仓储默认内存，先把原型走通。' : '几个问题，答一遍就定了。'}问题和默认答案是 dev-team 的（templates/${esc(k)}.md），答案是这个上下文的，存 代码/规范/${esc(k)}.json；一个上下文定一次。</p>
+  return `<p class="sub">用什么，各一条${end ? '' : '；原型阶段仓储默认内存，先把原型走通'}。问题和默认答案是 dev-team 的（templates/${esc(k)}${end ? '-前端' : ''}.json），答案是这个系统${end ? '的「' + esc(end) + '」这个端' : '的后端'}的，存 ${esc(file)}；${once}。</p>
     <div class="card"><table class="t qa">${rows}</table></div>`
 }
 // ---------- 全局结构：整个项目一份 ----------
-// 照架构图排：用的人、前端、后端、存储与外部一层一行，行首写层名；一行里按上下文先后从左到右，外部排在最后
+// 照架构图排：用的人、前端、后端、存储与外部一层一行，行首写层名；一行里按系统的先后从左到右，外部排在最后
 // 写了 in 的画在父框里面的虚线小框（网页里嵌的对话框、后端装的模块）；框里一行名字、一两行放什么，整句、技术、原型没有的停上去看
 // 线是曲线，线上只写几个字（label 长了取第一小句），整句和 note 停上去看；直着走会穿过别的框的，从行间绕到右边的通道
 const G_ROW = { '用户': 0, '前端': 1, '后端': 2, '数据库': 3, '存储': 3, '外部': 3 }
@@ -967,16 +1009,16 @@ let globalW = 1100
 function globalView() {
   const ctxs = globalCtxs()
   const legend = `<div class="legend glob-legend">${ctxs.map((c, i) => `<span><i class="sw t${i % G_TONES}"></i>${esc(c)}</span>`).join('')}<span><i class="sw tu"></i>用的人</span><span><i class="sw dash"></i>外部，或原型阶段还没有</span><span class="hint">停在框或线上看整句</span></div>`
-  return `<p class="sub">整个项目一份：用的人、前端、后端、存储与外部，一层一行；一个上下文一种颜色。嵌在别的框里的（网页里的对话框、后端装的模块）画成里面的虚线小框。框里只写名字和一两句，线上只写几个字，整句停上去看。存 代码/规范/全局结构.json；整个项目定一次。</p>
+  return `<p class="sub">整个项目一份：用的人、前端、后端、存储与外部，一层一行；一个系统一种颜色。嵌在别的框里的（网页里的对话框、后端装的模块）画成里面的虚线小框。框里只写名字和一两句，线上只写几个字，整句停上去看。存 代码/规范/全局结构.json；整个项目定一次。</p>
     <div class="card"><div class="cap">全局结构 · 箭头是谁找谁</div>${legend}<div class="glob-host">${globalSvg(globalW)}</div></div>`
 }
 
 function specPage(main) {
-  useSpecs(cx)
-  const own = SPECS[cx]?.[specKind]
-  main.innerHTML = `<div class="spec"><h1><span class="kind">规范</span><span class="sep">›</span>${esc(cx)}<span class="sep">›</span>${esc(kindLabel(specKind))}${own ? '' : ' <span class="badge">还没定，画的是模板</span>'}</h1>${specView(specKind)}</div>`
+  const own = specOwn(cx, specEnd, specKind)
+  main.innerHTML = `<div class="spec"><h1><span class="kind">规范</span><span class="sep">›</span>${esc(cx)}<span class="sep">›</span>${esc(specEnd ?? '后端')}<span class="sep">›</span>${esc(specKind)}${own ? '' : ' <span class="badge">还没定，画的是模板</span>'}</h1>${specView(specKind, specEnd, own)}</div>`
+  // 结构图照卡片的真宽重排一次
   const host = document.querySelector('.struct-host'), w = host && host.clientWidth
-  if (specKind.startsWith('结构设计') && w && Math.abs(w - structW) > 4) { structW = w; const front = isFront(specKind); host.innerHTML = drawStruct(structW, front ? FRONT_STRUCTURE : STRUCTURE, front) }
+  if (specKind === '结构设计' && w && Math.abs(w - structW) > 4) { structW = w; const st = own ?? specTpl(specEnd, specKind); host.innerHTML = specEnd ? frontSvg(structW, st) : structSvg(structW, st) }
 }
 function globalPage(main) {
   main.innerHTML = `<div class="spec"><h1><span class="kind">规范</span><span class="sep">›</span>全局结构${GLOBAL.fromTemplate ? ' <span class="badge">还没定，画的是模板</span>' : ''}</h1>${globalView()}</div>`
@@ -990,18 +1032,24 @@ function render() {
   const main = document.getElementById('main')
   if (view === 'global') return globalPage(main)
   if (view === 'spec') return specPage(main)
-  const T = TARGET[cx], t = T?.themes.find((x) => x.id === topic)
-  if (!t) { main.innerHTML = `<div class="hd"><h1>架构与代码</h1><p class="none">${Object.keys(TARGET).length ? '左边选一个主题。' : DATA.WB ? '这个项目还没有照新写法（一个主题一个文件夹）写的业务模型。' : '单开这份小样时没有数据：在工作台里打开这一页看。'}</p></div>`; return }
-  NAMED = { 领域核心: !!t.sum.namedCore, [topic]: !!t.sum.namedTopic }
-  FIT = fitOf(t)
-  const s = t.sum, kinds = Object.entries(s.byKind).map(([k, v]) => `${k} ${v}`).join('、'), n = (k) => FIT.lines.filter((l) => l.kind === k).length
+  const T = TARGET[cx], t = T?.themes.find((x) => x.id === mod)
+  if (!t) { main.innerHTML = `<div class="hd"><h1>架构与代码</h1><p class="none">${Object.keys(TARGET).length ? '左边选一个模块。' : DATA.WB ? '这个项目还没有写了业务模型的模块。' : '单开这份小样时没有数据：在工作台里打开这一页看。'}</p></div>`; return }
+  const s = t.sum, R = rightBlocks(T, t)
+  NAMED = { [mod]: !!s.named, [KERNEL]: !!s.namedKernel }
+  FILES = R.files
+  FIT = fitOf(t, R.unknown)
+  const kinds = Object.entries(s.byKind).map(([k, v]) => `${k} ${v}`).join('、'), n = (k) => FIT.lines.filter((l) => l.kind === k).length
   const lg = (k, text, dash) => `<span class="lg" style="--c:var(--f${k})"><i${dash ? ' class="x"' : ''}></i>${text} <b>${n(k)}</b></span>`
-  main.innerHTML = `<div class="hd"><h1>${esc(t.title)} <code>${esc(t.id)}</code></h1>
-<p>左边是目标代码结构：一个上下文一个模块，领域层、端口和对外的入口是整个上下文的（选哪个主题都一样），应用层只展开这个主题，别的主题各占一行，点左边栏换过去看。每一行先写业务上的名字，后面是架构角色起的英文名。右边是这个上下文现有的代码，照架构角色读代码以后写的对照列出来。中间的线说明每一样对得怎么样。</p>
-<p class="sm">左边不另写文件，是照六个文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。鼠标停在一行上，连着它的线和线另一头的那一行亮起来；点一行把它定住：两边不相干的卡片都收起，连着的那几行对到同一个高度，只画连着它的线；点空白处回到原样。线只连到类、命令、查询、响应和它们的属性、方法，模块、层、文件夹这几级收着的时候不画线，展开到里面才看得到。两头离得远的线只画两头和同一个号，亮起来的时候才画全。点卡片的头收起、展开。右边的文件点「看全文」，页面下面摆出它的全文。</p>
-<div class="sum"><span>目标里要有的 <b>${s.units}</b> 样</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">业务模型里没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">目标里没有连到业务目的的 <b>${s.unasked}</b> 样</span>` : ''}${s.namedCore ? (s.unnamedCore ? `<span style="color:var(--warn)">整个上下文一层还没起英文名的 <b>${s.unnamedCore}</b> 样</span>` : '<span>整个上下文一层的英文名都起了</span>') : '<span style="color:var(--warn)">这个上下文的领域核心还没有起英文名</span>'}${s.namedTopic ? (s.unnamedTopic ? `<span style="color:var(--warn)">这个主题还没起英文名的 <b>${s.unnamedTopic}</b> 样</span>` : '<span>这个主题的英文名都起了</span>') : '<span style="color:var(--warn)">这个主题还没有起英文名</span>'}${codeSum(t.csum)}</div>${movesView(t.moves)}
+  // 这个模块的代码该放的文件夹（架构起了模块的文件夹名才有）
+  const dir = (function find(x) { if (x.id === 'mod') return x; for (const k of x.kids) { const y = find(k); if (y) return y } return null })(t.mid)?.path
+  // 一份名字文件起得怎么样：没有这一份、还有几样没起、都起了
+  const named = (has, left, what) => (has ? (left ? `<span style="color:var(--warn)">${what}还没起英文名的 <b>${left}</b> 样</span>` : `<span>${what}的英文名都起了</span>`) : `<span style="color:var(--warn)">${what}还没有起英文名</span>`)
+  main.innerHTML = `<div class="hd"><h1>${esc(t.title)}${dir ? ` <code>${esc(dir)}</code>` : ''}</h1>
+<p>左边是目标代码结构：从 src 起，下面是 shared-kernel/（这个系统的共享内核，系统里每个模块看到的都一样）和 modules/ 下面的这一个模块；模块里依次是对外的口（对外提供的命令、查询、事件）、端口、adapters、领域层、应用层（照业务事项和段分文件夹）。每一行先写业务上的名字，后面是架构角色起的英文名。右边是现有的代码，照架构角色读代码以后写的对照列出来，一份对照一块：这个模块的、全局的（不归哪个模块的文件）、每个端各一份。中间的线说明每一样对得怎么样；前端的文件不对着目标代码结构，只列出来。</p>
+<p class="sm">左边不另写文件，是照这个模块的业务文件和定好的规矩算的（DDD 加六边形，只看应用层、领域层和端口）。鼠标停在一行上，连着它的线和线另一头的那一行亮起来；点一行把它定住：两边不相干的卡片都收起，连着的那几行对到同一个高度，只画连着它的线；点空白处回到原样。线只连到类、命令、查询、响应和它们的属性、方法，模块、层、文件夹这几级收着的时候不画线，展开到里面才看得到。两头离得远的线只画两头和同一个号，亮起来的时候才画全。点卡片的头收起、展开。右边的文件点「看全文」，页面下面摆出它的全文。</p>
+<div class="sum"><span>目标里要有的 <b>${s.units}</b> 样：这个模块的 <b>${s.mine}</b> 样${s.kernel ? `，共享内核的 <b>${s.kernel}</b> 样` : ''}</span><span class="none">${esc(kinds)}</span>${s.loose ? `<span style="color:var(--warn)">业务模型里没落到行为、属性上的 <b>${s.loose}</b> 句</span>` : ''}${s.unasked ? `<span style="color:var(--warn)">目标里没有连到业务目的的 <b>${s.unasked}</b> 样</span>` : ''}${named(s.named, s.unnamed, '这个模块')}${s.kernel ? named(s.namedKernel, s.unnamedKernel, '共享内核') : ''}${codeSum(t.csum, T, R)}</div>${movesView(t.moves)}
 <div class="fbar">${lg('ok', '对得上')}${lg('diff', '名字不一样')}${lg('miss', '代码里没有', true)}${lg('extra', '目标里没有', true)}<span class="sp"></span><label><input type="checkbox" id="only"${ONLY ? ' checked' : ''}>只看对不上的</label><button data-fold="open">全部展开</button><button data-fold="shut">全部收起</button></div></div>
-<div id="wrap"${ONLY ? ' class="only"' : ''}><section class="side l"><h2>目标代码结构</h2>${leftNode(t.mid)}</section><section class="side r"><h2>现有的代码</h2>${t.code.kids.length ? t.code.kids.map(rightNode).join('') : `<p class="none">${t.csum.linked ? '对照里没有列文件。' : '架构角色还没有读这个上下文的代码，所以右边是空的。'}</p>`}</section><svg id="lines"></svg></div><div id="codebox"></div>`
+<div id="wrap"${ONLY ? ' class="only"' : ''}><section class="side l"><h2>目标代码结构</h2>${leftNode(t.mid)}</section><section class="side r"><h2>现有的代码</h2>${R.blocks.map(blockView).join('')}</section><svg id="lines"></svg></div><div id="codebox"></div>`
   draw()
 }
 
@@ -1011,7 +1059,7 @@ let ROWS = {}
 const shown = (id) => { let el = ROWS[id]; while (el && el.offsetParent === null) { const c = (el.classList.contains('xh') || el.classList.contains('xg') ? el.parentElement.parentElement : el.parentElement)?.closest('.xc.shut, .xgp.shut'); el = c ? c.querySelector(c.classList.contains('xgp') ? ':scope > .xg' : ':scope > .xh') : null } return el }
 // 一行、一张卡片的头、一组的组名各自的号：组名上没有号，用它那一组的 data-gid
 const idOf = (el) => el.dataset.id ?? el.parentElement.dataset.gid
-const isBox = (el) => { if (el.classList.contains('xg')) return false; const k = el.querySelector('.xk')?.textContent; return k === '文件夹' || BOX.includes(k) }
+const isBox = (el) => { if (el.classList.contains('xg')) return false; const k = el.querySelector('.xk')?.textContent; return k === '文件夹' || k === '对照' || BOX.includes(k) }
 function draw() {
   const wrap = document.getElementById('wrap'), svg = document.getElementById('lines')
   if (!wrap || !svg || !wrap.getBoundingClientRect) return
@@ -1089,12 +1137,13 @@ function unfocus() {
 }
 function pick(id) { on = new Set([id]); focusOn(id); hot(id) }
 const codeCache = {}
-let FILE = null
+// FILES：右边每个文件那一行的号到它的路径和说明（画右边的时候记下）；FILE 是下面摆着全文的那一个
+let FILE = null, FILES = {}
 function showFile(id) {
-  const box = document.getElementById('codebox'); if (!box) return
+  const box = document.getElementById('codebox'), f = FILES[id]; if (!box || !f) return
   FILE = id
-  const p = id.slice(5), n = (function find(x) { if (x.id === id) return x; for (const k of x.kids) { const y = find(k); if (y) return y } return null })(TARGET[cx].themes.find((x) => x.id === topic).code)
-  const head = `<div class="cap"><code>${esc(p)}</code>${n?.note ? '　' + esc(n.note) : ''}</div>`
+  const p = f.path
+  const head = `<div class="cap"><code>${esc(p)}</code>${f.note ? '　' + esc(f.note) : ''}</div>`
   const paint = (body) => { box.className = 'card'; box.innerHTML = head + body; box.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }
   if (!LIVE) return paint('<p class="none">单开这份小样时看不了全文：在工作台里打开。</p>')
   const key = cx + '|' + p
@@ -1110,14 +1159,14 @@ function clear() {
 document.getElementById('main').addEventListener('click', (e) => {
   const at = (sel) => e.target.closest?.(sel)
   if (at('button[data-ans]')) { const b = at('button[data-ans]'); return answerSpecAsk(+b.dataset.ans, b.parentNode.querySelector('textarea').value, !!b.dataset.change) }
-  if (at('button[data-re]')) { const key = specKind + '/' + at('button[data-re]').dataset.re; reAsk.has(key) ? reAsk.delete(key) : reAsk.add(key); return render() }
+  if (at('button[data-re]')) { const key = specKey() + '/' + at('button[data-re]').dataset.re; reAsk.has(key) ? reAsk.delete(key) : reAsk.add(key); return render() }
   const wrap = document.getElementById('wrap')
   if (at('a.see')) return showFile(at('a.see').dataset.file)
   if (at('#only')) { ONLY = at('#only').checked; wrap.classList.toggle('only', ONLY); return draw() }
   if (at('[data-fold]')) {
     const shut = at('[data-fold]').dataset.fold === 'shut'
-    // 全部收起留着最外面的那一层，不然两边各剩一行
-    for (const c of wrap.querySelectorAll(shut ? '.xc .xc, .xgp' : '.xc, .xgp')) { c.classList.toggle('shut', shut); const id = c.dataset.gid ?? c.querySelector('.xh').dataset.id; if (shut) SHUT.add(id); else SHUT.delete(id) }
+    // 全部收起留着外面的那几层（左边到这个模块为止，右边一份对照一块的那一层），不然两边各剩一行
+    for (const c of wrap.querySelectorAll(shut ? '.xc:not(.top), .xgp' : '.xc, .xgp')) { c.classList.toggle('shut', shut); const id = c.dataset.gid ?? c.querySelector('.xh').dataset.id; if (shut) SHUT.add(id); else SHUT.delete(id) }
     return draw()
   }
   if (at('.xgp > .xg')) { const g = at('.xgp > .xg').parentElement; if (g.classList.toggle('shut')) SHUT.add(g.dataset.gid); else SHUT.delete(g.dataset.gid); return draw() }
@@ -1129,7 +1178,7 @@ document.getElementById('main').addEventListener('mouseover', (e) => { if (!on.s
 if (typeof window !== 'undefined') {
   // 换了看的东西才重画；地址没变的（工作台截图时先写的 hash 晚到一步）不动，免得把点着的那一行清掉
   window.addEventListener('hashchange', () => { const was = where(), keep = on; parseHash(); if (where() === was) { on = keep; return } render() })
-  window.addEventListener('resize', () => (view === 'topic' ? draw() : render()))
+  window.addEventListener('resize', () => (view === 'module' ? draw() : render()))
 }
 parseHash(); render()
 // 地址带 ?pick=<一行的 id> 的，打开就点着那一行（截图时用）

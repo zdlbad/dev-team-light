@@ -23,7 +23,7 @@ h1{font-size:20px;margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wr
 h1 .kind{color:var(--ink-3);font-weight:400;font-size:14px}
 h1 .sep{color:var(--ink-3);font-weight:400}
 h1 .cnt{color:var(--ink-3);font-weight:400;font-size:13px}
-/* 页头：主题名 › 业务事项名 › 段名，前面几截淡一点；后面小字是派活的单位的键，只作佐证 */
+/* 页头：模块名 › 业务事项名 › 段名，前面几截淡一点；后面小字是派活的单位的键，只作佐证 */
 h1 .up{color:var(--ink-2);font-weight:400}
 h1 .key{color:var(--ink-3);font-weight:400;font-size:12px}
 .sub{color:var(--ink-2);margin:0 0 10px;max-width:960px}
@@ -118,8 +118,8 @@ h4.doneh small{font-weight:400;color:var(--ink-3)}
 .idle{color:var(--ink-3)}
 .done{background:var(--data);border:1px solid var(--data-line);color:var(--data-line);border-radius:3px;padding:8px 12px;margin:0 0 12px;font-size:13px}
 .done a{color:var(--accent);text-decoration:none}
-/* 左边栏：上下文 › 主题 › 业务事项 › 段 › 视角 › 屏；缩进照层数写在每一行上；屏那行右边小字标定过的日期 */
-/* 主题、事项、段那行：三角、名字（可折行）、红点、已定几屏；三角能点。正在看的那一份亮，那一串上别的行加粗 */
+/* 左边栏：系统 › 模块 › 业务事项 › 段 › 视角 › 屏；缩进照层数写在每一行上；屏那行右边小字标定过的日期 */
+/* 模块、事项、段那行：三角、名字（可折行）、红点、已定几屏；三角能点。正在看的那一份亮，那一串上别的行加粗 */
 nav a.sub.tr{display:flex;align-items:flex-start;gap:2px}
 nav a.sub.tr .t{flex:1;min-width:0}
 nav a.sub.tr .open{margin-top:1px}
@@ -135,6 +135,17 @@ nav a.sub2.vw.on{background:none;color:var(--ink);font-weight:600}
 nav a.sub2.scr{display:flex;align-items:center}
 nav a.sub2.scr i{margin-left:auto;font-style:normal;font-size:10px;color:var(--data-line);white-space:nowrap}
 nav a.sub2.scr i.nd{color:var(--warn)}
+/* 一个系统有不止一个端：左边栏这个系统下面第一行是「只看」哪个端的屏，一个端一个平的按钮；没有只看一个端时，屏那一行名字后面小字标它在哪个端上 */
+nav .ends{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:3px 0 4px;padding-right:8px;font-size:11px;color:var(--side-ink-3)}
+nav .ends .lbl{margin-right:2px}
+nav .ends .ep{padding:0 8px;border:1px solid var(--side-line);border-radius:3px;color:var(--side-ink-2);line-height:18px;cursor:pointer}
+nav .ends .ep:hover{background:var(--side-hover)}
+nav .ends .ep.on{background:var(--side-on-bg);border-color:var(--accent);color:var(--side-on-ink);font-weight:600}
+nav a.sub2.scr em.end{flex:none;margin-left:6px;padding:0 4px;border:1px solid var(--side-line);border-radius:3px;font-style:normal;font-size:10px;line-height:14px;color:var(--side-ink-3);white-space:nowrap}
+/* 主区：屏的标题后面、序列里每一屏后面标它在哪个端上 */
+.scrhead .end{font-size:12px;font-weight:400;padding:0 8px;border-radius:3px;border:1px solid var(--area-line);background:var(--area);white-space:nowrap}
+.seq .step small{margin-left:6px;font-size:11px;color:var(--ink-3)}
+.seq .step.on small{color:inherit;opacity:.85}
 /* 左边栏段、屏那行的红点，数字是还没答的问题条数（照业务页） */
 nav a .open,nav a.sub2.scr i.open{display:inline-block;min-width:8px;padding:0 5px;margin-left:6px;border-radius:3px;background:var(--red);color:#fff;font-style:normal;font-size:10.5px;font-weight:600;text-align:center;line-height:16px;vertical-align:1px}
 </style>
@@ -155,126 +166,134 @@ const LIVE = Object.keys(DATA).length > 0
 const post = (action, body) => fetch('api/' + action, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json()).then((o) => { if (o.ok) location.reload(); else alert(o.error) })
 // UI 设计的输出，形状照 roles/写的样子/UI 设计.md：一个派活的单位一份小样。派活的单位是业务事项下面第一层的一段；没有分段的业务事项整个当一段；
 // 分了段的业务事项里不在哪一段里的几步，合起来也是一个，用事项的号认
-// 上下文/<名>/界面/<主题>/<号>.json：{ topic, goal, views: [{ who, screens: [{ id, title, file, step?, shows: [字段], does: [{ act, to, note? }], asks?: [{ id, q, lean, options?, answer?, answeredAt? }], decidedAt? }] }] }
+// 上下文/<名>/界面/<模块>/<号>.json：{ module, goal, views: [{ who, screens: [{ id, on?, title, file, step?, shows: [字段], does: [{ act, to, note? }], asks?: [{ id, q, lean, options?, answer?, answeredAt? }], decidedAt? }] }] }
 //   一段里有几个角色就有几个视角（views），每个视角自己一串屏，按操作先后排；屏 id 在一份小样里不重复（跨视角也不重复）
-//   does 的 to 有三种：这一份里一屏的 id（不带斜杠；指到别的视角的屏就是交棒）；「完」；别的小样里的一屏，写全称「<上下文>/<主题>/<号>/<屏 id>」，只走到那一份开头的写「<上下文>/<主题>/<号>」
+//   does 的 to 有三种：这一份里一屏的 id（不带斜杠；指到别的视角的屏就是交棒）；「完」；别的小样里的一屏，写全称「<上下文>/<模块>/<号>/<屏 id>」，只走到那一份开头的写「<上下文>/<模块>/<号>」
 //   note 是按了之后的提醒；decidedAt 是这一屏定下的那天，没有就是没定——定下按屏来，一屏一个
-// 上下文/<名>/界面/<主题>/<号>/<屏 id>.html：单开能看的一屏，写死数据；跳到这一份里的屏写 <a href="#go:<屏 id>">，跳到别的小样写 <a href="#go:<上下文>/<主题>/<号>/<屏 id>">，这页嵌进去时拦下来切屏
+//   on 是这一屏在哪个端上，值是这个系统的端（项目.json 里那个上下文的 ends）里的一个；一段在两个端上都有屏的也是一份小样
+// 上下文/<名>/界面/<模块>/<号>/<屏 id>.html：单开能看的一屏，写死数据；跳到这一份里的屏写 <a href="#go:<屏 id>">，跳到别的小样写 <a href="#go:<上下文>/<模块>/<号>/<屏 id>">，这页嵌进去时拦下来切屏
 // 屏可以带 step：它对着这个派活的单位里的哪一步。树上写了谁来办的一步写那一步的目的号（g-1.2.1），树上没有哪一步对着的写命令或者查询的号（c-3、q-2）
-//   工作台读那个主题的六个文件，推出几栏给页头念：stepKind（步、命令、查询、目的）、stepTitle（那一句目的，或者命令、查询的名字）、是树上一步的另有 stepItem（它所在的业务事项的名字）；
+//   工作台读那个模块的业务文件，推出几栏给页头念：stepKind（步、命令、查询、目的）、stepTitle（那一句目的，或者命令、查询的名字）、是树上一步的另有 stepItem（它所在的业务事项的名字）；
 //   页头写「对着事项「名」里的这一步：那一句目的」或者「对着命令「名」，树上没有对着它的一步」；单开时没有这几栏，只写「对着 号」
 // asks 是画的时候没说清的，挂在出问题的这一屏上，在这页答：id 在一份小样里不重复；options 第一个是偏向；答了写 answer 和 answeredAt。
 //   小样上只钉没答的；答过的在右边一栏「问了什么」底下另列一组，写着答的是什么，带一个「改答案」，按了再摆出选项重新选（角色照着改了屏就把这条删掉，再有问题再问）
 // 工作台给的：
-//   MOCKUPS { 上下文: [小样] }：小样文件原样，加上 key（<上下文>/<主题>/<号>）、mockup（<主题>/<号>）、topicTitle、item、itemName、kind（段、事项）、name、whole?（没有分段的事项）、label、
+//   MOCKUPS { 上下文: [小样] }：小样文件原样，加上 key（<上下文>/<模块>/<号>）、mockup（<模块>/<号>）、topic 和 topicTitle（都是模块的名字；这两个键这一轮没有换名字）、item、itemName、kind（段、事项）、name、whole?（没有分段的事项）、label、
 //     itemIndex、unitIndex（左边栏照它排）、locked?（角色正在改这一份）；号不是一个派活的单位的带 unknown: true，name 是号本身。每一屏另带 sig（这一版的记号）
-//   UNITS { <上下文>/<主题>/<号>: { context, topic, topicTitle, item, itemName, goal, kind, name, whole?, label } }：所有派活的单位，没有小样的也列，按到指着别的小样的按钮时念得出是哪一段
+//   UNITS { <上下文>/<模块>/<号>: { context, topic, topicTitle, item, itemName, goal, kind, name, whole?, label } }：所有派活的单位，没有小样的也列，按到指着别的小样的按钮时念得出是哪一段
 //   MOCKS { 一屏的全称: 屏的 html }，OPEN { 一屏的全称: 没答的条数 }（没有就不列）
-// 地址：#<上下文>/<主题>/<号>/<屏 id>（视角从屏推出来）
-// 按「定下」= post('定下', { context, mockup: '<主题>/<号>', screen: 屏 id, sig })，这一屏记 decidedAt: 今天
+//   ENDS { 上下文: [端] }：这个系统有哪几个端。不止一个端的系统，每一屏标出它在哪个端上，左边栏里可以只看一个端的屏；只有一个端的系统不显示端
+// 地址：#<上下文>/<模块>/<号>/<屏 id>（视角从屏推出来）
+// 按「定下」= post('定下', { context, mockup: '<模块>/<号>', screen: 屏 id, sig })，这一屏记 decidedAt: 今天
 // sig 是工作台给每一屏带出来的「这一版的记号」，按的时候带回去：屏在页面开着的时候改过了，工作台不记、提示刷新。locked 是角色正在改这一份小样，这时候先按不了
-// 点问题卡上的一个选项或「另说」= post('答', { mockup: '<主题>/<号>', screen: 问题所在的屏 id, ask: 问题 id, context, text })，写回那条问题
+// 点问题卡上的一个选项或「另说」= post('答', { mockup: '<模块>/<号>', screen: 问题所在的屏 id, ask: 问题 id, context, text })，写回那条问题
 
-const CONTEXTS = DATA.CONTEXTS ?? ['报销系统', '差旅预订', '共享内核']
-// 单开时写死的样例照报销编：主题 r1「费用报销」的业务事项「费用报销的提交与支付」分三段（填单提交、审核、付款），另有撤回那一步不在哪一段里；
-// 主题 r2「部门预算」的业务事项「部门预算的设立与占用」没有分段。付款那一段的小样还没有出
-const UNIT = (topic, topicTitle, item, itemName, goal, kind, name, itemIndex, unitIndex, whole) => ({ context: '报销系统', topic, topicTitle, item, itemName, goal, kind, name, ...(whole ? { whole: true } : {}),
-  label: whole ? `${topicTitle} › ${itemName}` : `${topicTitle} › ${itemName} › ${name}`, itemIndex, unitIndex })
+const CONTEXTS = DATA.CONTEXTS ?? ['报销系统', '差旅预订']
+const ENDS = DATA.ENDS ?? { '报销系统': ['网页'], '差旅预订': ['网页'] }
+const endsOf = (cx) => ENDS[cx] ?? []
+const manyEnds = (cx) => endsOf(cx).length > 1
+// 左边栏里只看哪个端的屏：{ 上下文: 端 }，没记就是全部的端；只在这一次打开页面里有效，不存
+const endPick = {}
+const onEnd = (cx, sc) => !manyEnds(cx) || !endPick[cx] || sc.on === endPick[cx]
+// 单开时写死的样例照报销编：系统「报销系统」只有网页一个端。模块「费用报销」的业务事项「费用报销的提交与支付」分三段（填单提交、审核、付款），另有撤回那一步不在哪一段里；
+// 模块「部门预算」的业务事项「部门预算的设立与占用」没有分段。付款那一段的小样还没有出
+const UNIT = (module, item, itemName, goal, kind, name, itemIndex, unitIndex, whole) => ({ context: '报销系统', topic: module, topicTitle: module, item, itemName, goal, kind, name, ...(whole ? { whole: true } : {}),
+  label: whole ? `${module} › ${itemName}` : `${module} › ${itemName} › ${name}`, itemIndex, unitIndex })
 const UNITS = DATA.UNITS ?? {
-  '报销系统/r1/g-1.1': UNIT('r1', '费用报销', 'g-1', '费用报销的提交与支付', 'g-1.1', '段', '填单提交', 0, 0),
-  '报销系统/r1/g-1.2': UNIT('r1', '费用报销', 'g-1', '费用报销的提交与支付', 'g-1.2', '段', '审核', 0, 1),
-  '报销系统/r1/g-1.3': UNIT('r1', '费用报销', 'g-1', '费用报销的提交与支付', 'g-1.3', '段', '付款', 0, 2),
-  '报销系统/r1/g-1': UNIT('r1', '费用报销', 'g-1', '费用报销的提交与支付', 'g-1', '事项', '不在哪一段里的几步', 0, 3),
-  '报销系统/r2/g-1': UNIT('r2', '部门预算', 'g-1', '部门预算的设立与占用', 'g-1', '事项', '部门预算的设立与占用', 0, 0, true) }
+  '报销系统/费用报销/g-1.1': UNIT('费用报销', 'g-1', '费用报销的提交与支付', 'g-1.1', '段', '填单提交', 0, 0),
+  '报销系统/费用报销/g-1.2': UNIT('费用报销', 'g-1', '费用报销的提交与支付', 'g-1.2', '段', '审核', 0, 1),
+  '报销系统/费用报销/g-1.3': UNIT('费用报销', 'g-1', '费用报销的提交与支付', 'g-1.3', '段', '付款', 0, 2),
+  '报销系统/费用报销/g-1': UNIT('费用报销', 'g-1', '费用报销的提交与支付', 'g-1', '事项', '不在哪一段里的几步', 0, 3),
+  '报销系统/部门预算/g-1': UNIT('部门预算', 'g-1', '部门预算的设立与占用', 'g-1', '事项', '部门预算的设立与占用', 0, 0, true) }
 // 单开时的小样：照 UNITS 补上工作台会加的那几栏
-const SAMPLE_MOCKUP = (key, views) => { const u = UNITS[key]; return { topic: u.topic, goal: u.goal, views, key, mockup: u.topic + '/' + u.goal, topicTitle: u.topicTitle, item: u.item, itemName: u.itemName, kind: u.kind, name: u.name, ...(u.whole ? { whole: true } : {}), label: u.label, itemIndex: u.itemIndex, unitIndex: u.unitIndex } }
+const SAMPLE_MOCKUP = (key, views) => { const u = UNITS[key]; return { module: u.topic, goal: u.goal, views, key, mockup: u.topic + '/' + u.goal, topic: u.topic, topicTitle: u.topicTitle, item: u.item, itemName: u.itemName, kind: u.kind, name: u.name, ...(u.whole ? { whole: true } : {}), label: u.label, itemIndex: u.itemIndex, unitIndex: u.unitIndex } }
 const MOCKUPS = DATA.MOCKUPS ?? {
   '报销系统': [
-    SAMPLE_MOCKUP('报销系统/r1/g-1.1', [
+    SAMPLE_MOCKUP('报销系统/费用报销/g-1.1', [
       { who: '申请人', screens: [
-        { id: 'fill', title: '填一张报销单', file: 'fill.html', step: 'g-1.1.1', decidedAt: '2026-12-08',
+        { id: 'fill', on: '网页', title: '填一张报销单', file: 'fill.html', step: 'g-1.1.1', decidedAt: '2026-12-08',
           shows: ['出差事由', '每一行费用：日期、类别、金额', '发票影像'],
           does: [{ act: '提交', to: 'sent' }] },
-        { id: 'sent', title: '交上去了', file: 'sent.html', step: 'g-1.1.2', decidedAt: '2026-12-08',
+        { id: 'sent', on: '网页', title: '交上去了', file: 'sent.html', step: 'g-1.1.2', decidedAt: '2026-12-08',
           shows: ['报销单号', '合计金额', '现在在谁那里审'],
-          does: [{ act: '等经理审', to: '报销系统/r1/g-1.2', note: '这一段走完，交给部门经理审核' }] } ] } ]),
-    SAMPLE_MOCKUP('报销系统/r1/g-1.2', [
+          does: [{ act: '等经理审', to: '报销系统/费用报销/g-1.2', note: '这一段走完，交给部门经理审核' }] } ] } ]),
+    SAMPLE_MOCKUP('报销系统/费用报销/g-1.2', [
       { who: '部门经理', screens: [
-        { id: 'todo', title: '我名下待审的报销单', file: 'todo.html', step: 'g-1.2.1', decidedAt: '2026-12-08',
+        { id: 'todo', on: '网页', title: '我名下待审的报销单', file: 'todo.html', step: 'g-1.2.1', decidedAt: '2026-12-08',
           shows: ['申请人', '金额', '交上来的日子'],
           does: [{ act: '点一张', to: 'approve' }],
           asks: [{ id: 'a-3', q: '待审的单子按交上来的先后排吗？', lean: '先交的排在上面' }] },
-        { id: 'approve', title: '审一张报销单', file: 'approve.html', step: 'g-1.2.2',
+        { id: 'approve', on: '网页', title: '审一张报销单', file: 'approve.html', step: 'g-1.2.2',
           shows: ['每一行费用', '发票影像'],
-          does: [{ act: '通过', to: '报销系统/r1/g-1.3', note: '这一段走完，交给出纳付款' }, { act: '退回', to: '完', note: '申请人改好重新交，从填单提交那一段重新走' }],
+          does: [{ act: '通过', to: '报销系统/费用报销/g-1.3', note: '这一段走完，交给出纳付款' }, { act: '退回', to: '完', note: '申请人改好重新交，从填单提交那一段重新走' }],
           asks: [
             { id: 'a-1', q: '退回的时候一定要写原因吗？', lean: '一定要写', options: ['一定要写', '可以不写'] },
             { id: 'a-2', q: '一张单子里有一行不对，能只退回那一行吗？', lean: '整张退回', options: ['整张退回', '可以只退回一行'] } ] } ] } ]),
-    SAMPLE_MOCKUP('报销系统/r1/g-1', [
+    SAMPLE_MOCKUP('报销系统/费用报销/g-1', [
       { who: '申请人', screens: [
-        { id: 'mine', title: '我交的报销单', file: 'mine.html', step: 'g-1.4',
+        { id: 'mine', on: '网页', title: '我交的报销单', file: 'mine.html', step: 'g-1.4',
           shows: ['报销单号', '金额', '走到哪一步了'],
           does: [{ act: '撤回', to: 'withdraw' }] },
-        { id: 'withdraw', title: '撤回一张报销单', file: 'withdraw.html', step: 'g-1.4',
+        { id: 'withdraw', on: '网页', title: '撤回一张报销单', file: 'withdraw.html', step: 'g-1.4',
           shows: ['这一张报销单', '撤回以后它去哪'],
           does: [{ act: '确认撤回', to: '完', note: '单子回到草稿，改好了从填单提交那一段重新交' }, { act: '不撤了', to: 'mine' }] } ] } ]),
-    SAMPLE_MOCKUP('报销系统/r2/g-1', [
+    SAMPLE_MOCKUP('报销系统/部门预算/g-1', [
       { who: '财务', screens: [
-        { id: 'set', title: '设一个部门的年度预算', file: 'set.html', step: 'g-1.1', decidedAt: '2026-12-07',
+        { id: 'set', on: '网页', title: '设一个部门的年度预算', file: 'set.html', step: 'g-1.1', decidedAt: '2026-12-07',
           shows: ['部门', '年度', '预算金额'],
           does: [{ act: '保存', to: 'list' }] },
-        { id: 'list', title: '各部门的预算', file: 'list.html', step: 'q-1',
+        { id: 'list', on: '网页', title: '各部门的预算', file: 'list.html', step: 'q-1',
           shows: ['部门', '预算', '已占用', '还剩'],
           does: [{ act: '再设一个', to: 'set' }, { act: '给部门经理看', to: 'budget', note: '交给部门经理' }] } ] },
       { who: '部门经理', screens: [
-        { id: 'budget', title: '我部门的预算还剩多少', file: 'budget.html', step: 'q-2',
+        { id: 'budget', on: '网页', title: '我部门的预算还剩多少', file: 'budget.html', step: 'q-2',
           shows: ['今年的预算', '已占用', '还剩'],
           does: [{ act: '看明细', to: '完' }],
           asks: [{ id: 'a-1', q: '已经交上来、还没付的报销单，算不算占用了预算？', lean: '算占用', options: ['算占用', '付了才算'] }] } ] } ]) ] }
 
-// 屏的 html 写死在这里，键是一屏的全称 <上下文>/<主题>/<号>/<屏 id>；工作台里 DATA.MOCKS 从文件读进来，一样的键。这里写死的样例是粗线条的（系统字体、白底），一屏一件事，顶上一行写谁在用
+// 屏的 html 写死在这里，键是一屏的全称 <上下文>/<模块>/<号>/<屏 id>；工作台里 DATA.MOCKS 从文件读进来，一样的键。这里写死的样例是粗线条的（系统字体、白底），一屏一件事，顶上一行写谁在用
 const MOCK_CSS = '<style>body{margin:0;padding:18px 24px;background:#fff;color:#222;font:14px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}h1{font-size:16px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid #ddd;font-weight:600}h1 i{font-style:normal;color:#888;font-weight:400;margin-right:8px}table{border-collapse:collapse;width:100%;margin-bottom:16px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e5e5e5}th{color:#666;font-weight:600;font-size:12px}label{display:block;margin:0 0 10px;color:#444}label span{display:block;font-size:12px;color:#777}input,select{font:inherit;padding:4px 6px;border:1px solid #bbb;border-radius:3px;min-width:260px;background:#fff;color:#222}input[readonly]{background:#f3f3f3;color:#555}.row{display:flex;gap:8px;align-items:center;margin-top:16px}.btn{display:inline-block;padding:5px 14px;border:1px solid #333;border-radius:4px;color:#222;background:#fff;text-decoration:none}.btn.pri{background:#222;color:#fff}.btn.sm{padding:2px 10px;font-size:12px}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 16px}dt{color:#777;font-size:12px;padding-top:3px}dd{margin:0}.box{border:1px solid #ddd;border-radius:3px;padding:10px 14px;margin-bottom:12px}.box h2{font-size:13px;margin:0 0 6px;color:#666}.chk{display:inline-block;margin-right:14px}.big{font-size:22px;font-weight:600}.muted{color:#777;font-size:12px}</style>'
 const mockDoc = (body) => '<!doctype html><html lang="zh"><head><meta charset="utf-8">' + MOCK_CSS + '</head><body>' + body + '</body></html>'
 const MOCKS = DATA.MOCKS ?? {
-  '报销系统/r1/g-1.1/fill': mockDoc(`<h1><i>申请人</i>填一张报销单</h1>
+  '报销系统/费用报销/g-1.1/fill': mockDoc(`<h1><i>申请人</i>填一张报销单</h1>
 <label><span>出差事由</span><input value="去上海见客户，三天"></label>
 <table><tr><th>日期</th><th>类别</th><th>金额</th><th>发票</th></tr>
 <tr><td>2026-12-01</td><td>机票</td><td>1,480.00 元</td><td>已附</td></tr>
 <tr><td>2026-12-01</td><td>酒店（两晚）</td><td>1,360.00 元</td><td>已附</td></tr>
 <tr><td>2026-12-02</td><td>打车</td><td>360.00 元</td><td>已附</td></tr></table>
 <div class="row"><a class="btn pri" href="#go:sent">提交</a><span class="muted">合计 3,200.00 元</span></div>`),
-  '报销系统/r1/g-1.1/sent': mockDoc(`<h1><i>申请人</i>交上去了</h1>
+  '报销系统/费用报销/g-1.1/sent': mockDoc(`<h1><i>申请人</i>交上去了</h1>
 <div class="box"><h2>这一张报销单</h2><dl><dt>报销单号</dt><dd>BX-2026-0147</dd><dt>合计</dt><dd>3,200.00 元</dd><dt>现在在谁那里审</dt><dd>部门经理 陈经理</dd></dl></div>
-<div class="row"><a class="btn pri" href="#go:报销系统/r1/g-1.2">等经理审</a><span class="muted">交给部门经理审核</span></div>`),
-  '报销系统/r1/g-1.2/todo': mockDoc(`<h1><i>部门经理</i>我名下待审的报销单</h1>
+<div class="row"><a class="btn pri" href="#go:报销系统/费用报销/g-1.2">等经理审</a><span class="muted">交给部门经理审核</span></div>`),
+  '报销系统/费用报销/g-1.2/todo': mockDoc(`<h1><i>部门经理</i>我名下待审的报销单</h1>
 <table data-ask="a-3"><tr><th>申请人</th><th>金额</th><th>交上来的日子</th><th></th></tr>
 <tr><td>小王</td><td>3,200.00 元</td><td>2026-12-03</td><td><a class="btn pri sm" href="#go:approve">审</a></td></tr>
 <tr><td>小李</td><td>460.00 元</td><td>2026-12-04</td><td><a class="btn pri sm" href="#go:approve">审</a></td></tr></table>`),
-  '报销系统/r1/g-1.2/approve': mockDoc(`<h1><i>部门经理</i>审一张报销单</h1>
+  '报销系统/费用报销/g-1.2/approve': mockDoc(`<h1><i>部门经理</i>审一张报销单</h1>
 <div class="box"><h2>小王 · BX-2026-0147 · 3,200.00 元</h2><table data-ask="a-2"><tr><th>日期</th><th>类别</th><th>金额</th><th>发票影像</th></tr>
 <tr><td>2026-12-01</td><td>机票</td><td>1,480.00 元</td><td>看</td></tr>
 <tr><td>2026-12-01</td><td>酒店（两晚）</td><td>1,360.00 元</td><td>看</td></tr>
 <tr><td>2026-12-02</td><td>打车</td><td>360.00 元</td><td>看</td></tr></table></div>
 <label><span>退回的原因</span><input placeholder="退回时写给申请人" data-ask="a-1"></label>
-<div class="row"><a class="btn pri" href="#go:报销系统/r1/g-1.3">通过</a><a class="btn" href="#go:完">退回</a></div>`),
-  '报销系统/r1/g-1/mine': mockDoc(`<h1><i>申请人</i>我交的报销单</h1>
+<div class="row"><a class="btn pri" href="#go:报销系统/费用报销/g-1.3">通过</a><a class="btn" href="#go:完">退回</a></div>`),
+  '报销系统/费用报销/g-1/mine': mockDoc(`<h1><i>申请人</i>我交的报销单</h1>
 <table><tr><th>报销单号</th><th>金额</th><th>走到哪一步了</th><th></th></tr>
 <tr><td>BX-2026-0147</td><td>3,200.00 元</td><td>等部门经理审</td><td><a class="btn sm" href="#go:withdraw">撤回</a></td></tr>
 <tr><td>BX-2026-0102</td><td>520.00 元</td><td>已付款</td><td></td></tr></table>`),
-  '报销系统/r1/g-1/withdraw': mockDoc(`<h1><i>申请人</i>撤回一张报销单</h1>
+  '报销系统/费用报销/g-1/withdraw': mockDoc(`<h1><i>申请人</i>撤回一张报销单</h1>
 <div class="box"><h2>BX-2026-0147 · 3,200.00 元</h2><dl><dt>现在</dt><dd>等部门经理审</dd><dt>撤回以后</dt><dd>回到草稿，改好了重新提交</dd></dl></div>
 <div class="row"><a class="btn pri" href="#go:完">确认撤回</a><a class="btn" href="#go:mine">不撤了</a></div>`),
-  '报销系统/r2/g-1/set': mockDoc(`<h1><i>财务</i>设一个部门的年度预算</h1>
+  '报销系统/部门预算/g-1/set': mockDoc(`<h1><i>财务</i>设一个部门的年度预算</h1>
 <label><span>部门</span><select><option>市场部</option><option>研发部</option></select></label>
 <label><span>年度</span><input value="2027"></label>
 <label><span>预算金额</span><input value="120,000.00 元"></label>
 <div class="row"><a class="btn pri" href="#go:list">保存</a></div>`),
-  '报销系统/r2/g-1/list': mockDoc(`<h1><i>财务</i>各部门的预算</h1>
+  '报销系统/部门预算/g-1/list': mockDoc(`<h1><i>财务</i>各部门的预算</h1>
 <table><tr><th>部门</th><th>预算</th><th>已占用</th><th>还剩</th></tr>
 <tr><td>市场部</td><td>120,000.00 元</td><td>38,400.00 元</td><td>81,600.00 元</td></tr>
 <tr><td>研发部</td><td>80,000.00 元</td><td>12,000.00 元</td><td>68,000.00 元</td></tr></table>
 <div class="row"><a class="btn" href="#go:set">再设一个</a><a class="btn" href="#go:budget">给部门经理看</a><span class="muted">交给部门经理</span></div>`),
-  '报销系统/r2/g-1/budget': mockDoc(`<h1><i>部门经理</i>市场部 2027 年的预算</h1>
+  '报销系统/部门预算/g-1/budget': mockDoc(`<h1><i>部门经理</i>市场部 2027 年的预算</h1>
 <div class="box"><h2>还剩多少</h2><dl><dt>今年的预算</dt><dd>120,000.00 元</dd><dt>已占用</dt><dd data-ask="a-1">38,400.00 元</dd><dt>还剩</dt><dd><span class="big">81,600.00 元</span></dd></dl></div>
 <div class="row"><a class="btn pri" href="#go:完">看明细</a><span class="muted">每一笔占用是哪张报销单</span></div>`) }
 
@@ -346,20 +365,21 @@ const NUM = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩
 const num = (i) => NUM[i] ?? `${i + 1}.`
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-// 每一份小样带 path（<主题>/<号>，地址里接在上下文后面的那一截）
-for (const cx of Object.keys(MOCKUPS)) for (const m of MOCKUPS[cx] ?? []) m.path = m.mockup ?? m.topic + '/' + m.goal
+// 每一份小样带 path（<模块>/<号>，地址里接在上下文后面的那一截）
+// moduleAt 是它所在的模块在这个系统里排第几：照工作台给的先后（模块的文件夹的先后）
+for (const cx of Object.keys(MOCKUPS)) { const seen = []; for (const m of MOCKUPS[cx] ?? []) { m.path = m.mockup ?? m.topic + '/' + m.goal; if (!seen.includes(m.topic)) seen.push(m.topic); m.moduleAt = seen.indexOf(m.topic) } }
 const viewsOf = (m) => (m.views ?? []).filter((v) => (v.screens ?? []).length)
 const screensOf = (m) => viewsOf(m).flatMap((v) => v.screens)                       // 这一份所有视角的屏
 const firstOf = (m) => viewsOf(m)[0].screens[0].id                                   // 进一份小样默认进第一个视角第一屏
 const cmp = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'zh', { numeric: true })
-// 左边栏和默认进哪一份都照树上的先后：主题，事项在主题里的先后，派活的单位在事项里的先后；树上找不到的那一份排在它那个主题的最后
-const byTree = (a, b) => cmp(a.topic, b.topic) || (a.unknown ? 1 : 0) - (b.unknown ? 1 : 0) || (a.itemIndex ?? 0) - (b.itemIndex ?? 0) || (a.unitIndex ?? 0) - (b.unitIndex ?? 0) || cmp(a.goal, b.goal)
+// 左边栏和默认进哪一份都照这个先后：模块照工作台给的先后，事项在模块里的先后，派活的单位在事项里的先后；树上找不到的那一份排在它那个模块的最后
+const byTree = (a, b) => a.moduleAt - b.moduleAt || (a.unknown ? 1 : 0) - (b.unknown ? 1 : 0) || (a.itemIndex ?? 0) - (b.itemIndex ?? 0) || (a.unitIndex ?? 0) - (b.unitIndex ?? 0) || cmp(a.goal, b.goal)
 const mockupsOf = (cx) => (MOCKUPS[cx] ?? []).filter((m) => screensOf(m).length).sort(byTree)
 const itemOf = (m) => (m.unknown ? '?' + m.goal : m.item)
 
-// 上下文：左边栏第一层；地址 #<上下文>/<主题>/<号>/<屏 id>，视角不进地址，从屏 id 推出来（屏 id 在一份小样里不重复）
+// 上下文：左边栏第一层；地址 #<上下文>/<模块>/<号>/<屏 id>，视角不进地址，从屏 id 推出来（屏 id 在一份小样里不重复）
 let context = CONTEXTS.find((c) => mockupsOf(c).length) ?? CONTEXTS[0]   // 地址里没写上下文：第一个有小样的上下文
-let view = ''          // 地址里上下文后面的那一截：'<主题>/<号>/<屏 id>'
+let view = ''          // 地址里上下文后面的那一截：'<模块>/<号>/<屏 id>'
 let finished = false   // 小样里按到了「完」
 let missing = null     // 小样里按到了指着别的小样的按钮，那一份还没有出：{ act, name }
 // 「问了什么」的抽屉开着没有：记在这个标签页里（sessionStorage），答一条重载以后照旧开着
@@ -375,7 +395,7 @@ const dfltOf = (cx) => { const m = mockupsOf(cx)[0]; return m ? m.path + '/' + f
 const viewOf = (m, id) => viewsOf(m).find((v) => v.screens.some((s) => s.id === id)) ?? null   // 屏在哪个视角
 const parseHash = () => { const h = decodeURIComponent(location.hash.slice(1)); const i = h.indexOf('/'); const cx = i > 0 ? h.slice(0, i) : h; return CONTEXTS.includes(cx) ? { cx, v: (i > 0 ? h.slice(i + 1) : '') || dfltOf(cx) } : { cx: context, v: h || dfltOf(context) } }
 const go = (v) => { location.hash = context + '/' + v }
-// 当前看的：小样、视角、屏、屏在本视角里的序号。照 <主题>/<号> 认；认不出就进这个上下文的第一份，屏不在就进第一个视角第一屏
+// 当前看的：小样、视角、屏、屏在本视角里的序号。照 <模块>/<号> 认；认不出就进这个上下文的第一份，屏不在就进第一个视角第一屏
 function current() {
   const p = view.split('/')
   const m = p.length >= 2 ? mockupsOf(context).find((x) => x.path === p[0] + '/' + p[1]) : null
@@ -393,20 +413,21 @@ const scNum = (vw, id) => { const i = vw.screens.findIndex((s) => s.id === id); 
 // 下一屏照 does 的 to 走：第一个指向本视角里别的屏的（指到别的视角的是交棒，指到别的小样的是下一段，都不算下一屏）；上一屏是本视角前面哪一屏的 does 指到这里
 const nextOf = (vw, sc) => sc.does.find((d) => d.to !== '完' && d.to !== sc.id && vw.screens.some((s) => s.id === d.to))?.to ?? null
 const prevOf = (vw, i) => { for (let k = i - 1; k >= 0; k--) if (vw.screens[k].does.some((d) => d.to === vw.screens[i].id)) return vw.screens[k].id; return null }
-const decidedCount = (m) => screensOf(m).filter((s) => s.decidedAt).length
-const undecidedOf = (ms) => ms.reduce((t, m) => t + screensOf(m).length - decidedCount(m), 0)   // 这几份小样里还没定下的屏数
-// 还没答的问题条数：工作台注入 DATA.OPEN（键是一屏的全称 <上下文>/<主题>/<号>/<屏 id>）；单开时（或单开里答了一条之后）从小样里数
+// ok 是只数哪些屏（左边栏只看一个端的时候只数那个端的屏），不给就全数
+const decidedCount = (m, ok = () => true) => screensOf(m).filter((s) => ok(s) && s.decidedAt).length
+const undecidedOf = (ms, ok = () => true) => ms.reduce((t, m) => t + screensOf(m).filter((s) => ok(s) && !s.decidedAt).length, 0)   // 这几份小样里还没定下的屏数
+// 还没答的问题条数：工作台注入 DATA.OPEN（键是一屏的全称 <上下文>/<模块>/<号>/<屏 id>）；单开时（或单开里答了一条之后）从小样里数
 const openIn = (sc) => asksOf(sc).length
 const openOfScreen = (m, sc) => DATA.OPEN ? (DATA.OPEN[m.key + '/' + sc.id] ?? 0) : openIn(sc)
-const openOf = (ms) => ms.reduce((t, m) => t + screensOf(m).reduce((u, sc) => u + openOfScreen(m, sc), 0), 0)
+const openOf = (ms, ok = () => true) => ms.reduce((t, m) => t + screensOf(m).filter(ok).reduce((u, sc) => u + openOfScreen(m, sc), 0), 0)
 const dot = (n) => n ? `<i class="open" title="${n} 条没答">${n}</i>` : ''
 
-// 一个派活的单位念出来的名字：没有分段的事项念事项名；一段念段名，不在这个业务事项里的前面带事项名，不在这个主题里的再带主题名，不在这个上下文里的再带上下文
+// 一个派活的单位念出来的名字：没有分段的事项念事项名；一段念段名，不在这个业务事项里的前面带事项名，不在这个模块里的再带模块名，不在这个上下文里的再带上下文
 function unitName(u, here) {
   const cx = u.context ?? String(u.key).split('/')[0]
-  const sameTopic = !!here && cx === context && u.topic === here.topic
-  let s = u.whole ? u.itemName ?? u.name : u.unknown ? u.name : sameTopic && u.item === here.item ? u.name : `${u.itemName} › ${u.name}`
-  if (!sameTopic) s = `${u.topicTitle ?? u.topic} › ${s}`
+  const sameModule = !!here && cx === context && u.topic === here.topic
+  let s = u.whole ? u.itemName ?? u.name : u.unknown ? u.name : sameModule && u.item === here.item ? u.name : `${u.itemName} › ${u.name}`
+  if (!sameModule) s = `${u.topicTitle ?? u.topic} › ${s}`
   if (cx !== context) s = `${cx} › ${s}`
   return s
 }
@@ -420,66 +441,89 @@ function crossOf(to, here) {
 }
 
 // 左边栏的折叠：有下一层的行前面一个三角，点三角折起/展开下面那一层；正在看的那一串上的行，点那一行本身也是折/展。
-// navOpen 只记手动折过的（键 'T:<上下文>/<主题>'、'I:<上下文>/<主题>/<事项>'、'U:<派活的单位的键>'、'V:<派活的单位的键>/<视角>' → true/false），只在这一次打开页面里有效，不存。
-// 没记的：正在看的那一串（主题、事项、派活的单位）才展开，视角都展开。切到一份小样时，那一串上被手动折着的行打开；别的保持手动设的样子
+// navOpen 只记手动折过的（键 'M:<上下文>/<模块>'、'I:<上下文>/<模块>/<事项>'、'U:<派活的单位的键>'、'V:<派活的单位的键>/<视角>' → true/false），只在这一次打开页面里有效，不存。
+// 没记的：正在看的那一串（模块、事项、派活的单位）才展开，视角都展开。切到一份小样时，那一串上被手动折着的行打开；别的保持手动设的样子
 const navOpen = {}
 let navAt = []   // 上一次画左边栏时正在看的那一串，切换时才去打开新的
 const tri = (key, open) => `<span class="tri" data-tg="1" data-key="${esc(key)}" data-open="${open ? 1 : 0}" title="${open ? '收起' : '展开'}">${open ? '▾' : '▸'}</span>`
-const PAD = (d) => 18 + d * 12   // 第几层缩进多少
-// 主题、事项、派活的单位那一行：三角、名字（可折行）、红点、已定几屏。on 是正在看的这一份（亮），at 是正在看的那一串上别的行（加粗）
-// nd 是这一行下面还没定下的屏数：带「已定几屏」的那一行（段）没定全时换成提醒的颜色；不带的（主题、事项折着）写「N 屏未定」
+// 第几层缩进多少：照 lib/shell.css 里 nav 上的两个变量算（--nr-base 是最外一层从哪里开始，--nr-step 是每一层缩进多少），不写死像素。
+// 系统那一行在最外一层，模块那一行（d 是 0）比它深一层；extra 是这一行自己再多让出来的几个像素
+const PAD = (d, extra = 0) => `calc(var(--nr-base) + var(--nr-step) * ${d + 1}${extra ? ' + ' + extra + 'px' : ''})`
+// 模块、事项、派活的单位那一行：三角、名字（可折行）、红点、已定几屏。on 是正在看的这一份（亮），at 是正在看的那一串上别的行（加粗）
+// nd 是这一行下面还没定下的屏数：带「已定几屏」的那一行（段）没定全时换成提醒的颜色；不带的（模块、事项折着）写「N 屏未定」
 function rowOf({ href, d, key, open, on, at, text, n, dc, nd }) {
   const self = on || at ? ` data-tg="1" data-key="${esc(key)}" data-open="${open ? 1 : 0}"` : ''
-  return `<a href="#${esc(href)}" class="sub tr${on ? ' on' : at ? ' at' : ''}" style="padding-left:${PAD(d)}px"${self}>${tri(key, open)}<span class="t">${text}</span>${dot(n)}${dc != null ? `<span class="dc${nd ? ' nd' : ''}" title="已定几屏">${dc}</span>` : nd ? `<span class="dc nd" title="里面有 ${nd} 屏还没定下">${nd} 屏未定</span>` : ''}</a>`
+  return `<a href="#${esc(href)}" class="sub tr${on ? ' on' : at ? ' at' : ''}" style="padding-left:${PAD(d)}"${self}>${tri(key, open)}<span class="t">${text}</span>${dot(n)}${dc != null ? `<span class="dc${nd ? ' nd' : ''}" title="已定几屏">${dc}</span>` : nd ? `<span class="dc nd" title="里面有 ${nd} 屏还没定下">${nd} 屏未定</span>` : ''}</a>`
 }
-// 一份小样下面的视角和屏；d 是这一份那一行的层数。只有一个视角的不出视角那一层，屏直接挂在下面。
-// 视角那行折起来时带它下面各屏没答的红点；屏那行有没答的标红点加条数，定过的标 ✓ 和日期，没定的标「未定」
-function screensNav(m, d, cur) {
-  const onM = !!cur && cur.m === m
-  const scrRow = (s, i, dd) => `<a href="#${esc(m.path + '/' + s.id)}" class="sub2 scr${onM && cur.sc.id === s.id ? ' on' : ''}" style="padding-left:${PAD(dd) + 4}px"><small>${num(i)}</small>${esc(s.title)}${dot(openOfScreen(m, s))}${s.decidedAt ? `<i title="已定 ${esc(s.decidedAt)}">✓ ${esc(s.decidedAt.slice(5))}</i>` : '<i class="nd" title="还没定下：照着小样按一遍，按得通就按「定下」">未定</i>'}</a>`
+// 一份小样下面的视角和屏；d 是这一份那一行的层数，cx 是它所在的系统。只有一个视角的不出视角那一层，屏直接挂在下面。
+// 视角那行折起来时带它下面各屏没答的红点；屏那行有没答的标红点加条数，定过的标 ✓ 和日期，没定的标「未定」。
+// 系统有不止一个端：只看一个端的时候只列那个端的屏（屏的序号照旧是它在视角里的第几屏），一屏都不剩的视角不列；没有只看一个端的时候，屏的名字后面小字标它在哪个端上
+function screensNav(m, d, cur, cx) {
+  const onM = !!cur && cur.m === m, ok = (s) => onEnd(cx, s)
+  const endOf = (s) => manyEnds(cx) && !endPick[cx] && s.on ? `<em class="end" title="这一屏在「${esc(s.on)}」这个端上">${esc(s.on)}</em>` : ''
+  const scrRow = (s, i, dd) => `<a href="#${esc(m.path + '/' + s.id)}" class="sub2 scr${onM && cur.sc.id === s.id ? ' on' : ''}" style="padding-left:${PAD(dd, 4)}"><small>${num(i)}</small>${esc(s.title)}${endOf(s)}${dot(openOfScreen(m, s))}${s.decidedAt ? `<i title="已定 ${esc(s.decidedAt)}">✓ ${esc(s.decidedAt.slice(5))}</i>` : '<i class="nd" title="还没定下：照着小样按一遍，按得通就按「定下」">未定</i>'}</a>`
+  const rows = (v, dd) => v.screens.map((s, i) => (ok(s) ? scrRow(s, i, dd) : '')).join('')
   const vs = viewsOf(m)
-  if (vs.length === 1) return vs[0].screens.map((s, i) => scrRow(s, i, d + 1)).join('')
-  return vs.map((v) => {
+  if (vs.length === 1) return rows(vs[0], d + 1)
+  return vs.filter((v) => v.screens.some(ok)).map((v) => {
     const vk = 'V:' + m.key + '/' + v.who, vOpen = navOpen[vk] ?? true
-    const n = vOpen ? 0 : v.screens.reduce((t, s) => t + openOfScreen(m, s), 0)
-    return `<a href="#${esc(m.path + '/' + v.screens[0].id)}" class="sub2 vw${onM && cur.vw === v ? ' on' : ''}" style="padding-left:${PAD(d + 1) + 14}px">${tri(vk, vOpen)}${esc(v.who)}${dot(n)}</a>`
-      + (vOpen ? v.screens.map((s, i) => scrRow(s, i, d + 2)).join('') : '')
+    const n = vOpen ? 0 : v.screens.filter(ok).reduce((t, s) => t + openOfScreen(m, s), 0)
+    return `<a href="#${esc(m.path + '/' + v.screens.find(ok).id)}" class="sub2 vw${onM && cur.vw === v ? ' on' : ''}" style="padding-left:${PAD(d + 1, 14)}">${tri(vk, vOpen)}${esc(v.who)}${dot(n)}</a>`
+      + (vOpen ? rows(v, d + 2) : '')
   }).join('')
 }
+// 一个系统有不止一个端：左边栏这个系统下面第一行「只看」，一个端一个按钮，第一个是全部的端；只有一个端的系统没有这一行
+function endBar(cx) {
+  if (!manyEnds(cx)) return ''
+  return `<div class="ends" style="padding-left:${PAD(0)}"><span class="lbl">只看</span>${['', ...endsOf(cx)].map((e) => `<span class="ep${(endPick[cx] ?? '') === e ? ' on' : ''}" data-end="${esc(e)}" data-end-cx="${esc(cx)}" title="${e ? `左边栏里只列「${esc(e)}」这个端上的屏` : '左边栏里列所有的端上的屏'}">${e ? esc(e) : '全部的端'}</span>`).join('')}</div>`
+}
+// 点了「只看」里的一个：记下，左边栏重画。正在看的那一屏不在这个端上，就换到这个端上的第一屏（先在正在看的这一份小样里找，再照左边栏的先后找）；这个端上一屏都没有就留在原处
+function pickEnd(cx, end) {
+  if (end) endPick[cx] = end; else delete endPick[cx]
+  const c = cx === context ? current() : null
+  if (c && end && manyEnds(cx) && c.sc.on !== end) {
+    const hit = [c.m, ...mockupsOf(cx)].map((m) => ({ m, sc: screensOf(m).find((x) => x.on === end) })).find((x) => x.sc)
+    if (hit) { finished = false; missing = null; go(hit.m.path + '/' + hit.sc.id) }
+  }
+  Shell.nav()
+}
 
-// 左边栏：框架画上下文那一层；这页交每个上下文展开后的 主题 › 业务事项 › 段 › 视角 › 屏，右边小字几份小样，只列有小样的。
+// 左边栏：框架画系统那一层；这页交每个系统展开后的 模块 › 业务事项 › 段 › 视角 › 屏，右边小字几份小样，只列有小样的。
 // 没有分段的业务事项不出段那一层，事项那一行就是这一份小样；分了段的事项里不在哪一段里的几步，在段那一层列成一行「不在哪一段里的几步」。
-// 这一份那一行（段，或者没有分段的事项）带没答的红点（各屏之和）和已定几屏，折起来也照样显示；主题、事项那一行折起来时才带红点和「N 屏未定」。
-// 上下文那一行的小字也带「N 屏未定」：上下文折着的时候，人不点进去也看得到里面有屏等他定。
+// 这一份那一行（段，或者没有分段的事项）带没答的红点（各屏之和）和已定几屏，折起来也照样显示；模块、事项那一行折起来时才带红点和「N 屏未定」。
+// 系统那一行的小字也带「N 屏未定」：系统折着的时候，人不点进去也看得到里面有屏等他定。
+// 只看一个端的时候，下面只列在那个端上有屏的小样，红点和已定几屏也只数那个端的屏；系统那一行的小字照旧数全部
 Shell.init({ contexts: CONTEXTS, page: {
   badge: (cx) => { const n = mockupsOf(cx).length; return n ? `${n} 份小样` : '' },
   warn: (cx) => { const u = undecidedOf(mockupsOf(cx)); return u ? `${u} 屏未定` : '' },
   items: (cx) => {
-    const ms = mockupsOf(cx)
-    if (!ms.length) return ''
+    if (!mockupsOf(cx).length) return ''
+    const ok = (s) => onEnd(cx, s), first = (m) => screensOf(m).find(ok).id
+    const ms = mockupsOf(cx).filter((m) => screensOf(m).some(ok))
+    if (!ms.length) return endBar(cx) + Shell.line('这个端上还没有屏', true)
     const cur = cx === context ? current() : null
-    const path = !cur ? [] : ['T:' + cx + '/' + cur.m.topic, 'I:' + cx + '/' + cur.m.topic + '/' + itemOf(cur.m), 'U:' + cur.m.key]
+    const path = !cur ? [] : ['M:' + cx + '/' + cur.m.topic, 'I:' + cx + '/' + cur.m.topic + '/' + itemOf(cur.m), 'U:' + cur.m.key]
     if (cur) { for (const k of path) if (!navAt.includes(k) && navOpen[k] === false) delete navOpen[k]; navAt = path }
     const isOpen = (k) => navOpen[k] ?? path.includes(k)
     const isOn = (m) => !!cur && cur.m === m
-    // 照主题、事项分组，组里照树上的先后
+    // 照模块、事项分组，组里照树上的先后
     const groups = []
     for (const m of ms) {
-      let g = groups.find((x) => x.topic === m.topic); if (!g) groups.push(g = { topic: m.topic, title: m.topicTitle ?? m.topic, items: [] })
+      let g = groups.find((x) => x.module === m.topic); if (!g) groups.push(g = { module: m.topic, title: m.topicTitle ?? m.topic, items: [] })
       const id = itemOf(m); let it = g.items.find((x) => x.id === id); if (!it) g.items.push(it = { id, ms: [] })
       it.ms.push(m)
     }
-    const unitRow = (m, d, key, text) => rowOf({ href: m.path + '/' + firstOf(m), d, key, open: isOpen(key), on: isOn(m), text, n: openOf([m]), dc: decidedCount(m) + '/' + screensOf(m).length, nd: undecidedOf([m]) }) + (isOpen(key) ? screensNav(m, d, cur) : '')
-    return groups.map((g) => {
-      const tk = 'T:' + cx + '/' + g.topic, all = g.items.flatMap((it) => it.ms), tOpen = isOpen(tk)
-      const head = rowOf({ href: all[0].path + '/' + firstOf(all[0]), d: 0, key: tk, open: tOpen, at: path.includes(tk), text: esc(g.title), n: tOpen ? 0 : openOf(all), nd: tOpen ? 0 : undecidedOf(all) })
-      if (!tOpen) return head
+    const unitRow = (m, d, key, text) => rowOf({ href: m.path + '/' + first(m), d, key, open: isOpen(key), on: isOn(m), text, n: openOf([m], ok), dc: decidedCount(m, ok) + '/' + screensOf(m).filter(ok).length, nd: undecidedOf([m], ok) }) + (isOpen(key) ? screensNav(m, d, cur, cx) : '')
+    return endBar(cx) + groups.map((g) => {
+      const mk = 'M:' + cx + '/' + g.module, all = g.items.flatMap((it) => it.ms), mOpen = isOpen(mk)
+      const head = rowOf({ href: all[0].path + '/' + first(all[0]), d: 0, key: mk, open: mOpen, at: path.includes(mk), text: esc(g.title), n: mOpen ? 0 : openOf(all, ok), nd: mOpen ? 0 : undecidedOf(all, ok) })
+      if (!mOpen) return head
       return head + g.items.map((it) => {
-        const ik = 'I:' + cx + '/' + g.topic + '/' + it.id, m0 = it.ms[0]
+        const ik = 'I:' + cx + '/' + g.module + '/' + it.id, m0 = it.ms[0]
         // 没有分段的事项、树上找不到的那一份：只有一份小样，不出段那一层，事项那一行就是这一份
         if (it.ms.length === 1 && (m0.whole || m0.unknown)) return unitRow(m0, 1, ik, m0.unknown ? `${esc(m0.goal)} <span class="mk">树上找不到这一段</span>` : esc(m0.itemName ?? m0.name))
         const iOpen = isOpen(ik)
-        return rowOf({ href: m0.path + '/' + firstOf(m0), d: 1, key: ik, open: iOpen, at: path.includes(ik), text: esc(m0.itemName ?? m0.item), n: iOpen ? 0 : openOf(it.ms), nd: iOpen ? 0 : undecidedOf(it.ms) })
+        return rowOf({ href: m0.path + '/' + first(m0), d: 1, key: ik, open: iOpen, at: path.includes(ik), text: esc(m0.itemName ?? m0.item), n: iOpen ? 0 : openOf(it.ms, ok), nd: iOpen ? 0 : undecidedOf(it.ms, ok) })
           + (iOpen ? it.ms.map((m) => unitRow(m, 2, 'U:' + m.key, esc(m.name))).join('') : '')
       }).join('')
     }).join('')
@@ -500,7 +544,7 @@ function viewsView(m, vw) {
 // 本视角的屏序列；上一屏下一屏只在本视角里走
 function seqView(vw, sc, i) {
   const ends = vw.screens.some((s) => s.does.some((d) => d.to === '完'))
-  const steps = vw.screens.map((s, k) => `<span class="step${s.id === sc.id && !finished ? ' on' : ''}" data-go="${esc(s.id)}">${num(k)} ${esc(s.title)}</span>`)
+  const steps = vw.screens.map((s, k) => `<span class="step${s.id === sc.id && !finished ? ' on' : ''}" data-go="${esc(s.id)}">${num(k)} ${esc(s.title)}${manyEnds(context) && s.on ? `<small>${esc(s.on)}</small>` : ''}</span>`)
   if (ends) steps.push(`<span class="step end${finished ? ' on' : ''}">完</span>`)
   const prev = prevOf(vw, i), next = nextOf(vw, sc)
   const t = (id) => vw.screens.find((s) => s.id === id)?.title ?? id
@@ -549,7 +593,7 @@ function sideView(m, vw, sc) {
     ${notesCard(m, sc)}
   </div>`
 }
-// 留言：人对着这一屏说的话（工作台从 界面/<主题>/<号>/留言.json 读进 m.notes）。没处理的在前；处理过的带 UI 设计回的那一句；改一条处理过的，它变回没处理
+// 留言：人对着这一屏说的话（工作台从 界面/<模块>/<号>/留言.json 读进 m.notes）。没处理的在前；处理过的带 UI 设计回的那一句；改一条处理过的，它变回没处理
 const noteOpen = (c) => !c.done || !!c.again
 function notesCard(m, sc) {
   const list = (m.notes ?? []).filter((c) => c.screen === sc.id).sort((a, b) => noteOpen(b) - noteOpen(a))
@@ -580,16 +624,18 @@ function pinBar(sc) {
   const n = asksOf(sc).length; if (!n) return ''
   return `<div class="pinbar">问题钉在小样上：${n} 条要问；没标位置的在右上角，点圆点答</div>`
 }
-// 页头：主题名 › 业务事项名 › 段名（没有分段的事项到事项名为止），后面小字是派活的单位的键，只作佐证
+// 页头：模块名 › 业务事项名 › 段名（没有分段的事项到事项名为止），后面小字是派活的单位的键，只作佐证
 function headOf(m) {
   const parts = [m.topicTitle ?? m.topic, ...(m.unknown ? [m.goal] : m.whole ? [m.itemName ?? m.name] : [m.itemName ?? m.item, m.name])]
   return parts.map((p, k) => k < parts.length - 1 ? `<span class="up">${esc(p)}</span><span class="sep">›</span>` : esc(p)).join('')
 }
 function render() {
+  const c = current()
+  // 左边栏正只看一个端，而要看的这一屏不在那个端上（照地址来的、小样里按过来的）：回到看全部的端，左边栏里才找得到它
+  if (c && endPick[context] && c.sc.on !== endPick[context]) delete endPick[context]
   Shell.current = context; Shell.nav()
   const main = document.getElementById('main')
-  const c = current()
-  if (!c) { main.innerHTML = `<h1>界面 <span class="kind">· ${esc(context)}</span></h1><p class="idle">还没有小样。UI 设计照段出小样，一段一份，放在 上下文/${esc(context)}/界面/&lt;主题&gt;/ 下。</p>`; return }
+  if (!c) { main.innerHTML = `<h1>界面 <span class="kind">· ${esc(context)}</span></h1><p class="idle">还没有小样。UI 设计照段出小样，一段一份，放在 上下文/${esc(context)}/界面/&lt;模块&gt;/ 下。</p>`; return }
   const { m, vw, sc, i } = c
   const src = MOCKS[m.key + '/' + sc.id]
   // 屏对着这一段里的哪一步：工作台推出来的几栏在就照它念，不在（单开、指不到）就只写号
@@ -601,7 +647,10 @@ function render() {
   const cnt = `<span class="cnt">已定 ${decidedCount(m)}/${screensOf(m).length} 屏</span>`
   const who = viewsOf(m).map((v) => `<span class="who">${esc(v.who)}</span>`).join(' ')
   const h1 = `<h1>${headOf(m)} <span class="key">${esc(m.key)}</span>${m.unknown ? '<span class="badge">树上找不到这一段</span>' : ''}${cnt}</h1>`
-  const sub = `${who} 一段是一个业务事项里办成一个阶段性目的的那几步${m.whole ? '；这个业务事项没有分段，整个当一段' : m.kind === '事项' && !m.unknown ? '；这几步不在哪一段里，多半是随时都可能进来的可选的一步，合起来出一份小样' : ''}。照着小样把操作按一遍：按得通就是这一屏说清了，按「定下」；按不通的改小样再按；哪一屏不对、冒出来的「那这个呢」，在右边一栏最下面的「留言」里写，或者在对话里说给指挥记下。`
+  // 系统有不止一个端：屏的标题后面标它在哪个端上；没有写的照实说
+  const endTag = !manyEnds(context) ? '' : sc.on ? `<span class="end" title="这一屏在「${esc(sc.on)}」这个端上">${esc(sc.on)}</span>` : '<span class="badge">这一屏没有写它在哪个端上</span>'
+  const endsSay = manyEnds(context) ? `这个系统有${endsOf(context).map(esc).join('、')}这 ${endsOf(context).length} 个端，每一屏标着它在哪个端上，左边栏里可以只看一个端上的屏。` : ''
+  const sub = `${who} 一段是一个业务事项里办成一个阶段性目的的那几步${m.whole ? '；这个业务事项没有分段，整个当一段' : m.kind === '事项' && !m.unknown ? '；这几步不在哪一段里，多半是随时都可能进来的可选的一步，合起来出一份小样' : ''}。照着小样把操作按一遍：按得通就是这一屏说清了，按「定下」；按不通的改小样再按；哪一屏不对、冒出来的「那这个呢」，在右边一栏最下面的「留言」里写，或者在对话里说给指挥记下。${endsSay}`
   const done = !finished ? '' : `<div class="done">这一段走完了：${esc(vw.who)}按到「${esc(endAct?.act ?? '')}」${endAct?.note ? '，' + esc(endAct.note) : ''}。<a href="#${esc(m.path + '/' + vw.screens[0].id)}">回第一屏 ›</a></div>`
   main.innerHTML = `${h1}
     <p class="sub">${sub}</p>
@@ -610,7 +659,7 @@ function render() {
     ${viewsView(m, vw)}
     ${seqView(vw, sc, i)}
     ${done}
-    <div class="scrhead"><span class="n">${num(i)}</span>${esc(sc.title)}${sc.step != null ? `<span class="stp">${esc(stepText(sc))}</span>` : ''}${gateView(sc, m)}</div>
+    <div class="scrhead"><span class="n">${num(i)}</span>${esc(sc.title)}${endTag}${sc.step != null ? `<span class="stp">${esc(stepText(sc))}</span>` : ''}${gateView(sc, m)}</div>
     <div class="stage">
       ${src ? `<div>${pinBar(sc)}<iframe class="mock" title="${esc(sc.title)}" srcdoc="${esc(src + injectFor(sc, flash))}" onload="try{this.style.height=Math.max(400,this.contentDocument.documentElement.scrollHeight+4)+'px'}catch(e){}"></iframe></div>` : `<div class="card idle">这一屏还没有小样文件（${esc(m.path + '/' + (sc.file ?? sc.id + '.html'))}）</div>`}
       ${sideView(m, vw, sc)}
@@ -628,7 +677,7 @@ function answerAsk(d) {
   item.answer = text; item.answeredAt = today()
   render()
 }
-// 页里的链接写成 #<主题>/<号>/<屏 id>，点的时候补上上下文；指到别的上下文、别的小样的写全称，照原样换地址。地址变了再 render
+// 页里的链接写成 #<模块>/<号>/<屏 id>，点的时候补上上下文；指到别的上下文、别的小样的写全称，照原样换地址。地址变了再 render
 function onHash() { const { cx, v } = parseHash(); if (cx !== context || v !== view) { context = cx; Shell.show(cx); view = v; finished = false; missing = null; render() } }
 function bind() {
   document.getElementById('main').addEventListener('click', (ev) => {
@@ -662,6 +711,12 @@ function bind() {
     // 序列里的步、视角切换、上一屏下一屏都带 data-go = 屏 id；指到别的视角的屏时视角跟着换
     const b = ev.target.closest('[data-go]')
     if (b && b.dataset.go) { const c = current(); finished = false; missing = null; if (b.dataset.go === c.sc.id) render(); else go(c.m.path + '/' + b.dataset.go) }
+  })
+  // 左边栏「只看」里的一个端：只在左边栏里筛，正在看的那一屏不在这个端上才换地址
+  document.addEventListener('click', (ev) => {
+    const t = ev.target.closest && ev.target.closest('[data-end]'); if (!t) return
+    ev.preventDefault(); ev.stopImmediatePropagation?.()
+    pickEnd(t.dataset.endCx, t.dataset.end)
   })
   // 左边栏的三角（和正在看的那一串上的行本身）：折/展，不换地址
   document.addEventListener('click', (ev) => {

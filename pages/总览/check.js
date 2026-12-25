@@ -45,13 +45,13 @@ const cases = [
   }],
   ['「现在」按 since 先后排', () => { if (!before('照审核那一段出小样', '往下写业务事项「审核结果通知申请人」</div>')) return false; T.SCENE.now.reverse(); render(); const ok = before('照审核那一段出小样', '往下写业务事项「审核结果通知申请人」</div>') && T.SCENE.now[0].role === '业务建模'; T.SCENE.now.reverse(); render(); return ok }],
   ['左边栏最上面一行「所有项目」，带项目个数', () => navHtml().startsWith('<a class="cx proj" href="#%E6%89%80%E6%9C%89%E9%A1%B9%E7%9B%AE" data-act="projects">所有项目<small>2 个项目</small></a>')],
-  ['左边栏按上下文：在干的一人一行写在做哪一步，几个等你答，定了做的段做完几个', () => { Shell.show('报销系统'); render(); return navHtml().includes('data-cx="报销系统"') && navHtml().includes('2 等你答') && navHtml().includes('▸</span>消息通知') && navHtml().includes('定了做的 <b>1</b> / 5 段做完') && navHtml().includes('在干</b> 照审核那一段出小样') && navHtml().includes('在干</b> 给主题「部门预算」') && !navHtml().includes('往下写业务事项') && (navHtml().match(/在干<\/b>/g) || []).length === 2 && !navHtml().includes('当期') }],
+  ['左边栏按上下文：在干的一人一行写在做哪一步，几个等你答，定了做的段做完几个', () => { Shell.show('报销系统'); render(); return navHtml().includes('data-cx="报销系统"') && navHtml().includes('2 等你答') && navHtml().includes('▸</span>消息通知') && navHtml().includes('定了做的 <b>1</b> / 5 段做完') && navHtml().includes('在干</b> 照审核那一段出小样') && navHtml().includes('在干</b> 给模块「部门预算」') && !navHtml().includes('往下写业务事项') && (navHtml().match(/在干<\/b>/g) || []).length === 2 && !navHtml().includes('当期') }],
   ['左边栏展开消息通知：定了做的业务事项还只列了、没有段', () => { Shell.show('消息通知'); render(); return navHtml().includes('▾</span>消息通知') && navHtml().includes('在干</b> 往下写业务事项「审核结果通知申请人」') && navHtml().includes('<div class="tn none">还没有定了做的段</div>') && (navHtml().match(/在干<\/b>/g) || []).length === 3 && navHtml().includes('消息通知<small>1 等你答</small>') && navHtml().includes('<b>1 个</b>等你答') }],
   ['泳道：五个角色加「你」，没有项目管理；今天没出现别的角色名，不画「别的」', () => ['业务建模', '架构', 'UI 设计', '软件工程师', '指挥', '你'].every((r) => main().includes(`>${r}</text>`)) && !main().includes('>项目管理</text>') && !main().includes('>别的</text>')
     && before('>指挥</text>', '>你</text>')],
   ['泳道：派出到交回一段条，提示里念出那一件活；你按的定下、指挥记的做完各一个绿菱形', () => count(/class="trip"/g) === 7 && count(/class="trip mark"/g) === 2
     && main().includes('12:10 定下 费用报销 › 费用报销的提交与支付 › 填单提交：填单提交 › 填写报销单') && main().includes('15:00 做完 费用报销 › 费用报销的提交与支付 › 填单提交：填单提交那一段')
-    && main().includes('15:20–还在跑（1 小时 0 分）费用报销 › 费用报销的提交与支付 › 审核：照审核那一段出小样') && main().includes('部门预算：给主题「部门预算」起英文名')
+    && main().includes('15:20–还在跑（1 小时 0 分）费用报销 › 费用报销的提交与支付 › 审核：照审核那一段出小样') && main().includes('部门预算：给模块「部门预算」起英文名')
     && count(/<rect class="live"/g) === 6 && main().includes('UI 设计 已 1 小时 0 分　架构 已 40 分钟　业务建模 已 25 分钟') && main().includes('fill:var(--red)"><title>业务建模 问，已等 20 分钟') && main().includes('>10:00</text>') && main().includes('class="act sm on" data-z="0"')],
   ['老日志里角色还叫「业务」的：和「业务建模」排在同一道、同一种颜色，流水里写新名字', () => T.SCENE.today[3].role === '业务建模' && T.SCENE.today[4].role === '业务建模' && !main().includes('>业务</text>') && !main().includes('class="role 业务"') && main().includes('class="role 业务建模">业务建模</span>') && count(/style="fill:var\(--c1l\)"\/><\/g>/g) === 3],
   ['缩放 1 小时', () => { click({ closest: (sel) => sel === 'button[data-z]' ? { dataset: { z: '60' } } : null }); const ok = main().includes('class="act sm on" data-z="60"') && count(/class="trip"/g) === 3 && !main().includes('>10:00</text>') && main().includes('>15:30</text>'); click({ closest: (sel) => sel === 'button[data-z]' ? { dataset: { z: '0' } } : null }); return ok }],
@@ -75,19 +75,22 @@ const cases = [
     && between('<td class="nm">部门预算的设立与占用<span', '</tr>').includes('class="sg doing" title="架构：在做，架构在干">架构 ●</span>') && between('<td class="nm">部门预算的设立与占用<span', '</tr>').includes('<span class="role 架构">架构</span> 在干架构')
     && main().includes('这个业务事项只列了，还没有往下写，还没有段：<span class="role 业务建模">业务建模</span> 在干') && main().includes('<title>UI 设计 在干</title>')],
   ['进度：点一行收起，再点展开', () => { clickItem('报销系统/r1/g-1'); const shut = count(/<tr class="un">/g) === 2 && main().includes('<tr class="it" data-it="报销系统/r1/g-1">') && main().includes('▸</span>第 1'); clickItem('报销系统/r1/g-1'); return shut && count(/<tr class="un">/g) === 6 && main().includes('▾</span>第 1') }],
-  ['进度：一个业务事项的段都记了做完，那一行写「做完了」', () => {
+  ['进度：没做完的和做完了的分两个页签，停在没做完；一个业务事项的段都记了做完，它在「做完了」那一签里，那一行写「做完了」', () => {
     const it = T.PROGRESS.items[1], keep = { ...it }; Object.assign(it, { done: true, unitsDone: 1 }); render()
-    const ok = main().includes('<tr class="it open done" data-it="报销系统/r2/g-1">') && between('data-it="报销系统/r2/g-1"', '</tr>').includes('做完了<span class="pbar"><i style="width:100%"></i></span>')
-    Object.assign(it, keep); render(); return ok
+    const tab = (t) => click({ closest: (sel) => sel === 'button[data-pgtab]' ? { dataset: { pgtab: t } } : null })
+    const split = main().includes('data-pgtab="todo">没做完 2</button>') && main().includes('data-pgtab="done">做完了 1</button>') && !main().includes('data-it="报销系统/r2/g-1"') && count(/<tr class="it open/g) === 2
+    tab('done')
+    const ok = split && count(/<tr class="it open/g) === 1 && main().includes('<tr class="it open done" data-it="报销系统/r2/g-1">') && between('data-it="报销系统/r2/g-1"', '</tr>').includes('做完了<span class="pbar"><i style="width:100%"></i></span>')
+    tab('todo'); Object.assign(it, keep); render(); return ok
   }],
   ['等你定：一段一行，念出来的样子，键小字，几屏没定（单开链接是占位）', () => main().includes('<h2>等你定 <small>1 段的小样还有屏没定，点一行去界面页那一屏按定下</small></h2>') && count(/class="dc"/g) === 1 && count(/class="grp"/g) === 1
     && main().includes('「界面」页</div>') && main().includes('<span>费用报销 › 费用报销的提交与支付 › 审核</span><span class="ref">报销系统/r1/g-1.2</span><span class="nt">2 / 2 屏没定</span>')],
   ['今天的流水：「做不做」那一种也列着；task 写念出来的样子，键在提示里', () => main().includes('<span class="ans">⇅ 做不做</span>') && main().includes('「部门预算的设立与占用」：做，排第 2')
     && main().includes('<span class="x" title="报销系统/r1/g-1.1">费用报销 › 费用报销的提交与支付 › 填单提交 · 编码</span>') && main().includes('<span class="x" title="报销系统/r1/g-1">费用报销 › 费用报销的提交与支付 · 业务</span>') && main().includes('<span class="back">✔ 做完</span>')],
-  ['所有项目：点左边栏最上面那一行，主区换成一个项目一段；这个项目标出来；段里一个上下文一小节，照先后列定了做的业务事项', () => { clickTop()
+  ['所有项目：点左边栏最上面那一行，主区换成一个项目一段；这个项目标出来；段里一个系统一小节，照先后列定了做的业务事项', () => { clickTop()
     return main().startsWith('<h1>所有项目') && navHtml().includes('<a class="cx proj on"') && !main().includes('<h2>现在</h2>') && count(/class="ov-proj"/g) === 2 && count(/class="ov-cx"/g) === 4
       && main().includes('<a href="#" data-home="1">报销</a> <small>expense-demo</small> <span class="badge">这个项目</span>') && main().includes('<a href="#">会议室预订</a> <small>room-booking</small></h2>')
-      && main().includes('2 个上下文<span class="sep">·</span><span class="role UI设计">UI 设计</span> 在干 照审核那一段出小样；') && main().includes('等你答 <b>3</b> 条，页上还有 2 条') && main().includes('定了做的业务事项做完 <b>0</b> / 3 个')
+      && main().includes('2 个系统<span class="sep">·</span><span class="role UI设计">UI 设计</span> 在干 照审核那一段出小样；') && main().includes('等你答 <b>3</b> 条，页上还有 2 条') && main().includes('定了做的业务事项做完 <b>0</b> / 3 个')
       && main().includes('<h3>报销系统 <small>定了做的 2 个，做完 0 个</small></h3>') && before('费用报销 › 费用报销的提交与支付', '部门预算 › 部门预算的设立与占用') && main().includes('<span class="idle">没人在干</span>')
       && main().includes('<tr class="it done"><td class="k">第 1</td><td>预订 › 会议室的预订与取消<span class="ref">预订/b1/g-1</span></td><td class="n">做完了') && main().includes('<h3>门禁 <small></small></h3><p class="none">还没有定了做的业务事项</p>') }],
   ['所有项目：点这个项目的名字或者左边栏的上下文，回这个项目的总览', () => { click({ closest: (sel) => sel === 'a[data-home]' ? {} : null }); const a = main().startsWith('<h1>总览') && !navHtml().includes('cx proj on')
@@ -133,14 +136,14 @@ const cases = [
       '后台/g1/g-1': { kind: '事项', name: '不在哪一段里的几步', label: '开户 › 开户 › 不在哪一段里的几步', progress: p('done', 'todo', 'todo', 'doing'), mockup: null },
       '后台/g1/g-2': { kind: '事项', name: '销户', whole: true, label: '开户 › 销户', progress: p('done', 'done', 'done', 'done', {}, '2026-12-07'), mockup: { total: 1, decided: 1 } } }
     const base = { context: '后台', topic: 'g1', topicTitle: '开户' }
-    const TASKS = { '后台/g1': { kind: '主题', ...base, label: '开户' },
+    const TASKS = { '后台/g1': { kind: '模块', ...base, label: '开户' },
       '后台/g1/g-1': { kind: '事项', ...base, label: '开户 › 开户', item: { goal: 'g-1', name: '开户', listed: false }, units: ['后台/g1/g-1.1', '后台/g1/g-1.2', '后台/g1/g-1'], unit: U['后台/g1/g-1'] },
       '后台/g1/g-1.1': { kind: '段', ...base, label: '开户 › 开户 › 填表', item: { goal: 'g-1', name: '开户', listed: false }, unit: U['后台/g1/g-1.1'] },
       '后台/g1/g-1.2': { kind: '段', ...base, label: '开户 › 开户 › 存好', item: { goal: 'g-1', name: '开户', listed: false }, unit: U['后台/g1/g-1.2'] },
       '后台/g1/g-2': { kind: '事项', ...base, label: '开户 › 销户', item: { goal: 'g-2', name: '销户', listed: false }, units: ['后台/g1/g-2'], unit: U['后台/g1/g-2'] },
       '后台/g1/g-3': { kind: '事项', ...base, label: '开户 › 挂失', item: { goal: 'g-3', name: '挂失', listed: true }, units: [] } }
     const unitsOf = (keys) => keys.map((k) => ({ key: k, goal: k.split('/')[2], kind: U[k].kind, name: U[k].name, ...(U[k].whole ? { whole: true } : {}), label: U[k].label, mockup: U[k].mockup, ...U[k].progress }))
-    global.window.DATA = { WB: { base: '/sample-care', project: '养老', pages: ['总览', '业务', '界面', '架构与代码'] }, CONTEXTS: ['后台', '共享内核'], NOW_TS: '2026-12-08 10:20',
+    global.window.DATA = { WB: { base: '/sample-care', project: '养老', pages: ['总览', '业务', '界面', '架构与代码'] }, CONTEXTS: ['后台'], NOW_TS: '2026-12-08 10:20',
       SCENE: { now: [{ role: '软件工程师', context: '后台', task: '后台/g1/g-1', stage: '编码', step: '写撤回那一步', since: '2026-12-08 10:00', reads: [], writes: [], stop: '测试跑过' },
                      { role: '业务建模', context: '后台', task: '后台/g1/g-1', stage: '业务', step: '处理开户上的一条留言', since: '2026-12-08 10:05', reads: [], writes: [], stop: '改完交回' }], waiting: [],
                today: [{ ts: '09:00', kind: '做不做', role: '你', context: '后台', text: '「开户」：做，排第 1' }, { ts: '10:00', kind: '派出', role: '软件工程师', context: '后台', task: '后台/g1/g-1', stage: '编码', text: '写撤回那一步' }] },
@@ -157,7 +160,7 @@ const cases = [
     const sw = between('写撤回那一步</div>', '停在 '), bm = between('处理开户上的一条留言</div>', '停在 ')
     const home = sw.includes('<b>开户 › 开户 › 不在哪一段里的几步</b> <span class="ref">后台/g1/g-1</span> <a href="#progress">') && sw.includes('class="sg doing" title="编码：在做">编码 ●</span>') && sw.includes('class="sg todo" title="架构：没到">架构 ○</span>')
       && bm.includes('<b>开户 › 开户</b> <span class="ref">后台/g1/g-1</span>') && bm.includes('class="sg doing" title="架构：在做">架构 ●</span>') && bm.includes('class="sg doing" title="界面：在做，还没有小样">界面 ●</span>')
-      && navHtml().includes('定了做的 <b>1</b> / 4 段做完') && !main().includes('class="undecided"') && before('<b>开户</b>', '<b>销户</b>') && main().includes('<tr class="it open done" data-it="后台/g1/g-2">') && main().includes('<tr class="it open" data-it="后台/g1/g-1">')
+      && navHtml().includes('定了做的 <b>1</b> / 4 段做完') && !main().includes('class="undecided"') && main().includes('data-pgtab="done">做完了 1</button>') && !main().includes('data-it="后台/g1/g-2"') && main().includes('<tr class="it open" data-it="后台/g1/g-1">')
       && main().includes('<td class="nm">存好<span class="ref">后台/g1/g-1.2</span></td>') && main().includes('<span class="x" title="后台/g1/g-1">开户 › 开户 › 不在哪一段里的几步 · 编码</span>') && main().includes('<span class="ans">⇅ 做不做</span>')
     clickTop()
     const proj = main().includes('<a href="#" data-home="1">养老</a> <small>sample-care</small> <span class="badge">这个项目</span>') && main().includes('<a href="/sample-chat/%E6%80%BB%E8%A7%88">聊天</a> <small>sample-chat</small></h2>') && main().includes('定了做的业务事项做完 <b>1</b> / 2 个') && main().includes('等你答 <b>1</b> 条') && main().includes('还没有定了做的业务事项')
@@ -182,7 +185,14 @@ const cases = [
     const n = count(/<tr class="it[ "]/g)
     return n === 3 && count(/<tr class="it open/g) === n && main().includes('<td class="dz"><button class="act sm" data-dz="不做" data-key="报销系统/r1/g-1">不做</button><button class="act sm" data-dz="再看" data-key="报销系统/r1/g-1">再看</button></td>')
   }],
-  ['进度：按「在这里选」列出不在做里的业务事项，照业务模块分组、一组里照业务主题分小组；选「做」的排到最后一个，选「不做」的从进度里拿掉、回到它那个主题的小组里', () => {
+  ['进度：一行里写做到哪一轮为止，三个按钮，没有写的标着主线；点「支线」就换过去', () => {
+    const k = '报销系统/r1/g-1', on = (d) => main().includes('<button class="act sm on" data-upto="' + d + '" data-key="' + k + '">' + d + '</button>')
+    const first = on('主线') && main().includes('<div class="x upto">做到 ')
+    click({ closest: (sel) => sel === 'button[data-upto]' ? { dataset: { key: k, upto: '支线' } } : null })
+    const second = on('支线') && !on('主线') && main().includes('data-it="' + k + '"')
+    click({ closest: (sel) => sel === 'button[data-upto]' ? { dataset: { key: k, upto: '主线' } } : null })
+    return first && second && on('主线') }],
+  ['进度：按「在这里选」列出不在做里的业务事项，照系统分组、一组里照模块分小组；选「做」的排到最后一个，选「不做」的从进度里拿掉、回到它那个模块的小组里', () => {
     global.window.DATA = undefined; eval(script)
     const pick = () => click({ closest: (sel) => sel === 'button[data-pick]' ? { dataset: { pick: '1' } } : null })
     const dz = (key, d) => click({ closest: (sel) => sel === 'button[data-dz]' ? { dataset: { key, dz: d } } : null })
@@ -196,7 +206,7 @@ const cases = [
     pick()
     return open && !!key && did && dropped && !main().includes('class="card pick"') && main().includes('在这里选 ▾')
   }],
-  ['进度：「在这里选」里点业务模块或业务主题的名字，这一组收起，再点展开；收起的组名还在、数还在', () => {
+  ['进度：「在这里选」里点系统或模块的名字，这一组收起，再点展开；收起的组名还在、数还在', () => {
     global.window.DATA = undefined; eval(script)
     const pick = () => click({ closest: (sel) => sel === 'button[data-pick]' ? { dataset: { pick: '1' } } : null })
     const fold = (k) => click({ closest: (sel) => sel === '[data-fold]' ? { dataset: { fold: k } } : null })
@@ -223,8 +233,15 @@ const cases = [
     click({ closest: (sel) => sel === 'button[data-dz]' ? { dataset: { key: '后台/g1/g-1', dz: '再看' } } : null })
     click({ closest: (sel) => sel === 'button[data-dz]' ? { dataset: { key: '后台/g1/g-3', dz: '做' } } : null })
     delete global.fetch
-    return sent.length === 2 && sent[0][0] === 'api/做不做' && JSON.stringify(sent[0][1]) === JSON.stringify({ context: '后台', topic: 'g1', goal: 'g-1', decision: '再看', sig: 'v7' })
-      && JSON.stringify(sent[1][1]) === JSON.stringify({ context: '后台', topic: 'g1', goal: 'g-3', decision: '做', sig: 'v7' })
+    return sent.length === 2 && sent[0][0] === 'api/做不做' && JSON.stringify(sent[0][1]) === JSON.stringify({ context: '后台', module: 'g1', goal: 'g-1', decision: '再看', sig: 'v7' })
+      && JSON.stringify(sent[1][1]) === JSON.stringify({ context: '后台', module: 'g1', goal: 'g-3', decision: '做', sig: 'v7' })
+  }],
+  ['所有项目：还是旧摆法的项目（带 error）那一段只有项目名、目录名和那一句话，没有链接，也不列系统；别的项目照常', () => {
+    global.window.DATA = { WB: { base: '/a', project: '甲', pages: ['总览', '业务', '界面', '架构与代码'] }, CONTEXTS: ['后台'], BY_CONTEXT: {}, PROJECTS: [
+      { dir: 'a', name: '甲', now: [], waiting: 0, pageAsks: 0, itemsTotal: 0, itemsDone: 0, contexts: [{ id: 'c1', name: '后台', items: [] }] },
+      { dir: 'old', name: '乙', now: [], waiting: 0, pageAsks: 0, itemsTotal: 0, itemsDone: 0, contexts: [], error: '这个工作区还是主题的摆法，要先搬成模块' }] }
+    eval(script); clickTop()
+    return main().includes('<section class="ov-proj"><h2>乙 <small>old</small></h2><p class="meta">这个工作区还是主题的摆法，要先搬成模块</p></section>') && main().includes('data-home="1">甲</a>') && main().includes('1 个系统') && (main().match(/class="ov-cx"/g) || []).length === 1
   }],
 ];
 let bad = 0;

@@ -1,0 +1,29 @@
+{
+  "module": "service-and-claim",
+  "members": {
+    "申报行": {
+      "name": "ClaimLine",
+      "attrs": {
+        "服务记录": "serviceRecordId",
+        "老人的编号": "agedCareId",
+        "服务类型": "serviceType",
+        "申报金额": "amount",
+        "状态": "status",
+        "退回原因": "rejectReason"
+      },
+      "behaviors": {
+        "b-15": "submit",
+        "b-16": "recordReview"
+      },
+      "errors": {
+        "申报行不是已报送": "ClaimLineNotSubmitted"
+      }
+    }
+  },
+  "services": {},
+  "events": {},
+  "items": {},
+  "stages": {},
+  "features": {},
+  "errors": {}
+}

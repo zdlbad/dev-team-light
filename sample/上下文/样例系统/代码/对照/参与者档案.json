@@ -1,0 +1,169 @@
+{
+  "files": [
+    {
+      "path": "src/participant-file/participant-file.ts",
+      "is": [
+        {
+          "name": "ParticipantFile"
+        }
+      ],
+      "has": {
+        "attrs": [
+          {
+            "code": "myAgedCareId",
+            "is": "My Aged Care 编号"
+          },
+          {
+            "code": "name"
+          },
+          {
+            "code": "allowedServiceTypes",
+            "is": "批了的服务类型"
+          },
+          {
+            "code": "agreementSignedOn"
+          },
+          {
+            "code": "fundsAllocatedOn",
+            "is": "分到资金的日期"
+          },
+          {
+            "code": "entryOn"
+          },
+          {
+            "code": "state",
+            "is": "她在哪一段"
+          },
+          {
+            "code": "level",
+            "is": "批到的分级和路径"
+          },
+          {
+            "code": "copay",
+            "is": "共付比例"
+          }
+        ],
+        "methods": [
+          {
+            "code": "register",
+            "is": "b-1"
+          },
+          {
+            "code": "recordAgreement",
+            "is": "b-2"
+          },
+          {
+            "code": "recordAllocation",
+            "is": "b-3"
+          },
+          {
+            "code": "startService"
+          }
+        ]
+      },
+      "note": "agreementSignedOn 只记了签约那一天，没有记签的是哪一份协议，认不到「签了的服务协议」上"
+    },
+    {
+      "path": "src/participant-file/level-and-pathway.ts",
+      "is": [
+        {
+          "name": "LevelAndPathway"
+        }
+      ],
+      "has": {
+        "attrs": [
+          {
+            "code": "level",
+            "is": "分级"
+          },
+          {
+            "code": "pathway",
+            "is": "路径"
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/participant-file/copay-rate.ts",
+      "note": "值对象「自付比例」：业务模型里没有这个概念"
+    },
+    {
+      "path": "src/participant-file/events.ts",
+      "is": [
+        {
+          "name": "AgreementSigned"
+        }
+      ],
+      "note": "里面有 4 个事件，业务模型里只有「协议已签」1 个"
+    },
+    {
+      "path": "src/participant-file/participant-file-repository.ts",
+      "is": [
+        {
+          "name": "ParticipantFileRepository"
+        }
+      ]
+    },
+    {
+      "path": "src/participant-file/in-memory-participant-file-repository.ts",
+      "infra": true
+    },
+    {
+      "path": "src/participant-file/participant-registration.ts",
+      "is": [
+        {
+          "name": "Register"
+        }
+      ],
+      "note": "自称领域服务「参与者登记」，做的是这条命令第 2 步的检查（这个编号已经有参与者档案）"
+    },
+    {
+      "path": "src/participant-file/register.ts",
+      "is": [
+        {
+          "name": "Register"
+        }
+      ]
+    },
+    {
+      "path": "src/participant-file/record-agreement.ts",
+      "is": [
+        {
+          "name": "RecordAgreement"
+        }
+      ]
+    },
+    {
+      "path": "src/participant-file/record-allocation.ts",
+      "is": [
+        {
+          "name": "RecordAllocation"
+        }
+      ]
+    },
+    {
+      "path": "src/participant-file/view-file.ts",
+      "is": [
+        {
+          "name": "ViewFile"
+        }
+      ]
+    },
+    {
+      "path": "src/participant-file/participant-file.test.ts",
+      "is": [
+        {
+          "name": "ParticipantFile"
+        }
+      ]
+    },
+    {
+      "path": "src/participant-file/register.test.ts",
+      "is": [
+        {
+          "name": "Register"
+        }
+      ]
+    }
+  ]
+}

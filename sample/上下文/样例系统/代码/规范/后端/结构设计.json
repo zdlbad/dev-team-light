@@ -1,0 +1,237 @@
+{
+  "layers": [
+    {
+      "name": "外壳",
+      "holds": "HTTP 路由、内存仓储、入口"
+    },
+    {
+      "name": "应用",
+      "holds": "命令、查询、事件处理器，和对外的入口"
+    },
+    {
+      "name": "领域",
+      "holds": "聚合、领域服务、事件、错误、仓储接口"
+    }
+  ],
+  "deps": [
+    [
+      "外壳",
+      "应用"
+    ],
+    [
+      "应用",
+      "领域"
+    ],
+    [
+      "外壳",
+      "领域"
+    ]
+  ],
+  "between": "这个系统里一个模块一个文件夹，层在模块里面。模块之间只通过对外的入口、端口和事件来往，不互相 import 里面的文件；几个模块都认的概念放在 shared-kernel/",
+  "outside": [
+    {
+      "name": "政府门户",
+      "how": "端口在模块的 ports/，适配器在模块的 adapters/；原型先给假实现"
+    },
+    {
+      "name": "银行",
+      "how": "付款走模块的端口，适配器在模块的 adapters/；原型只记一笔，不真付"
+    }
+  ],
+  "modules": [
+    {
+      "module": "参与者档案",
+      "dir": "participant-file"
+    },
+    {
+      "module": "她名下的钱",
+      "dir": "fund"
+    },
+    {
+      "module": "服务与申报",
+      "dir": "service-and-claim"
+    }
+  ],
+  "parts": [
+    {
+      "dir": "adapters/",
+      "layer": "外壳",
+      "holds": "放仓储的实现、实现 ports/ 的适配器和本模块的入站路由"
+    },
+    {
+      "dir": "application/",
+      "layer": "应用",
+      "holds": "一个业务事项一个文件夹，事项分了段的一段一个文件夹，里面分 commands/、queries/、handlers/、errors/。定时任务放在 system-function/"
+    },
+    {
+      "dir": "domain/",
+      "layer": "领域",
+      "holds": "aggregates/ 下一个聚合一个文件夹，放聚合根、仓储接口、实体、值对象和错误。事件放在 events/，一项领域服务在 services/ 下占一个文件夹"
+    },
+    {
+      "dir": "ports/",
+      "holds": "放叫别的模块办事、向别的模块和外面的系统查的接口，一个对方一个文件"
+    },
+    {
+      "dir": "application.ts",
+      "layer": "应用",
+      "holds": "对外的入口：对外提供给别的模块调用的命令、查询，和给别的模块听的事件。别的模块只许 import 这一个文件"
+    },
+    {
+      "dir": "module.ts",
+      "layer": "外壳",
+      "holds": "模块的组合根，只管把总线、适配器、领域服务、命令、查询和响应装起来"
+    }
+  ],
+  "top": [
+    {
+      "dir": "bootstrap/",
+      "holds": "整个后端的组合根、起服务"
+    },
+    {
+      "dir": "infras/",
+      "holds": "HTTP 应用、事件总线，不含业务"
+    }
+  ],
+  "buses": [
+    {
+      "name": "模块内事件总线",
+      "scope": "模块内",
+      "holds": "把模块里聚合发的事件交给本模块的响应",
+      "where": "src/infras/event-bus/in-module-event-bus.ts，每个模块的 module.ts 各新建一条"
+    },
+    {
+      "name": "模块间事件总线",
+      "scope": "模块间",
+      "holds": "把一个模块的事件交给别的模块听，比如「协议已签」由别的模块接着办",
+      "where": "src/infras/event-bus/cross-module-event-bus.ts，bootstrap/ 新建一条交给各模块"
+    }
+  ],
+  "sample": [
+    {
+      "line": "src/"
+    },
+    {
+      "line": "  shared-kernel/",
+      "note": "这个系统里几个模块都认的概念放在这里，一个概念一个文件，比如「My Aged Care 编号」"
+    },
+    {
+      "line": "  modules/participant-file/",
+      "note": "一个模块一个文件夹，层在模块里面；这是模块「参与者档案」，另外两个是 fund/、service-and-claim/"
+    },
+    {
+      "line": "    application.ts",
+      "layer": "应用",
+      "note": "对外的入口：对外提供给别的模块调用的命令、查询，和给别的模块听的事件「协议已签」"
+    },
+    {
+      "line": "    ports/"
+    },
+    {
+      "line": "      fund-port.ts",
+      "note": "对着模块「她名下的钱」的端口：叫它把分到的钱落到基金账户上"
+    },
+    {
+      "line": "      government-portal-port.ts",
+      "note": "对着外面的系统「政府门户」的端口"
+    },
+    {
+      "line": "    adapters/",
+      "layer": "外壳"
+    },
+    {
+      "line": "      in-memory-participant-file-repository.ts",
+      "note": "仓储的实现，原型用内存"
+    },
+    {
+      "line": "      in-process-fund.ts",
+      "note": "实现对着「她名下的钱」的端口：在进程里调用那个模块对外的入口"
+    },
+    {
+      "line": "    domain/",
+      "layer": "领域"
+    },
+    {
+      "line": "      aggregates/participant-file/",
+      "note": "一个聚合一个文件夹"
+    },
+    {
+      "line": "        participant-file.ts",
+      "note": "聚合根"
+    },
+    {
+      "line": "        participant-file.test.ts",
+      "note": "测试挨着被测的文件"
+    },
+    {
+      "line": "        participant-file-repository.ts",
+      "note": "仓储接口"
+    },
+    {
+      "line": "        value-objects/level-and-pathway.ts",
+      "note": "值对象"
+    },
+    {
+      "line": "        errors/incomplete-notice.ts",
+      "note": "聚合的行为发出的错误，一种一个文件"
+    },
+    {
+      "line": "      events/agreement-signed.ts",
+      "note": "事件，一个事件一个文件"
+    },
+    {
+      "line": "      services/<领域服务>/",
+      "note": "一项领域服务一个文件夹；模块「她名下的钱」的两项领域服务这样放"
+    },
+    {
+      "line": "    application/",
+      "layer": "应用"
+    },
+    {
+      "line": "      registration-and-allocation/",
+      "note": "一个业务事项一个文件夹；这个事项没有分段，命令、查询直接放在它下面"
+    },
+    {
+      "line": "        commands/register.ts",
+      "note": "命令"
+    },
+    {
+      "line": "        queries/find-file-by-aged-care-id.ts",
+      "note": "查询"
+    },
+    {
+      "line": "        errors/duplicate-participant.ts",
+      "note": "命令里的检查发出的错误"
+    },
+    {
+      "line": "      <事项>/<段>/",
+      "note": "事项分了段的，一段一个文件夹，命令、查询放在段下面；模块「服务与申报」的事项这样放"
+    },
+    {
+      "line": "    module.ts",
+      "layer": "外壳",
+      "note": "模块的组合根"
+    },
+    {
+      "line": "  app.ts",
+      "layer": "外壳",
+      "note": "入口：把命令、查询接到路由上，让响应订阅事件"
+    },
+    {
+      "line": "  infras/",
+      "layer": "外壳"
+    },
+    {
+      "line": "    http/app.ts",
+      "note": "HTTP 应用，挂各模块的路由"
+    },
+    {
+      "line": "    event-bus/in-module-event-bus.ts",
+      "note": "模块内事件总线，每个模块的 module.ts 各新建一条"
+    },
+    {
+      "line": "    event-bus/cross-module-event-bus.ts",
+      "note": "模块间事件总线，整个后端一条"
+    }
+  ]
+}

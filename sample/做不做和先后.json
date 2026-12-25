@@ -2,7 +2,7 @@
   "items": [
     {
       "context": "样例系统",
-      "topic": "g2",
+      "module": "参与者档案",
       "goal": "g-1",
       "decision": "做",
       "order": 1,
@@ -10,39 +10,47 @@
     },
     {
       "context": "样例系统",
-      "topic": "g2",
-      "goal": "g-2",
+      "module": "她名下的钱",
+      "goal": "g-4",
       "decision": "做",
       "order": 2,
       "at": "2026-11-01"
     },
     {
       "context": "样例系统",
-      "topic": "g5",
-      "goal": "g-1",
+      "module": "她名下的钱",
+      "goal": "g-2",
       "decision": "做",
       "order": 3,
       "at": "2026-11-01"
     },
     {
       "context": "样例系统",
-      "topic": "g2",
-      "goal": "g-3",
+      "module": "服务与申报",
+      "goal": "g-1",
       "decision": "做",
       "order": 4,
       "at": "2026-11-01"
     },
     {
       "context": "样例系统",
-      "topic": "g5",
+      "module": "参与者档案",
       "goal": "g-3",
       "decision": "做",
       "order": 5,
+      "at": "2026-11-01"
+    },
+    {
+      "context": "样例系统",
+      "module": "服务与申报",
+      "goal": "g-3",
+      "decision": "做",
+      "order": 6,
       "at": "2026-11-09"
     },
     {
       "context": "样例系统",
-      "topic": "g5",
+      "module": "服务与申报",
       "goal": "g-2",
       "decision": "再看",
       "why": "月结单上要不要列照护管理还没想好，先把服务的记录、申报和扣款做顺",

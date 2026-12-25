@@ -1,0 +1,41 @@
+{
+  "module": "fund",
+  "members": {
+    "基金账户": {
+      "name": "FundAccount",
+      "attrs": {
+        "哪位老人名下的": "participantId",
+        "她名下的基金": "fund",
+        "服务类型": "serviceType",
+        "余额": "balance"
+      },
+      "behaviors": {
+        "b-6": "open",
+        "b-7": "deduct",
+        "b-8": "topUp"
+      },
+      "errors": {
+        "服务类型不是这个基金账户的": "ServiceTypeMismatch",
+        "基金账户余额不足": "InsufficientFundBalance"
+      }
+    }
+  },
+  "services": {
+    "ds-1": {
+      "name": "FundAllocation",
+      "method": "allocate"
+    }
+  },
+  "events": {},
+  "items": {
+    "g-2": "fund-deduction-and-balance"
+  },
+  "stages": {},
+  "features": {
+    "c-4": "DeductFundForClaimLine",
+    "q-3": "ListFundAccounts",
+    "q-4": "FindFundAccountToDeduct",
+    "q-5": "ViewFundBalance"
+  },
+  "errors": {}
+}

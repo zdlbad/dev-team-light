@@ -107,6 +107,7 @@ svg .live{animation:pulse 1.2s ease-in-out infinite}
 .undecided{margin:0 0 8px;font-size:13px}
 .undecided a{color:var(--warn);text-decoration:none}
 .undecided a:hover{text-decoration:underline}
+.pgtabs{margin:0 0 8px;display:flex;gap:4px}.pgtabs .act:not(.on){opacity:.5}
 .pgfold{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
 .undecided .act{margin-left:8px}
 .pick{margin-bottom:12px}
@@ -202,7 +203,7 @@ const post = (action, body) => fetch('api/' + action, { method: 'POST', headers:
 // 进度不用谁去填：工作台从树、名字文件、小样、现场和日志算好（PROGRESS），只列做不做和先后里「做」的业务事项，照先后排；每个派活的单位四个阶段到哪了、谁在干哪个阶段。
 // 左边栏按上下文折叠展开，每个上下文下面是现在谁在干什么、几个在等你答、定了做的段做完几个；最上面一行「所有项目」把工作台开着的项目列成一张表。
 
-const CONTEXTS = DATA.CONTEXTS ?? ['报销系统', '消息通知', '共享内核']
+const CONTEXTS = DATA.CONTEXTS ?? ['报销系统', '消息通知']
 const NOW_TS = DATA.NOW_TS ?? '2026-12-08 16:20'
 const RECENT = DATA.RECENT ?? []   // 今天的流水 { date, rows }，形状是一天一组；单开时也只有今天
 // 单开时的样例照报销编：上下文「报销系统」有主题 r1「费用报销」（事项 g-1 分填单提交、审核、付款三段，另有撤回那一步不在段里；事项 g-2 只列了）和 r2「部门预算」（事项 g-1 没有分段）；
@@ -210,7 +211,7 @@ const RECENT = DATA.RECENT ?? []   // 今天的流水 { date, rows }，形状是
 const SCENE = DATA.SCENE ?? {
   now: [   // 同时在干的每个角色一项；页面按 since 先后排
     { role: 'UI 设计', context: '报销系统', task: '报销系统/r1/g-1.2', stage: '界面', step: '照审核那一段出小样', since: '2026-12-08 15:20', reads: ['上下文/报销系统/业务/模块业务/r1/', '上下文/报销系统/界面/r1/g-1.1.json'], writes: ['上下文/报销系统/界面/r1/g-1.2.json', '上下文/报销系统/界面/r1/g-1.2/'], stop: '动笔前先列打算出哪几屏，超过 5 屏先停下交回' },
-    { role: '架构', context: '报销系统', task: '报销系统/r2', stage: '架构', step: '给主题「部门预算」的目标代码结构起英文名', since: '2026-12-08 15:40', reads: ['上下文/报销系统/业务/模块业务/r2/'], writes: ['上下文/报销系统/模型/r2/名字.json'], stop: '目标代码结构里每一样都起了名，检查工具不报错；名字定不了的停下来问' },
+    { role: '架构', context: '报销系统', task: '报销系统/r2', stage: '架构', step: '给模块「部门预算」的目标代码结构起英文名', since: '2026-12-08 15:40', reads: ['上下文/报销系统/业务/模块业务/r2/'], writes: ['上下文/报销系统/模型/r2/名字.json'], stop: '目标代码结构里每一样都起了名，检查工具不报错；名字定不了的停下来问' },
     { role: '业务建模', context: '消息通知', task: '消息通知/n1/g-1', stage: '业务', step: '往下写业务事项「审核结果通知申请人」', since: '2026-12-08 15:55', reads: ['上下文/消息通知/业务/模块业务/n1/', '上下文/报销系统/业务/模块业务/r1/'], writes: ['上下文/消息通知/业务/模块业务/n1/'], stop: '树写到每一步谁来办、写了场景；原料没说的别编，记成待定' } ],
   waiting: [
     { id: 'q-1', role: 'UI 设计', context: '报销系统', q: '经理退回的报销单，申请人改好以后从哪一屏重新交？', why: '审核那一段走到「退回」就完了；填单提交那一段的小样里只有新填一张的入口，没有改一张退回的。', lean: { pick: '从「我的报销单」点开那一张改', why: '申请人记得的是自己那一张单子，不是重新填' }, options: ['从「我的报销单」点开那一张改', '重新填一张'], goto: { page: '界面', hash: '报销系统/r1/g-1.2/approve' } },
@@ -233,7 +234,7 @@ const SCENE = DATA.SCENE ?? {
     { ts: '14:50', kind: '交回', role: '软件工程师', context: '报销系统', text: '代码写完，测试跑过' },
     { ts: '15:00', kind: '做完', role: '指挥', context: '报销系统', task: '报销系统/r1/g-1.1', text: '填单提交那一段：代码写完、测试跑过、原型打得开' },
     { ts: '15:20', kind: '派出', role: 'UI 设计', context: '报销系统', task: '报销系统/r1/g-1.2', stage: '界面', text: '照审核那一段出小样', files: ['上下文/报销系统/界面/r1/g-1.2.json', '上下文/报销系统/界面/r1/g-1.2/'] },
-    { ts: '15:40', kind: '派出', role: '架构', context: '报销系统', task: '报销系统/r2', stage: '架构', text: '给主题「部门预算」起英文名', files: ['上下文/报销系统/模型/r2/名字.json'] },
+    { ts: '15:40', kind: '派出', role: '架构', context: '报销系统', task: '报销系统/r2', stage: '架构', text: '给模块「部门预算」起英文名', files: ['上下文/报销系统/模型/r2/名字.json'] },
     { ts: '15:55', kind: '派出', role: '业务建模', context: '消息通知', task: '消息通知/n1/g-1', stage: '业务', text: '往下写业务事项「审核结果通知申请人」', files: ['上下文/消息通知/业务/模块业务/n1/'] },
     { ts: '16:00', kind: '问', role: '业务建模', context: '消息通知', q: 'q-2', text: '审核结果用短信还是系统里提醒？' },
     { ts: '16:05', kind: '问', role: '架构', context: '报销系统', q: 'q-3', text: '「占用」用 reserve 还是 hold？' },
@@ -270,7 +271,7 @@ const SAMPLE = (() => {
   }
   const TASKS = {}
   for (const it of items) {
-    TASKS[`${it.context}/${it.topic}`] = { kind: '主题', context: it.context, topic: it.topic, topicTitle: it.topicTitle, label: it.topicTitle }
+    TASKS[`${it.context}/${it.topic}`] = { kind: '模块', context: it.context, topic: it.topic, topicTitle: it.topicTitle, label: it.topicTitle }
     TASKS[it.key] = { kind: '事项', context: it.context, topic: it.topic, topicTitle: it.topicTitle, label: `${it.topicTitle} › ${it.name}`, item: { goal: it.goal, name: it.name, listed: it.listed }, units: it.units.map((u) => u.key) }
     for (const u of it.units) {
       const unit = { kind: u.kind, name: u.name, ...(u.whole ? { whole: true } : {}), label: u.label, progress: u.progress, mockup: u.mockup }
@@ -319,6 +320,7 @@ let lzoom = 0       // 泳道看多宽：0 全天，60 一小时，180 三小时
 const hashNow = () => { try { return decodeURIComponent((typeof location !== 'undefined' && location.hash) || '').slice(1) } catch { return '' } }
 let view = hashNow() === '所有项目' ? 'projects' : 'main'
 const setHash = (h) => { try { history.replaceState(null, '', h ? '#' + encodeURIComponent(h) : location.pathname + location.search) } catch {} }
+let pgTab = 'todo'   // 进度的页签：todo 没做完的，done 做完了的
 let pgOpen = null   // 进度里展开的业务事项（键）；头一次画的时候全部展开
 // 「在这里选」那张表开没开：按一下做不做页面会重新载入，所以记在 sessionStorage 里，载回来还开着
 let pickOpen = (() => { try { return sessionStorage.getItem('dt.pick') === '1' } catch { return false } })()
@@ -349,9 +351,9 @@ const workOf = (key, who) => {
 }
 const taskText = (key, who) => workOf(key, who)?.text ?? key
 // 一件活的四个阶段：派活的单位照它自己的；分了段的业务事项把它的几个派活的单位合起来（都做完才算做完，有一个动了就算在做）；
-// 只列了的业务事项还没有派活的单位，业务建模正在往下写就是业务在做；主题没有四个阶段，不画
+// 只列了的业务事项还没有派活的单位，业务建模正在往下写就是业务在做；模块没有四个阶段，不画
 function stagesOf(w) {
-  if (!w || w.kind === '主题') return null
+  if (!w || w.kind === '模块') return null
   const one = w.unit && (w.asUnit || w.kind === '段' || w.unit.whole) ? w.unit.progress : null
   if (one) return one
   const us = (w.units ?? []).map((k) => TASKS[k]?.unit?.progress).filter(Boolean)
@@ -386,7 +388,7 @@ Shell.init({ contexts: CONTEXTS, page: {
     const u = BY_CONTEXT[cx]?.units ?? { total: 0, done: 0 }
     return (nows.length ? nows.map((now) => Shell.line(`${role(now.role)}<b>在干</b> ${esc(now.step)}`)).join('') : Shell.line('没人在干', true))
       + (asks.length ? Shell.line(`<b>${asks.length} 个</b>等你答`) : '')
-      + (u.total ? Shell.line(`<span>定了做的 <b>${u.done}</b> / ${u.total} 段做完</span>${Shell.bar(u.done, u.total)}`) : (cx === '共享内核' ? '' : Shell.line('还没有定了做的段', true)))
+      + (u.total ? Shell.line(`<span>定了做的 <b>${u.done}</b> / ${u.total} 段做完</span>${Shell.bar(u.done, u.total)}`) : Shell.line('还没有定了做的段', true))
   },
   pick: () => { if (view !== 'main') { view = 'main'; setHash('') } render() } },
   topbar: { project: DATA.WB?.project ?? '报销', pages: DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码'], current: '总览', live: !!DATA.WB } })
@@ -519,11 +521,13 @@ function progressView() {
   pgOpen ??= new Set(items.map((it) => it.key))
   const und = pickView()
   if (!items.length) return `${und}<div class="card"><p class="idle" style="margin:0">还没有定了做的业务事项。你在上面「在这里选」或者业务页「做不做和先后」那张表里把要做的标成「做」，这里就照先后列出来。</p></div>`
-  const rows = items.map((it) => {
+  // 两个页签：没做完的、做完了的，各列各的；打开时停在没做完
+  const nDone = items.filter((it) => it.done).length, shown = items.filter((it) => (pgTab === 'done') === !!it.done)
+  const rows = shown.map((it) => {
     const open = pgOpen.has(it.key), who = whoOf(it)
     const head = `<tr class="it${open ? ' open' : ''}${it.done ? ' done' : ''}" data-it="${esc(it.key)}">
       <td class="k"><span class="tri">${open ? '▾' : '▸'}</span>第 ${esc(it.order ?? '—')}</td>
-      <td class="nm"><b>${esc(it.name)}</b>${it.listed ? ' <span class="badge">只列了</span>' : ''}<div class="x">${esc(it.desc ?? '')}</div></td>
+      <td class="nm"><b>${esc(it.name)}</b>${it.listed ? ' <span class="badge">只列了</span>' : ''}<div class="x">${esc(it.desc ?? '')}</div><div class="x upto">做到 ${uptoBtns(it)} 为止${it.later ? `　以后再想的 ${it.later} 条` : ''}</div></td>
       <td>${cxt(it.context)} <span class="x">${esc(it.topicTitle)}</span></td>
       <td class="n">${unitsCell(it)}</td>
       <td class="who">${who.map((r) => `<svg width="9" height="9" style="display:inline-block;vertical-align:middle"><circle cx="4.5" cy="4.5" r="3.5" class="live" style="fill:${colorOf(r)}"><title>${esc(r + ' 在干')}</title></circle></svg>`).join(' ')}</td>
@@ -534,11 +538,22 @@ function progressView() {
     return head + units
   }).join('')
   // 整张列表可以收起：收起以后只留一行，写定了做的几个、做完几个
-  const folded = pickFold.has('progress'), nDone = items.filter((it) => it.done).length
+  const folded = pickFold.has('progress')
   const bar = `<p class="pgfold"><button class="act sm" data-fold="progress">${folded ? '展开列表 ▾' : '收起列表 ▴'}</button><span class="x">定了做的 ${items.length} 个，做完 ${nDone} 个</span></p>`
   if (folded) return `${und}${bar}`
-  return `${und}${bar}<div class="card"><table class="m">${rows}</table>
-    <div class="legend"><span><span class="sg done">业务 ✓</span> 做完了</span><span><span class="sg doing">架构 ●</span> 在做</span><span><span class="sg">界面 ○</span> 没到</span><span>点一行收起或者展开它的段；● 谁在干；行尾可以改成不做、再看</span></div></div>`
+  const tabs = `<p class="pgtabs"><button class="act sm${pgTab === 'done' ? '' : ' on'}" data-pgtab="todo">没做完 ${items.length - nDone}</button><button class="act sm${pgTab === 'done' ? ' on' : ''}" data-pgtab="done">做完了 ${nDone}</button></p>`
+  if (!shown.length) return `${und}${bar}${tabs}<div class="card"><p class="idle" style="margin:0">${pgTab === 'done' ? '还没有做完的业务事项。' : '定了做的业务事项都做完了。'}</p></div>`
+  return `${und}${bar}${tabs}<div class="card"><table class="m">${rows}</table>
+    <div class="legend"><span><span class="sg done">业务 ✓</span> 做完了</span><span><span class="sg doing">架构 ●</span> 在做</span><span><span class="sg">界面 ○</span> 没到</span><span>点一行收起或者展开它的段；● 谁在干；行尾可以改成不做、再看；「做到……为止」是这个业务事项做到哪一轮：主线、支线各带着它的出错处理</span></div></div>`
+}
+// 做到哪一轮为止的三个按钮：主线（带它的出错处理）、支线（带它的出错处理）、体验增强；现在的那一个标出来。人检查过这一轮、说下一轮可以开始，就往后点一格
+const ROUNDS = ['主线', '支线', '体验增强']
+const uptoBtns = (it) => ROUNDS.map((d) => `<button class="act sm${d === (it.upto ?? ROUNDS[0]) ? ' on' : ''}" data-upto="${esc(d)}" data-key="${esc(it.key)}">${esc(d)}</button>`).join('')
+function uptoHere(key, upto) {
+  const r = (PROGRESS.items ?? []).find((x) => x.key === key)
+  if (!r || (r.upto ?? ROUNDS[0]) === upto) return
+  if (LIVE) { post('做不做', { context: r.context, module: r.topic, goal: r.goal, upto, ...(PROGRESS.sig ? { sig: PROGRESS.sig } : {}) }); return }
+  r.upto = upto; render()
 }
 // 做不做的几个按钮：now 是这个业务事项现在的（做、不做、再看，还没定的是 null），opts 是给哪几个；现在的那一个标出来
 const dzBtns = (key, now, opts) => opts.map((d) => `<button class="act sm${d === now ? ' on' : ''}" data-dz="${esc(d)}" data-key="${esc(key)}">${esc(d)}</button>`).join('')
@@ -568,7 +583,7 @@ function decideHere(key, decision) {
   if (was === decision) return
   let why = ''
   if (decision === '不做') { why = typeof prompt === 'function' ? prompt('为什么不做（可以不写，直接确定）：') : ''; if (why === null) return }
-  if (LIVE) { post('做不做', { context: r.context, topic: r.topic, goal: r.goal, decision, ...(why ? { why } : {}), ...(PROGRESS.sig ? { sig: PROGRESS.sig } : {}) }); return }
+  if (LIVE) { post('做不做', { context: r.context, module: r.topic, goal: r.goal, decision, ...(why ? { why } : {}), ...(PROGRESS.sig ? { sig: PROGRESS.sig } : {}) }); return }
   if (was === '做') { items.splice(items.indexOf(r), 1); items.forEach((x, i) => (x.order = i + 1)) } else pend.splice(pend.indexOf(r), 1)
   if (decision === '做') items.push({ ...r, order: items.length + 1, units: r.units ?? [], unitsDone: r.unitsDone ?? 0, unitsTotal: r.unitsTotal ?? 0, done: false })
   else pend.push({ ...r, decision })
@@ -584,11 +599,12 @@ function projectsView() {
   if (!PROJECTS.length) return `<div class="card"><p class="idle" style="margin:0">工作台没有开着的项目。</p></div>`
   const me = selfDir()
   return PROJECTS.map((p) => {
+    if (p.error) return `<section class="ov-proj"><h2>${esc(p.name)} <small>${esc(p.dir)}</small></h2><p class="meta">${esc(p.error)}</p></section>`
     const self = p.dir === me
     const href = self ? '#' : DATA.WB ? `/${encodeURIComponent(p.dir)}/${encodeURIComponent('总览')}` : '#'
     const now = p.now?.length ? bySince(p.now).map((n) => `${role(n.role)} 在干 ${esc(n.step)}`).join('；') : '<span class="idle">没人在干</span>'
     const asks = `等你答 <b>${p.waiting ?? 0}</b> 条${p.pageAsks ? `，页上还有 ${p.pageAsks} 条` : ''}`
-    const meta = [`${p.contexts.length} 个上下文`, now, asks, p.itemsTotal ? `定了做的业务事项做完 <b>${p.itemsDone}</b> / ${p.itemsTotal} 个` : '还没有定了做的业务事项'].join('<span class="sep">·</span>')
+    const meta = [`${p.contexts.length} 个系统`, now, asks, p.itemsTotal ? `定了做的业务事项做完 <b>${p.itemsDone}</b> / ${p.itemsTotal} 个` : '还没有定了做的业务事项'].join('<span class="sep">·</span>')
     const cxs = p.contexts.map((c) => `<section class="ov-cx"><h3>${esc(c.name)} <small>${c.items.length ? `定了做的 ${c.items.length} 个，做完 ${c.items.filter((it) => it.done).length} 个` : ''}</small></h3>${c.items.length
       ? `<table class="m">${c.items.map((it) => `<tr${it.done ? ' class="it done"' : ''}><td class="k">第 ${esc(it.order ?? '—')}</td><td>${esc(it.topicTitle)} › ${esc(it.name)}<span class="ref">${esc(it.key)}</span></td><td class="n">${unitsCell(it)}</td></tr>`).join('')}</table>`
       : '<p class="none">还没有定了做的业务事项</p>'}</section>`).join('')
@@ -613,7 +629,7 @@ function render() {
   Shell.nav()
   if (view === 'projects') {
     document.getElementById('main').innerHTML = `<h1>所有项目 <span class="kind">· ${NOW_TS}</span></h1>
-      <p class="sub">工作台开着的项目一个一段：现在谁在干、等你答几条、定了做的业务事项做完几个；段里一个上下文一小节，照你排的先后列它定了做的业务事项，每个做完几段。点项目名换到那个项目；点左边栏的上下文回这个项目的总览。</p>
+      <p class="sub">工作台开着的项目一个一段：现在谁在干、等你答几条、定了做的业务事项做完几个；段里一个系统一小节，照你排的先后列它定了做的业务事项，每个做完几段。点项目名换到那个项目；点左边栏的系统回这个项目的总览。</p>
       ${projectsView()}`
     return
   }
@@ -621,7 +637,7 @@ function render() {
   const lanes = lanesView()
   const z = (v, t) => `<button class="act sm${lzoom === v ? ' on' : ''}" data-z="${v}">${t}</button>`
   document.getElementById('main').innerHTML = `<h1>总览 <span class="kind">· ${NOW_TS}</span></h1>
-    <p class="sub">指挥记的现场：现在哪几个角色各在哪个上下文做哪一步、为哪一件活；泳道是今天每个角色跑了几趟、你被问住多久；角色拿不准的攒在「等你答」；小样还有屏没按定下的列在「等你定」；进度只列你定了做的业务事项，照你排的先后，每一段四个阶段做到哪、谁在干；底下是今天的流水。</p>
+    <p class="sub">指挥记的现场：现在哪几个角色各在哪个系统做哪一步、为哪一件活；泳道是今天每个角色跑了几趟、你被问住多久；角色拿不准的攒在「等你答」；小样还有屏没按定下的列在「等你定」；进度只列你定了做的业务事项，照你排的先后，每一段四个阶段做到哪、谁在干；底下是今天的流水。</p>
     <h2>现在</h2>${nowView()}
     <h2>今天的泳道 <small>${esc(lanes.head)}</small><span class="zoom">${z(60, '1 小时')}${z(180, '3 小时')}${z(0, '全天')}</span></h2><div class="card tight">${lanes.svg}</div>
     <h2>等你答 <small>${n ? `${n} 个，角色各写了偏向哪个，按一下就是答了` : ''}</small></h2>${asksView()}
@@ -640,8 +656,12 @@ function bind() {
     if (pk) { setPick(!pickOpen); render(); return }
     const nw = ev.target.closest('[data-now]')
     if (nw) { toggleNow(nw.dataset.now); render(); return }
+    const pt = ev.target.closest('button[data-pgtab]')
+    if (pt) { pgTab = pt.dataset.pgtab; render(); return }
     const fd = ev.target.closest('[data-fold]')
     if (fd) { toggleFold(fd.dataset.fold); render(); return }
+    const up = ev.target.closest('button[data-upto]')
+    if (up) { uptoHere(up.dataset.key, up.dataset.upto); return }
     const dz = ev.target.closest('button[data-dz]')
     if (dz) { decideHere(dz.dataset.key, dz.dataset.dz); return }
     const it = ev.target.closest('tr[data-it]')

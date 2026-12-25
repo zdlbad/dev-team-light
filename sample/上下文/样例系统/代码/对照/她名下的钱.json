@@ -1,0 +1,92 @@
+{
+  "files": [
+    {
+      "path": "src/fund/fund.ts",
+      "is": [
+        {
+          "name": "FundAccount"
+        }
+      ],
+      "has": {
+        "attrs": [
+          {
+            "code": "myAgedCareId",
+            "is": "哪位老人名下的"
+          },
+          {
+            "code": "accounts"
+          }
+        ],
+        "methods": [
+          {
+            "code": "open",
+            "is": "b-6"
+          },
+          {
+            "code": "deduct",
+            "is": "b-7"
+          }
+        ]
+      },
+      "note": "代码里多一层「她名下的基金」当聚合根，业务模型里根是基金账户；open 一次开好几个账户、把钱平分，deduct 先找对着这一类服务的账户再扣"
+    },
+    {
+      "path": "src/fund/fund-account.ts",
+      "is": [
+        {
+          "name": "FundAccount"
+        }
+      ],
+      "has": {
+        "attrs": [
+          {
+            "code": "serviceType",
+            "is": "服务类型"
+          },
+          {
+            "code": "balance",
+            "is": "余额"
+          }
+        ],
+        "methods": [
+          {
+            "code": "deduct",
+            "is": "b-7"
+          },
+          {
+            "code": "topUp",
+            "is": "b-8"
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/fund/events.ts",
+      "note": "3 个事件，业务模型里都没有"
+    },
+    {
+      "path": "src/fund/fund-repository.ts",
+      "is": [
+        {
+          "name": "FundAccountRepository"
+        }
+      ]
+    },
+    {
+      "path": "src/fund/in-memory-fund-repository.ts",
+      "infra": true
+    },
+    {
+      "path": "src/fund/open-fund-on-allocation.ts",
+      "note": "只有注释，还没有写；注释说它打算做事件处理器「资金到了开基金」"
+    },
+    {
+      "path": "src/fund/fund.test.ts",
+      "is": [
+        {
+          "name": "FundAccount"
+        }
+      ]
+    }
+  ]
+}

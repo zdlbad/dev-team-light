@@ -1,0 +1,13 @@
+{
+  "events": [
+    {
+      "id": "de-1",
+      "name": "协议已签",
+      "carries": [
+        "她的 My Aged Care 编号",
+        "签约日期"
+      ],
+      "exposed": true
+    }
+  ]
+}

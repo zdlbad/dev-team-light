@@ -1,6 +1,6 @@
 // 指挥记现场、写派工书、追加日志：每个动作之前写，做完清掉。
 //   node tools/scene.js <项目> dispatch <派工书.json>        现场.now 加一项（几个角色可以同时在干）；派工/<日期>-<序号>.json 存一份；日志记「派出」
-//                                                           task 写派活的单位的键 <上下文>/<主题>/<号>（业务建模写一个业务事项是事项的键，架构起名、认代码是主题的键 <上下文>/<主题>，整个项目的活不写）；
+//                                                           task 写派活的单位的键 <上下文>/<模块>/<号>（业务建模写一个业务事项是事项的键，架构起名、认代码是模块的键 <上下文>/<模块>，整个项目的活不写）；
 //                                                           写成不带斜杠的（需求编号那种）不拦，印一行提醒
 //   node tools/scene.js <项目> back "<一句话>" [--role <角色>] [--files a,b] [--asks <问题.json>] [--answers q-5,q-6]
 //                                                           那个角色从 现场.now 里去掉（几个人在干时要 --role，同一角色在几个上下文时再要 --context）；asks 并进 waiting；日志记「交回」和每个「问」
@@ -9,21 +9,21 @@
 //                                                           挂给他的问题 q、why 里带内部字眼（in/out、小样、伪代码、问题号、文件名、英文代号）就印一行提醒，不拦
 //   node tools/scene.js <项目> ask <问题.json> --role <角色> [--context <上下文>]
 //                                                           不交回也能挂问题（比如角色交回后才发现页面上答不了）：并进 waiting、日志记「问」
-//   node tools/scene.js <项目> drop <q-1,q-2…> "<为什么>"     撤下没答的问题：等你答里的（比如改记进主题的待定里了），或者还开着的问上游的（比如改记进主题的留言了）；日志每条记「撤问」
+//   node tools/scene.js <项目> drop <q-1,q-2…> "<为什么>"     撤下没答的问题：等你答里的（比如改记进模块的待定里了），或者还开着的问上游的（比如改记进模块的留言了）；日志每条记「撤问」
 //   node tools/scene.js <项目> answered <q-1,q-2…> --role <答的角色> "<一句话：答在哪>"
 //                                                           事后补记问上游的问题答了（交回时忘了带 --answers）；日志每条记「答」
-//   node tools/scene.js <项目> done <上下文>/<主题>/<号> "<一句话>"
+//   node tools/scene.js <项目> done <上下文>/<模块>/<号> "<一句话>"
 //                                                           记一个派活的单位做完了（软件工程师交回了它的代码、测试跑过、原型打得开）；日志记「做完」，页面上它的四个阶段全绿。
 //                                                           号是业务事项下面第一层一段的号，或者事项的号（没有分段的事项、分了段的事项里不在哪一段里的几步）。
-//                                                           上下文、主题找不到的，主题是旧写法的，号不是这个主题里的一个派活的单位的，事项只列了的，已经记过做完的，都报错
+//                                                           上下文、模块找不到的，号不是这个模块里的一个派活的单位的，事项只列了的，已经记过做完的，都报错；上下文还是主题的摆法的，说一句要先搬成模块
 //   node tools/scene.js <项目> upstream                      打印还开着的问上游的问题，按问谁分组：问了什么、谁问的、哪天问的（派那个角色之前看一眼，顺路带上）
 //   node tools/scene.js <项目> show                          打印现场；先一行一个在干的角色、派出去多久，超过 30 分钟没交回的标出来（起了吗）
-//   node tools/scene.js <项目> pending                       打印等你定的：界面的小样里还没按定下的屏，一个派活的单位一行（主题名 › 事项名 › 段名，后面是键和几屏没定；和首页「等你定」同一份）；末尾带一行待处理留言几条
-//   node tools/scene.js <项目> notes                         打印主题上还没处理的留言：一个主题一组，指着哪一处、原话；指挥替人或者角色记的带上是谁说的。他说派再派给业务建模
-//   node tools/scene.js <项目> note <上下文>/<主题> "<一句话>" [--about <号>] [--from <你|角色>]
-//                                                           指挥替人（他在对话里说的、按小样时说的，照原话）或者角色（做活时发现的）在主题上记一条留言，写进 问题/<主题>/留言.json，带 from。
-//                                                           --about 不写指着整个主题；写目的号（g-1.2）、约束号（g-1.3/c1），或者命令、查询、响应、定时任务、行为、领域服务的号（c-3、q-2、h-1、b-4、ds-1）。
-//                                                           --from 不写算「你」。号找不到的、主题是旧写法的、主题正被一个角色写着的，报错；日志记一条「留言」，role 是指挥
+//   node tools/scene.js <项目> pending                       打印等你定的：界面的小样里还没按定下的屏，一个派活的单位一行（模块名 › 事项名 › 段名，后面是键和几屏没定；和首页「等你定」同一份）；末尾带一行待处理留言几条
+//   node tools/scene.js <项目> notes                         打印模块上、小样上还没处理的留言：一个模块一组、一份小样一组，指着哪一处、原话；指挥替人或者角色记的带上是谁说的。他说派再派给业务建模
+//   node tools/scene.js <项目> note <上下文>/<模块> "<一句话>" [--about <号>] [--from <你|角色>]
+//                                                           指挥替人（他在对话里说的、按小样时说的，照原话）或者角色（做活时发现的）在模块上记一条留言，写进 业务/模块/<模块>/问题/留言.json，带 from。
+//                                                           --about 不写指着整个模块；写目的号（g-1.2）、约束号（g-1.3/c1），或者命令、查询、响应、定时任务、行为、领域服务的号（c-3、q-2、h-1、b-4、ds-1）。
+//                                                           --from 不写算「你」。号找不到的、模块正被一个角色写着的，报错；日志记一条「留言」，role 是指挥
 const fs = require('node:fs')
 const path = require('node:path')
 const [dir, cmd, ...rest] = process.argv.slice(2)
@@ -33,6 +33,8 @@ const pad = (n) => String(n).padStart(2, '0')
 const d = new Date(), today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, now = `${today} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 const scenePath = path.join(P, '现场.json')
 const scene = JSON.parse(fs.readFileSync(scenePath, 'utf8'))
+// 读业务文件的那几个命令：上下文还是主题的摆法的，lib/project.js 抛出一句要先搬成模块的话，照原样印出来
+const reading = (fn) => { try { return fn() } catch (e) { if (e.oldLayout) { console.error(e.message); process.exit(1) } throw e } }
 const save = () => fs.writeFileSync(scenePath, JSON.stringify(scene, null, 2) + '\n')
 const log = (row) => { const p = path.join(P, '日志', today + '.jsonl'); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.appendFileSync(p, JSON.stringify({ ts: now.slice(11), ...row }) + '\n') }
 const opt = (name) => { const i = rest.indexOf(name); return i < 0 ? null : rest[i + 1] }
@@ -91,8 +93,8 @@ if (cmd === 'dispatch') {
   save()
   log({ kind: '派出', role: brief.role, context: brief.context ?? null, task: brief.task ?? null, stage: brief.stage ?? null, text: brief.step, files: brief.writes ?? [] })
   console.log('派出', brief.role, '→', file, scene.now.length > 1 ? `（同时在干：${scene.now.map((x) => x.role).join('、')}）` : '')
-  // task 现在写派活的单位（或者事项、主题）的键，都带斜杠；不带斜杠的多半还照老的需求编号写，进度算不到它头上
-  if (typeof brief.task === 'string' && brief.task.trim() && !brief.task.includes('/')) console.log(`提醒：task 写的是「${brief.task}」。task 现在写派活的单位：<上下文>/<主题>/<号>`)
+  // task 现在写派活的单位（或者事项、模块）的键，都带斜杠；不带斜杠的多半还照老的需求编号写，进度算不到它头上
+  if (typeof brief.task === 'string' && brief.task.trim() && !brief.task.includes('/')) console.log(`提醒：task 写的是「${brief.task}」。task 现在写派活的单位：<上下文>/<模块>/<号>`)
   // 现场只记了「在干」，角色要指挥另外起；记了不起，现场显示在干、其实没人
   console.log(`现在就起${brief.role}，提示词给派工书的路径：${path.join(P, file).split(path.sep).join('/')}`)
 } else if (cmd === 'back') {
@@ -141,30 +143,30 @@ if (cmd === 'dispatch') {
   save()
   console.log('撤下', ids.length, '个', `· ${scene.waiting.length} 个等你答`)
 } else if (cmd === 'pending') {
-  const items = require('../lib/project.js').pendingDecisions(P)
+  const items = reading(() => require('../lib/project.js').pendingDecisions(P))
   if (!items.length) console.log('没有等你定的')
   for (const pg of [...new Set(items.map((x) => x.page))]) {
     console.log(`「${pg}」页`)
     for (const x of items.filter((y) => y.page === pg)) console.log(`  ${x.title}  （${x.ref}）${x.note ? '  · ' + x.note : ''}  → #${x.hash}`)
   }
-  const cms = require('../lib/project.js').pendingComments(P)
+  const cms = reading(() => require('../lib/project.js').pendingComments(P))
   if (cms.length) console.log(`待处理留言 ${cms.length} 条（notes 看全）`)
 } else if (cmd === 'notes') {
-  const cms = require('../lib/project.js').pendingComments(P)
+  const cms = reading(() => require('../lib/project.js').pendingComments(P))
   if (!cms.length) console.log('没有待处理的留言')
-  // 业务页上指着一处留的话：一个主题一组，有就派业务建模
+  // 业务页上指着一处留的话：一个模块一组，有就派业务建模
   // 界面页上指着一屏留的话（带 screen）：一份小样一组，有就派 UI 设计（是业务上的事再派业务建模）
-  const keyOf = (x) => x.context + '/' + (x.screen ? 'ui:' + x.title : x.topic)
+  const keyOf = (x) => x.context + '/' + (x.screen ? 'ui:' + x.title : x.module)
   for (const key of [...new Set(cms.map(keyOf))]) {
     const list = cms.filter((y) => keyOf(y) === key), h = list[0]
-    console.log(h.screen ? `「${h.context}」界面 · 小样 ${h.title}（${h.file}）` : `「${h.context}」业务 · ${h.title}（问题/${h.topic}/留言.json）`)
+    console.log(h.screen ? `「${h.context}」界面 · 小样 ${h.title}（${h.file}）` : `「${h.context}」业务 · ${h.title}（业务/模块/${h.module}/问题/留言.json）`)
     for (const x of list) console.log(`  ${x.id}  指着 ${x.screen ? '屏 ' + x.screen.split('/').pop() : JSON.stringify(x.about)}：${x.text}${x.from ? `（${x.from} 说的，指挥记）` : ''}  （${x.at ?? ''}${x.again ? '，处理过以后他又改了' : ''}）`)
   }
 } else if (cmd === 'note') {
   const [where, text] = rest.filter((x, i) => !x.startsWith('--') && !['--about', '--from'].includes(rest[i - 1]))
   const k = String(where ?? '').indexOf('/')
-  if (k <= 0 || !text) { console.error('用法：note <上下文>/<主题> "<一句话>" [--about <号>] [--from <你|角色>]'); process.exit(1) }
-  const r = require('../lib/project.js').noteInModule(P, { context: where.slice(0, k), topic: where.slice(k + 1), text, about: opt('--about'), from: opt('--from') }, now)
+  if (k <= 0 || !text) { console.error('用法：note <上下文>/<模块> "<一句话>" [--about <号>] [--from <你|角色>]'); process.exit(1) }
+  const r = reading(() => require('../lib/project.js').noteInModule(P, { context: where.slice(0, k), module: where.slice(k + 1), text, about: opt('--about'), from: opt('--from') }, now))
   if (!r.ok) { console.error(r.error); process.exit(1) }
   console.log(`记了留言 ${r.id}，指着 ${JSON.stringify(r.about)}（${where}）`)
 } else if (cmd === 'answered') {
@@ -176,14 +178,14 @@ if (cmd === 'dispatch') {
   console.log('记了', ids.length, '条答', `· 还开着 ${openUp.length - ids.length} 条`)
 } else if (cmd === 'done') {
   const id = rest[0], why = rest[1] ?? ''
-  const how = '现在照段记做完：<上下文>/<主题>/<段的号>（没有分段的事项、分了段的事项里不在哪一段里的几步，写事项的号）'
+  const how = '照段记做完：<上下文>/<模块>/<段的号>（没有分段的事项、分了段的事项里不在哪一段里的几步，写事项的号）'
   if (!id) { console.error('要说哪个派活的单位做完了。' + how); process.exit(1) }
-  // 键是 <上下文>/<主题>/<号>：上下文、主题在，主题是新写法，号是这个主题里一个派活的单位，事项不是只列了的
-  const parts = id.split('/'), [cx, topic, no] = parts, lib = require('../lib/project.js'), { itemsOf } = require('../lib/target.js')
-  const proj = lib.project(P), th = parts.length === 3 && proj.names.includes(cx) ? lib.themes(path.join(proj.cx(cx), '业务')).find((t) => t.topic === topic) : null
-  const items = th?.folder ? itemsOf(th.data) : []
+  // 键是 <上下文>/<模块>/<号>：上下文、模块在，号是这个模块里一个派活的单位，事项不是只列了的
+  const parts = id.split('/'), [cx, m, no] = parts, lib = require('../lib/project.js'), { itemsOf } = require('../lib/target.js')
+  const proj = lib.project(P), th = parts.length === 3 && proj.names.includes(cx) ? reading(() => lib.modules(path.join(proj.cx(cx), '业务'))).find((t) => t.module === m) : null
+  const items = th ? itemsOf(th.data) : []
   const unit = items.flatMap((it) => it.units).find((u) => u.id === no), listed = items.find((it) => it.listed && it.id === no)
-  const why0 = parts.length !== 3 ? '「' + id + '」不是一个派活的单位的键' : !proj.names.includes(cx) ? '没有上下文「' + cx + '」' : !th ? '上下文「' + cx + '」里没有主题 ' + topic : !th.folder ? '主题 ' + topic + ' 还是旧写法' : listed ? '业务事项「' + listed.name + '」只列了，还没有往下写，没有派活的单位' : !unit ? '主题 ' + topic + ' 里没有派活的单位 ' + no + '（有：' + items.flatMap((it) => it.units.map((u) => u.id + '「' + u.name + '」')).join('、') + '）' : ''
+  const why0 = parts.length !== 3 ? '「' + id + '」不是一个派活的单位的键' : !proj.names.includes(cx) ? '没有上下文「' + cx + '」' : !th ? '上下文「' + cx + '」里没有模块「' + m + '」' : listed ? '业务事项「' + listed.name + '」只列了，还没有往下写，没有派活的单位' : !unit ? '模块「' + m + '」里没有派活的单位 ' + no + '（有：' + items.flatMap((it) => it.units.map((u) => u.id + '「' + u.name + '」')).join('、') + '）' : ''
   if (why0) { console.error(why0 + '。' + how); process.exit(1) }
   const logDir = path.join(P, '日志')
   const was = (fs.existsSync(logDir) ? fs.readdirSync(logDir).filter((x) => x.endsWith('.jsonl')).sort() : []).find((f) => fs.readFileSync(path.join(logDir, f), 'utf8').split(/\r?\n/).some((l) => l.trim() && ((e) => e.kind === '做完' && e.task === id)(JSON.parse(l))))

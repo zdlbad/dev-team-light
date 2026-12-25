@@ -1,0 +1,9 @@
+{
+  "files": [
+    {
+      "path": "src/app.ts",
+      "infra": true,
+      "note": "入口：把各样东西接起来"
+    }
+  ]
+}

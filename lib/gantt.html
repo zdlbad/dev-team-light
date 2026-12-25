@@ -90,7 +90,7 @@ svg.lines path.guide { stroke: var(--pc); stroke-width: 1; stroke-dasharray: 2 4
 svg.lines.faint path:not(.guide) { opacity: .25; }
 svg.lines { position: absolute; top: 0; pointer-events: none; z-index: 2; }
 svg.lines path { fill: none; stroke: var(--ink-3); stroke-width: 1.4; }
-/* 路线上的先后是细线；树上记着的依赖（要调用别的主题的命令）是粗的深色线 */
+/* 路线上的先后是细线；树上记着的依赖（要调用别的模块的命令）是粗的深色线 */
 svg.lines path.seq { stroke-width: 1; }
 svg.lines path.tree { stroke: var(--ink-2); stroke-width: 2.2; }
 svg.lines path.judged { stroke-dasharray: 5 4; }
@@ -126,7 +126,7 @@ body.embed .foot { padding-bottom: 8px; }
   <button id="open">全部展开</button><button id="shut">全部收起</button><button id="mode">切换明暗</button>
   <span id="themes"></span><span id="roles"></span>
   <span class="key" data-has="seq"><svg><path d="M0 5H34" stroke="currentColor" stroke-width="1"/></svg>路线上的先后</span>
-  <span class="key" data-has="tree"><svg><path d="M0 5H34" stroke="currentColor" stroke-width="2.4"/></svg>依赖：要调用别的主题的命令</span>
+  <span class="key" data-has="tree"><svg><path d="M0 5H34" stroke="currentColor" stroke-width="2.4"/></svg>依赖：要调用别的模块的命令</span>
   <span class="key" data-has="judged"><svg><path d="M0 5H34" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4"/></svg>业务建模照场景判断的依赖</span>
   <span class="key" data-has="call"><svg><path d="M0 5H34" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.5 3"/></svg>办的时候去查</span>
   <span class="key" data-has="opt"><i style="border:1px dashed var(--ink-3)"></i>可选的一步</span>
@@ -154,7 +154,7 @@ D.items.forEach(n => index(n, null))
 const open = new Set(Object.keys(all))
 let picked = null   // 亮着的那一行
 let told = null     // 小窗口里讲的那一行
-// 步骤的横条照谁来办分颜色，左边的一道是主题的颜色；没有人办的（系统办的、只给别的主题调用的）是灰的
+// 步骤的横条照谁来办分颜色，左边的一道是模块的颜色；没有人办的（系统办的、只给别的模块调用的）是灰的
 const roles = [...new Set(Object.values(all).filter(n => n.kind === 'step' && n.who.length).map(n => n.who[0]))]
 const role = n => n.who.length ? roles.indexOf(n.who[0]) % 6 : 'x'
 
@@ -218,7 +218,7 @@ function draw() {
     const pos = 'left:' + (n.s * W + 6) + 'px;width:' + ((n.e - n.s) * W - 12) + 'px;'
     if (n.kind === 'step') {
       if (n.wait) h += '<div class="w" style="left:' + ((n.s - 1) * W + 6) + 'px;width:' + (W - 12) + 'px" title="' + esc(n.waitText) + '">' + esc(n.waitText) + '</div>'
-      const who = n.who.length ? n.who.join('、') : n.at ? '系统' : n.exposed.length ? '别的主题调用' : '系统'
+      const who = n.who.length ? n.who.join('、') : n.at ? '系统' : n.exposed ? '别的模块调用' : '系统'
       const r = role(n)
       h += '<div class="b step' + (n.opt ? ' opt' : '') + '" style="' + pos + 'border-color:var(--r' + r + ');border-left-color:var(--t' + c + ');background:var(--r' + r + '-bg)">' + esc(who) + '</div>'
     } else h += '<div class="b box' + (isOpen ? ' thin' : '') + '" style="' + pos + 'color:var(--t' + c + ');border-color:var(--t' + c + ')"><span>' + (isOpen ? '' : count(n) + ' 步') + '</span></div>'
@@ -257,7 +257,7 @@ function detail() {
   let h = '<div class="grip"><h2>' + esc(n.kind === 'step' ? n.name : n.name || n.desc) + '</h2><button data-close title="关上">✕</button></div><div class="body"><dl>'
   h += '<dt>树上的位置</dt><dd>' + esc(n.topicTitle) + '　' + esc(n.id) + '</dd>'
   if (n.desc) h += '<dt>目的</dt><dd>' + esc(n.desc) + '</dd>'
-  if (n.kind === 'step') h += '<dt>谁来办</dt><dd>' + esc(n.who.join('、') || (n.exposed.length ? '只给「' + n.exposed.join('」「') + '」调用' : '系统')) + '</dd>'
+  if (n.kind === 'step') h += '<dt>谁来办</dt><dd>' + esc(n.who.join('、') || (n.exposed ? '只给别的模块调用' : '系统')) + '</dd>'
   if (n.at) h += '<dt>什么时候办</dt><dd>' + esc(n.at) + '（定时任务，系统到点自己办）</dd>'
   if (n.when) h += '<dt>什么时候走</dt><dd>' + esc(n.when) + '</dd>'
   if (n.opt) h += '<dt>可选的一步</dt><dd>不一定办，画在它可以办的那一格。</dd>'
@@ -278,21 +278,21 @@ function detail() {
 document.getElementById('title').textContent = D.title
 document.getElementById('say').textContent = D.say
 if (PHS.length) document.querySelector('header').insertAdjacentHTML('afterend', '<div class="phsay">' + PHS.map(p => '<div class="c" data-ph="' + p.no + '" style="--pc:var(--p' + p.c + ')"><b><i>' + CIRC[p.no - 1] + '</i>' + esc(p.name) + '</b>' + esc(p.say) + '</div>').join('<span class="ar">→</span>') + '</div>')
-document.getElementById('dates').textContent = (PHS.length ? '点顶上的一个过程，或者点一个主题' : '点一个主题') + '，属于它的步骤亮着、别的变淡，再点一次取消。横着是先后，一格是一步，不是一天；并排的是可以同时走的。' + '点图上的一个框，这一行和连着它的线亮起来。' + (EMBED ? '点左边的名字，转到那一段或者那一步；点名字后面的「说明」' : '点左边的名字') + '，在一个可以拖动的小窗口里看它等谁、谁等它，和树上讲它的那几句。' + (D.dates || '')
+document.getElementById('dates').textContent = (PHS.length ? '点顶上的一个过程，或者点一个模块' : '点一个模块') + '，属于它的步骤亮着、别的变淡，再点一次取消。横着是先后，一格是一步，不是一天；并排的是可以同时走的。' + '点图上的一个框，这一行和连着它的线亮起来。' + (EMBED ? '点左边的名字，转到那一段或者那一步；点名字后面的「说明」' : '点左边的名字') + '，在一个可以拖动的小窗口里看它等谁、谁等它，和树上讲它的那几句。' + (D.dates || '')
 document.getElementById('themes').innerHTML = D.topics.map((t, i) => '<span class="key" data-topic="' + esc(t.id) + '" style="margin-right:10px"><i style="width:5px;border-radius:2px;background:var(--t' + (i % 4) + ')"></i>' + esc(t.title) + '</span>').join('')
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-ph], [data-topic]'); if (!el) return
   ev.stopPropagation()
   const f = el.dataset.ph ? { kind: 'ph', no: +el.dataset.ph } : { kind: 't', id: el.dataset.topic }
   FOCUS = FOCUS && FOCUS.kind === f.kind && FOCUS.no === f.no && FOCUS.id === f.id ? null : f
-  picked = null   // 同一时刻只亮一样：点了过程或者主题，原来点框亮着的取消
+  picked = null   // 同一时刻只亮一样：点了过程或者模块，原来点框亮着的取消
   draw()
 }, true)
 document.getElementById('chart').addEventListener('click', ev => {
   const r = ev.target.closest('.row[data-k]'); if (!r) return
   const k = r.dataset.k
   // 嵌在业务页里的时候，点名字是让业务页选中这一样
-  if (EMBED && ev.target.closest('.name .t')) return window.parent.postMessage({ gantt: 1, go: { cx: new URLSearchParams(location.search).get('cx'), topic: all[k].topic, id: all[k].id } }, '*')
+  if (EMBED && ev.target.closest('.name .t')) return window.parent.postMessage({ gantt: 1, go: { cx: new URLSearchParams(location.search).get('cx'), module: all[k].topic, id: all[k].id } }, '*')
   if (ev.target.closest('.tri') && all[k].kind !== 'step') { open.has(k) ? open.delete(k) : open.add(k) } else if (ev.target.closest('.name .t, .name .tell')) { told = told === k ? null : k; picked = k; FOCUS = null }   // 点名字（嵌着的时候点「说明」）：开小窗口
   else if (ev.target.closest('.b, .w')) { picked = picked === k ? null : k; FOCUS = null }   // 点框：只亮，不开小窗口
   else return

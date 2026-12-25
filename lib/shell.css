@@ -85,7 +85,7 @@ main { flex: 1; min-width: 0; overflow: auto; padding: 20px 28px; background: va
 /* —— 3. 左边栏的行：三种行同一套尺寸，都是平的；当前所在的那一页换底色、左边一道强调色 —— */
 nav .cx, nav .cx.proj { display: flex; align-items: baseline; gap: var(--nr-gap); margin: 1px 0; padding: var(--nr-py) 8px var(--nr-py) var(--nr-base); font-size: var(--nr-fs); font-weight: 600; color: var(--side-ink); cursor: pointer; text-decoration: none; background: transparent; }
 nav .cx:hover { background: var(--side-hover); }
-/* 最上面一行是整个系统；它下面的业务模块往里缩一格。这两行的间距、字号、缩进照业务页左边栏的树 */
+/* 最上面一行是项目；它下面的系统往里缩一格。这两行的间距、字号、缩进照业务页左边栏的树 */
 nav .sys0, nav .under > .cx, nav .under > .cx.proj { display: flex; align-items: baseline; gap: var(--nr-gap); margin: 1px 0; padding: var(--nr-py) 8px var(--nr-py) var(--nr-base); font-size: var(--nr-fs); line-height: var(--nr-lh); color: var(--side-ink); cursor: pointer; white-space: nowrap; }
 nav .sys0:hover { background: var(--side-hover); }
 /* 开着的别的系统：收着的一行，是一个链接 */
@@ -137,8 +137,8 @@ nav.biznav .col .tr.on,nav.biznav .col .tr.off.on{background:var(--side-on-bg);b
 nav.biznav .col .tr.on .nm,nav.biznav .col .tr.on .nm b{color:var(--side-on-ink);font-weight:600}
 nav.biznav .col .tr.off .nm,nav.biznav .col .tr.off .nm b,nav.biznav .col .tr.cap .nm,nav.biznav .col .tr.br .nm{color:var(--side-ink-3)}
 nav.biznav .col .tr.off.on .nm,nav.biznav .col .tr.off.on .nm b{color:var(--side-on-ink)}
-nav.biznav .col .tr.oldg{margin-top:12px;padding-top:4px;border-top:0;position:relative}
-nav.biznav .col .tr.oldg::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:var(--side-line)}
+nav.biznav .col .tr.tailg{margin-top:12px;padding-top:4px;border-top:0;position:relative}
+nav.biznav .col .tr.tailg::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:var(--side-line)}
 nav.biznav .col i.bdg{background:var(--bad)}
 nav.biznav .col .tr.no .nm,nav.biznav .col .tr.no .nm b{color:var(--side-ink-3)}
 nav.biznav .col .tr.no.on .nm,nav.biznav .col .tr.no.on .nm b{color:var(--side-on-ink)}
