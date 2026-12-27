@@ -72,6 +72,12 @@ r = run('answered', 'q-5')
 check('answered：要 --role', r.code === 1, r.out)
 
 // —— ask、drop ——
+{ const sc = read('现场.json'), had = sc._qn; delete sc._qn; write('现场.json', sc)
+  const before = read('现场.json').waiting.map((q) => q.id)
+  r = run('ask', brief('asks2b', [{ q: '旧的现场没有记发到几号，新挂的会不会撞号？' }]), '--role', '指挥')
+  const got = read('现场.json').waiting.at(-1).id
+  check('ask：现场上没有记发到几号、却已经有问题的，从最大的号接着发，不撞号', r.code === 0 && !before.includes(got), r.out + ' ' + got)
+  run('drop', got, '测试完了'); const sc2 = read('现场.json'); sc2._qn = Math.max(had ?? 0, sc2._qn ?? 0); write('现场.json', sc2) }
 r = run('ask', brief('asks3', [{ q: '先做哪一条？' }]), '--role', '指挥')
 check('ask：不交回也能挂给人', r.code === 0 && read('现场.json').waiting.at(-1).role === '指挥' && r.out.includes('挂上 1'), r.out)
 r = run('ask', brief('asks4', [{ q: 'x' }]))

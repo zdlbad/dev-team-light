@@ -40,6 +40,7 @@ const OLD_FORMULA = { kind: '公式的计算', step: '用公式', stop: '一个�
 const STEP_KINDS = ['调用行为', '用查询', '规则的检查', '外部查询', '外部命令', '发出事件'];
 const SERVICE_STEP_KINDS = ['调用行为', '规则的检查', '用查询', '计算']; // 「计算」只在领域服务里许：这项领域服务自己照交进来的几样东西算出一个值
 const ADDRESSED = ['none', 'flow', 'feature', 'service'];
+const LINE_KINDS = ['主线', '出错处理', '支线'], ACTION_KINDS = ['拿到', '做', '查', '判', '交']; // 业务方案里线和单角色操作动作的种类
 const MADE = ['推出来的', '设计的']; // 问题那一边（目的、方案、约束）的 made 只写这两个值；答案那一边的 made 照旧写 true
 const OLD_FILES = { '主题.json': '改名叫 模块.json', '目的.json': '改名叫 问题空间解构.json', '流程.json': '路线、谁来办都写到 问题空间解构.json 的树上，这个文件拿掉', '应用层.json': '应用层挪到这个模块的 答案/应用层.json', '成员.json': '成员挪到这个模块的 答案/领域核心/，一个根成员一个文件，领域服务放 领域服务.json' };
 const CLASSES = ['标识', '状态', '业务属性', '外部成员索引', '业务概念', '审计'];
@@ -54,8 +55,13 @@ const OLD_TOPIC_REF = '还写着 topic，那是去掉主题以前的写法：把
 const OLD_EXPOSED = '还写着 exposed-to，那是去掉主题以前的写法：对外提供的只写 exposed: true，不列给谁用（谁在用它，工具从用它的那一边算），把 exposed-to 拿掉。';
 // 每一种记录认得的键；不在里面的给提醒
 const KEYS = {
-  goal: ['id', 'desc', 'name', 'addressed', 'scene', 'plan', 'who', 'note', 'when', 'optional', 'between', 'stage', 'sub-goals', 'stop', 'constraints', 'source', 'made'],
+  goal: ['id', 'desc', 'name', 'addressed', 'scene', 'plan', 'who', 'note', 'when', 'optional', 'between', 'stage', 'sub-goals', 'stop', 'constraints', 'source', 'made', 'work'],
   plan: ['end', 'route', 'made'],
+  work: ['lines', 'source', 'made'],
+  workLine: ['id', 'kind', 'roles', 'from', 'to', 'case', 'at', 'back', 'made', 'flows'],
+  workFlow: ['id', 'who', 'when', 'wait', 'trigger', 'handoff', 'actions'],
+  workAction: ['id', 'kind', 'does', 'why', 'rule', 'to', 'source', 'made', 'pending'],
+  workTo: ['goal', 'constraint', 'system', 'drop', 'outside'],
   constraint: ['id', 'desc', 'why', 'source', 'made'],
   commands: ['id', 'name', 'exposed', 'in', 'steps', 'returns', 'tests', 'note', 'made'],
   queries: ['id', 'name', 'exposed', 'in', 'steps', 'returns', 'tests', 'note', 'made'],
@@ -78,7 +84,7 @@ const KEYS = {
   intro: ['roles', 'duty'],
   ask: ['id', 'q', 'lean', 'options', 'about', 'answer', 'answeredAt'],
   later: ['id', 'layer', 'say', 'about', 'source'],
-  about: ['goal', 'constraint', 'attr', 'in', 'step', 'member'],
+  about: ['goal', 'constraint', 'attr', 'in', 'step', 'member', 'action'],
   mapModule: ['id', 'c', 'x', 'y', 'does', 'members', 'note'],
   mapEdge: ['from', 'to', 'label'],
   mapExternal: ['id', 'x', 'y', 'say'],
@@ -99,6 +105,9 @@ const CHECKS = [
   ['号2', '补', '错', '号在一个模块里不重复（两个模块里可以有同一个号）；成员的名字在整个上下文里不重复，同一个成员里属性、装着的东西、行为的名字不重复'],
   ['号3', '补', '错', '约束的号接在它挂着的那个目的的号后面（g-1.3/c1）；测试的号接在它所在的命令、行为或者领域服务的号后面（c-3/t1）'],
   ['树1', '搬', '错', '有子目的的目的：addressed 是 none、flow、feature、service 里的一个，不写 stop；none、flow 的写 scene 和 plan（end、route）；feature 的写 scene，不写 plan；service 的只写 plan.route，不写 scene、plan.end'],
+  ['业1', '补', '错', '业务方案（work）只写在最上面一层的目的上；lines 是一列线，线的 kind 是主线、出错处理、支线里的一个，正好一条主线；主线写 from、to，不写 case、at、back；出错处理、支线写 case，back 和 to 写一样；roles 不空、不重复，和这条线里单角色操作流的 who 对得上；单角色操作流写 who（一个角色）、trigger、handoff、actions；单角色操作动作的 kind 是拿到、做、查、判、交里的一个，写了 does、why，判的写 rule、别的不写；线、单角色操作流、单角色操作动作的号是 ln-、rf-、ra- 加数字'],
+  ['业2', '补', '错', '业务方案里指着的东西都在：at、back 指着这个业务方案里的一个动作；去向 to 只写 goal、constraint、system、drop、outside 里的一种，goal 指着树上的一个步骤或者有人去查的查询，constraint 指着树上的一条约束，另外三种是一句话；pending 指着待定里的一条'],
+  ['业3', '补', '提醒', '业务方案的一条线上已经有动作写了去向（to）的，这条线上每一个动作要么有 to，要么写了 pending，要么有一条待定用 about 指着它（整条线都没有 to 的是还在等人认，不提醒）'],
   ['树2', '搬', '错', '没有子目的的目的：写了 stop，stop 的开头是定好的四种里的一种（领域服务对着的那一句有子目的，不算在里面；还写着「一个公式算得出」「别的上下文的一条命令办得成」的，说改成什么）'],
   ['树3', '补', '提醒', '没有子目的的目的不写 addressed、plan；stop 开头后面接着写了为什么到这里就够了'],
   ['树4', '搬', '错', '每个目的有一句 desc；同一个目的下面并列的几句不一样'],
@@ -200,7 +209,7 @@ const CHECKS = [
   ['服8', '补', '错', '领域服务里「计算」的那一步写了 short（算出的是什么）和 rule（照什么、怎么算的整句），不写 ref 和 error；命令、行为里没有「计算」这一种步骤'],
   ['服9', '补', '提醒', '领域服务里的每一步都写了种类，不是一句不带种类的话'],
   ['待1', '补', '错', '待定写在 待定.json 的 asks 里（没有待定也留空数组）：每条有号（ask-1 这样的，不和别的号重复）、有一句问的话 q'],
-  ['待2', '补', '错', '待定的 about 只指一样：goal、constraint、attr、in（可以带 step）、member 里写一种；指着的那一样找得到（步骤号在那一样的步骤数以内）'],
+  ['待2', '补', '错', '待定的 about 只指一样：goal、constraint、attr、in（可以带 step）、member、action 里写一种；指着的那一样找得到（步骤号在那一样的步骤数以内）'],
   ['留1', '补', '错', '留言写在 留言.json 的 comments 里（这个文件可以没有）：每条有号（cm-1 这样的，不重复）、有一句话 text；done 是 { at, say }，say 是一句话'],
   ['留2', '补', '提醒', '留言的 about 指着的那一处找得到（指整个模块的写 { module: true }）；找不到的留言照旧留着，只提醒'],
   ['待3', '补', '错', '哪里都不再写 doubt：疑点一律写成 待定.json 里的一条，用 about 指着它问的那一样'],
@@ -494,6 +503,77 @@ function check(dir, opts = {}) {
     });
   })(doc.goals, null, '最上面');
   const G = id => (nodes.has(id) ? nodes.get(id).say : id + '（树上没有这个目的）');
+
+  // 业务方案（work）：线、单角色操作流、单角色操作动作
+  const actions = new Map();
+  {
+    const askIds = new Set(arr(doc.asks).filter(isObj).map(a => a.id)), asked = new Set(arr(doc.asks).filter(a => isObj(a) && isObj(a.about) && str(a.about.action)).map(a => a.about.action));
+    const idOk = (o, re, what, eg) => { if (!str(o.id)) { err('业1', fG, what + '没有号。号写成 ' + eg + ' 这样。'); return; } if (!re.test(o.id)) err('业1', fG, what + '的号写法不对，该是 ' + eg + ' 这样。'); claim(o.id, what, fG); };
+    const sent = (o, k, what, say) => { if (!str(o[k])) err('业1', fG, what + '没有写 ' + k + '（' + say + '）。'); };
+    for (const r of order) {
+      const w = r.n.work; if (w === undefined) continue;
+      if (r.parent) { err('业1', fG, r.say + '上写了 work。业务方案只写在最上面一层的目的（业务事项）上。'); continue; }
+      if (!isObj(w) || !Array.isArray(w.lines)) { err('业1', fG, r.say + '的 work 该是 { lines: [线] }。'); continue; }
+      unk(w, 'work', fG, r.say + '的 work');
+      const lines = w.lines.filter((l, i) => isObj(l) || (err('业1', fG, r.say + '的业务方案里第 ' + (i + 1) + ' 条线不是一个对象。'), false));
+      const mains = lines.filter(l => l.kind === '主线').length;
+      if (mains !== 1) err('业1', fG, r.say + '的业务方案里有 ' + mains + ' 条主线。一个业务方案正好一条主线，带着这个业务事项的目的。');
+      const mine = new Set(), refs = [];
+      const started = l => arr(l.flows).some(f => isObj(f) && arr(f.actions).some(a => isObj(a) && 'to' in a)); // 这条线补过去向了没有：一个都没有的是还在等人认
+      for (const l of lines) {
+        const ls = '线 ' + (str(l.id) ? l.id : '（没有号）') + (str(l.case) ? '「' + brief(l.case, 16) + '」' : l.kind === '主线' ? '（主线）' : '');
+        unk(l, 'workLine', fG, ls); idOk(l, /^ln-\d+$/, ls, 'ln-1');
+        if (!LINE_KINDS.includes(l.kind)) err('业1', fG, ls + '的 kind 写的是 ' + JSON.stringify(l.kind) + '。线只有' + LINE_KINDS.join('、') + '三种。');
+        else if (l.kind === '主线') {
+          sent(l, 'from', ls, '外面的哪件事引起的'); sent(l, 'to', ls, '目的办成的样子');
+          for (const k of ['case', 'at', 'back']) if (k in l) err('业1', fG, ls + '是主线，不写 ' + k + '。');
+        } else {
+          sent(l, 'case', ls, l.kind === '出错处理' ? '哪个动作没有办成' : '碰到了什么情况');
+          if (('back' in l) === ('to' in l)) err('业1', fG, ls + (('back' in l) ? '同时写了 back 和 to' : '没有写 back，也没有写 to') + '。办完回到主线的写 back（回到的那个动作的号），自己有结果的写 to，两样写一样。');
+          else if ('to' in l) sent(l, 'to', ls, '它自己的结果');
+          if (l.kind === '出错处理' && !('at' in l)) err('业1', fG, ls + '没有写 at：出错处理写明是从哪个动作上岔出来的。');
+          for (const k of ['at', 'back']) if (k in l) refs.push([l[k], ls + '的 ' + k]);
+        }
+        const roles = arr(l.roles);
+        if (!Array.isArray(l.roles) || !roles.length || roles.some(x => !str(x)) || new Set(roles).size !== roles.length) err('业1', fG, ls + '的 roles 该是一列角色，不空、不重复。');
+        if (!Array.isArray(l.flows) || !l.flows.length) { err('业1', fG, ls + '里没有单角色操作流（flows）。'); continue; }
+        const whos = new Set();
+        l.flows.forEach((f, i) => {
+          if (!isObj(f)) { err('业1', fG, ls + '里第 ' + (i + 1) + ' 个单角色操作流不是一个对象。'); return; }
+          const fs0 = '单角色操作流 ' + (str(f.id) ? f.id : ls + '里第 ' + (i + 1) + ' 个');
+          unk(f, 'workFlow', fG, fs0); idOk(f, /^rf-\d+$/, fs0, 'rf-1');
+          if (!str(f.who)) err('业1', fG, fs0 + '的 who 该是一个角色。一个单角色操作流只有一个角色，换了人另起一个。'); else whos.add(f.who);
+          sent(f, 'trigger', fs0, '什么引起的'); sent(f, 'handoff', fs0, '办完交给谁、交的是什么');
+          for (const k of ['when', 'wait']) if (k in f && !str(f[k])) err('业1', fG, fs0 + '的 ' + k + ' 该是一句话。');
+          if (!Array.isArray(f.actions) || !f.actions.length) { err('业1', fG, fs0 + '里没有单角色操作动作（actions）。'); return; }
+          f.actions.forEach((a, k) => {
+            if (!isObj(a)) { err('业1', fG, fs0 + '里第 ' + (k + 1) + ' 个动作不是一个对象。'); return; }
+            const as = '动作 ' + (str(a.id) ? a.id : fs0 + '里第 ' + (k + 1) + ' 个') + '「' + brief(a.does, 16) + '」';
+            unk(a, 'workAction', fG, as); idOk(a, /^ra-\d+$/, as, 'ra-1');
+            if (str(a.id)) { actions.set(a.id, { a, say: as, goal: r }); mine.add(a.id); }
+            if (!ACTION_KINDS.includes(a.kind)) err('业1', fG, as + '的 kind 写的是 ' + JSON.stringify(a.kind) + '。动作只有' + ACTION_KINDS.join('、') + '五种。');
+            sent(a, 'does', as, '他手上是什么、对它做了什么'); sent(a, 'why', as, '少了这一下谁会出什么事');
+            if (a.kind === '判' && !str(a.rule)) err('业1', fG, as + '是判，没有写 rule（照什么规矩判）。');
+            if (a.kind !== '判' && 'rule' in a) err('业1', fG, as + '不是判，不写 rule。');
+            if ('pending' in a && !askIds.has(a.pending)) err('业2', fG, as + '的 pending 指着 ' + JSON.stringify(a.pending) + '，待定里没有这一条。');
+            if ('to' in a) {
+              const t = a.to, ks = isObj(t) ? Object.keys(t) : [];
+              if (ks.length !== 1 || !KEYS.workTo.includes(ks[0])) err('业2', fG, as + '的去向（to）只写一种：{ goal: 号 }、{ constraint: 号 }、{ system: 一句话 }、{ drop: 缘故 }、{ outside: 缘故 }。');
+              else if (ks[0] === 'goal') {
+                const g = nodes.get(t.goal);
+                if (!g) err('业2', fG, as + '的去向指着的目的 ' + JSON.stringify(t.goal) + ' 树上没有。');
+                else if (!(g.kids.length ? g.n.addressed === 'feature' : (str(g.n.who) || Array.isArray(g.n.who)))) err('业2', fG, as + '的去向指着 ' + g.say + '，它不是步骤，也不是有人去查的查询。去向对着步骤那一层（写 feature 的那一句），不对着步骤下面最小的那几句，也不对着步骤上面的一层。');
+              } else if (ks[0] === 'constraint') { if (!cons.has(t.constraint)) err('业2', fG, as + '的去向指着的约束 ' + JSON.stringify(t.constraint) + ' 树上没有。'); }
+              else if (!str(t[ks[0]])) err('业2', fG, as + '的去向 ' + ks[0] + ' 该是一句话。');
+            } else if (started(l) && !('pending' in a) && !(str(a.id) && asked.has(a.id))) warn('业3', fG, as + '还没有去向，这条线上别的动作已经写了。每一个动作写上 to；该进系统、树上却没有对着它的一步的，写一条待定用 about: { action } 指着它问人，并在这个动作上写 pending 指着那条待定。');
+          });
+        });
+        for (const x of roles) if (str(x) && !whos.has(x)) err('业1', fG, ls + '的 roles 里有「' + x + '」，这条线里却没有他的单角色操作流。');
+        for (const x of whos) if (!roles.includes(x)) err('业1', fG, ls + '里有「' + x + '」的单角色操作流，roles 里没有他。');
+      }
+      for (const [id, what] of refs) if (!mine.has(id)) err('业2', fG, what + ' 指着 ' + JSON.stringify(id) + '，这个业务方案里没有这个动作。');
+    }
+  }
   const adOf = r => (r.kids.length ? r.n.addressed : undefined); // 没有子目的的不看 addressed
   // 只列了的业务事项：开局业务建模只列了名字、一句话和场景，还没有往下写。树1、树2、答1 不查它，只提醒一句
   const isListed = r => !r.parent && ['addressed', 'plan', 'sub-goals', 'stop'].every(k => r.n[k] === undefined);
@@ -1283,7 +1363,7 @@ function check(dir, opts = {}) {
   // ---------- 待定 ----------
   const fQ = F('asks');
   group('待定', () => {
-    const one = '一条待定只指一样：指一句目的写 { goal }，指一条约束写 { constraint }，指一个属性写 { attr: "成员-属性" }，指一步写 { in, step }，指一整样动作写 { in }，指一个成员写 { member }。';
+    const one = '一条待定只指一样：指一句目的写 { goal }，指一条约束写 { constraint }，指一个属性写 { attr: "成员-属性" }，指一步写 { in, step }，指一整样动作写 { in }，指一个成员写 { member }，指业务方案里的一个动作写 { action }。';
     doc.asks.forEach((a, i) => {
       const say = '待定 ' + (str(a.id) ? a.id : '第 ' + (i + 1) + ' 条') + '「' + brief(a.q, 20) + '」';
       unk(a, 'ask', fQ, say);
@@ -1318,13 +1398,14 @@ function check(dir, opts = {}) {
       const b = a.about;
       if (!isObj(b)) { err('待2', fQ, say + '的 about 不是一个对象。' + one); return; }
       for (const k of Object.keys(b)) if (!KEYS.about.includes(k)) warn('文5', fQ, say + '的 about 里有一个不认识的键「' + k + '」。about 里只认 ' + KEYS.about.join('、') + '。');
-      const kinds = ['goal', 'constraint', 'attr', 'in', 'member'].filter(k => k in b);
+      const kinds = ['goal', 'constraint', 'attr', 'in', 'member', 'action'].filter(k => k in b);
       if (kinds.length !== 1) { err('待2', fQ, say + '的 about ' + (kinds.length ? '同时写了 ' + kinds.join('、') : '里什么都没有指') + '。' + one + '不问具体哪一样的，不写 about。'); return; }
       if ('step' in b && !('in' in b)) err('待2', fQ, say + '的 about 写了 step，却没有写 in。指一步要写它在哪个命令、查询、响应、定时任务、行为或者领域服务里。');
       if ('goal' in b && !nodes.has(b.goal)) err('待2', fQ, say + '指着的目的 ' + b.goal + ' 树上没有。');
       if ('constraint' in b && !cons.has(b.constraint)) err('待2', fQ, say + '指着的约束 ' + b.constraint + ' 树上没有。');
       if ('attr' in b && !attrNames.has(b.attr)) err('待2', fQ, say + '指着的属性「' + b.attr + '」成员上没有。属性写成「成员-属性」，装着的东西里的写成「成员-装着的-属性」。');
       if ('member' in b && !members.has(b.member)) err('待2', fQ, say + '指着的成员「' + b.member + '」没有。');
+      if ('action' in b && !actions.has(b.action)) err('待2', fQ, say + '指着的动作 ' + b.action + ' 业务方案里没有。');
       if ('in' in b) {
         const r = feats.get(b.in) || behaviors.get(b.in) || services.get(b.in);
         if (!r) err('待2', fQ, say + '指着的 ' + b.in + ' 没有。in 写命令、查询、响应、定时任务、行为或者领域服务的号。');

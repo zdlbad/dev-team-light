@@ -45,7 +45,8 @@ const opt = (name) => { const i = rest.indexOf(name); return i < 0 ? null : rest
 const JARGON = [/\b(in|out)\b/g, /小样/g, /伪代码/g, /问题\s*\d+/g, /\b[qa]-\d+\b/g, /[\w.-]+\.(ts|js|json|html)\b/g, /\b[a-z]+(?:-[a-z]+)+\b/g]
 const jargon = (text) => [...new Set(JARGON.flatMap((re) => text.match(re) ?? []))]
 function addAsks(asks, n) {
-  scene._qn ??= 0
+  // 现场上没有记发到几号、却已经有问题的（旧的现场，或者手写的），从已有的最大号接着发，不然新挂的会和旧的撞号
+  scene._qn = Math.max(scene._qn ?? 0, ...(scene.waiting ?? []).map((q) => +String(q.id ?? '').replace(/^q-/, '') || 0))
   const up = {}
   for (const q of asks) {
     q.id = 'q-' + (++scene._qn); q.role ??= n.role; q.context ??= n.context

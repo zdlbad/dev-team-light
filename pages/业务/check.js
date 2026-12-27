@@ -141,7 +141,7 @@ attempt('左边栏', () => {
   ok('系统下面先是写了的模块，后面是全局图上只留了框的模块', order.every((x, i) => x > 0 && (!i || x > order[i - 1])), order.join());
   ok('只留了框的模块灰着，行尾写「还没有写」', b.includes('<div class="tr off" style="--d:1"><span class="tri"></span><a class="nm" data-go="x:box:' + CX + '/系统名录">系统名录</a><small>还没有写</small></div>'));
   ok('业务还没有画的系统也列一行', b.includes('data-go="x:none:聊天 app"><b>聊天 app</b></a><small>这个系统的业务还没有画</small>'));
-  ok('模块后面带没答的待定、没处理的留言的条数（单开时页面自己数）', b.includes('data-go="mod:' + CX + '/她名下的钱">她名下的钱</a><small title="2 个业务事项 · 3 步">2 个业务事项 · 3 步</small><i class="bdg" title="还没答的待定 3 条">3</i><i class="cmn" title="还没处理的留言 1 条">1</i>'));
+  ok('模块后面带没答的待定、没处理的留言的条数（单开时页面自己数）', b.includes('data-go="mod:' + CX + '/她名下的钱">她名下的钱</a><small title="2 个业务事项 · 3 步">2 个业务事项 · 3 步</small><i class="bdg" title="还没答的待定 6 条">6</i><i class="cmn" title="还没处理的留言 1 条">1</i>'));
   ok('最下面是「路线甘特图」一组，没有别的组', b.includes('class="tr tailg"') ? text(b.slice(b.indexOf('class="tr tailg"'))).includes('路线甘特图') : !b.includes('oldg'), text(b).slice(-200));
   APP.toggle('mod:' + CX + '/服务与申报');
   ok('展开一个模块：下面是它的业务事项', biz().includes('data-go="item:' + CX + '/服务与申报/g-1"'));
@@ -243,7 +243,7 @@ attempt('成员的属性', () => {
 // ---- 七、接着工作台：数据、答、留言、做不做、导出 ----
 attempt('接着工作台', () => {
   run('#' + CX + '/module/她名下的钱', { data: LIVE_DATA() });
-  ok('接着工作台：照注入的数据画，没答的条数用工作台给的', P.live === true && biz().includes('<i class="bdg" title="还没答的待定 3 条">3</i>') && canvas().includes('<div class="mcd" data-card="她名下的钱">'));
+  ok('接着工作台：照注入的数据画，没答的条数用工作台给的', P.live === true && biz().includes('<i class="bdg" title="还没答的待定 6 条">6</i>') && canvas().includes('<div class="mcd" data-card="她名下的钱">'));
   ok('接着工作台：右上角有「导出」，链接带 module=', (els.expmenu?.innerHTML ?? els.topbar.innerHTML).includes('module=' + encodeURIComponent('她名下的钱')) && !(els.expmenu?.innerHTML ?? '').includes('topic='), (els.expmenu?.innerHTML ?? '').slice(0, 400));
   const ask = P.sample.BIZ[CX].MODULES['她名下的钱'].asks.find((a) => !a.answer);
   P.answerModule({ module: '她名下的钱', ask: ask.id, opt: (ask.options ?? ['好'])[0] });
@@ -846,8 +846,12 @@ attempt('事项、步骤、命令的细处', () => {
   ok('各办各的事项：不分段 · 2 步，图顶上写一句各办各的，框的颜色跟着来办的人，没有色带', canvas().includes('不分段 · 2 步') && canvas().includes('<p class="fg-par">各办各的：碰到哪一样办哪一样，不分先后。</p>') && /class="fgb"[^>]*data-lc="1"/.test(canvas()) && !canvas().includes('class="fg-band"'));
   APP.select(K.item(T3, 'g-1'));
   c = canvas();
-  const g = modData(M3).goals[0], order = [c.indexOf('<p class="lead">' + g.scene.slice(0, 30)), c.indexOf('<div class="pml">'), c.indexOf('<h3 class="msh">业务目的</h3><p class="story">' + g.desc), c.indexOf('<h3 class="msh">业务方案'), c.indexOf(g.plan.route), c.indexOf('<h3 class="msh">业务数据落点'), c.indexOf(g.plan.end), c.indexOf('分 3 段，从左到右')];
-  ok('事项的画布从上到下：故事；收着的一块里三张卡片「业务目的」「业务方案」「业务数据落点」，中间用「》」连着；分段的图', order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])) && count(c, '<i class="pma">》</i>') === 2 && c.includes('<details class="dt more"><summary>') && !('tours' in g), order.join());
+  const g = modData(M3).goals[0], order = [c.indexOf('<p class="lead">' + g.scene.slice(0, 30)), c.indexOf('<div class="pml">'), c.indexOf('<h3 class="msh">业务目的</h3><p class="story">' + g.desc), c.indexOf('<h3 class="msh">系统状态转移'), c.indexOf(g.plan.route), c.indexOf('<h3 class="msh">业务数据落点'), c.indexOf(g.plan.end), c.indexOf('<h3 class="msh">业务方案'), c.indexOf('分 3 段，从左到右')];
+  ok('事项的画布从上到下：故事；收着的一块里三张卡片「业务目的」「系统状态转移」「业务数据落点」，中间用「》」连着；业务方案；分段的图', order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])) && count(c, '<i class="pma">》</i>') === 2 && c.includes('<details class="dt more"><summary>') && !('tours' in g), order.join());
+  { const acts = g.work.lines.flatMap((l) => l.flows.flatMap((f) => f.actions));
+    ok('业务方案那一块：一条线一块、收着、点开才看得到里面，一个单角色操作流一张卡、一个动作一行，行里是种类、做什么、为了什么和去向', count(c, '<details class="wkl"><summary>') === g.work.lines.length && !c.includes('<details class="wkl" open') && c.includes(g.work.lines[0].flows.length + ' 个单角色操作流 · ') && count(c, '<div class="wkf">') === g.work.lines.reduce((s, l) => s + l.flows.length, 0) && count(c, '<span class="wkk"') === acts.length && acts.every((a) => c.includes(a.does)) && c.includes('主线') && c.includes('出错处理：' + g.work.lines[1].case), count(c, '<span class="wkk"') + '/' + acts.length);
+    ok('业务方案的去向五种写法都认得：在系统里做、系统替他判、系统替他办了、仍在系统外面办；没有去向的写明等的是哪一条待定', c.includes('在系统里做：') && c.includes('系统替他判：') && c.includes('系统替他办了：') && c.includes('仍在系统外面办：') && c.includes('暂定，等 ask-6 答了再定') && c.includes('暂定，等 ask-23 答了再定') && !c.includes('还没有去向') && count(c, 'class="wkto') === acts.length);
+    APP.select(K.item(T2, 'g-2')); ok('没有写业务方案的事项不画那一块', !canvas().includes('<div class="wk">')); APP.select(K.item(T3, 'g-1')); c = canvas(); }
   APP.select(K.mod(T3));
   ok('模块那一级中间的框里：分了段的事项把三段连成一串，没有分段的列步骤', /data-tf="it:g-1"[^>]*>.*?<span class="tch">(<a data-go="stage:[^"]*">[^<]*<\/a>(<em>→<\/em>)?){3}<\/span>/.test(canvas()) && /data-tf="it:g-2"[^>]*>.*?<span class="tch"><a data-go="step:/.test(canvas()), (canvas().match(/data-tf="it:g-1"[^>]*>.{0,500}/) || [''])[0]);
 });

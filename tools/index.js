@@ -72,7 +72,7 @@ function index(ws, cx, want) {
   for (const x of mods) {
     const top = (xs) => { const by = new Map(); for (const o of xs) { const r = String(o?.id ?? '').match(/^([a-z]+)-(\d+)$/); if (r) by.set(r[1], Math.max(by.get(r[1]) ?? 0, +r[2])) } return [...by].map(([p, n]) => `${p}-${n}`) }
     const ids = [...x.items.keys()]
-    const parts = [`业务事项 g-${maxOf(arr(x.tree.goals).map((g) => g?.id), /^g-(\d+)$/)}`, ...top(feats(x).map(({ o }) => o)), ...top(arr(x.app.events)), ...[['行为 b-', maxOf(ids, /^b-(\d+)$/)], ['领域服务 ds-', maxOf(ids, /^ds-(\d+)$/)], ['领域核心的事件 de-', maxOf(x.coreEvents.map((e) => e.id), /^de-(\d+)$/)]].filter(([, n]) => n).map(([p, n]) => p + n), ...top(x.asks)]
+    const parts = [`业务事项 g-${maxOf(arr(x.tree.goals).map((g) => g?.id), /^g-(\d+)$/)}`, ...top(feats(x).map(({ o }) => o)), ...top(arr(x.app.events)), ...[['行为 b-', maxOf(ids, /^b-(\d+)$/)], ['领域服务 ds-', maxOf(ids, /^ds-(\d+)$/)], ['领域核心的事件 de-', maxOf(x.coreEvents.map((e) => e.id), /^de-(\d+)$/)]].filter(([, n]) => n).map(([p, n]) => p + n), ...(() => { const w = arr(x.tree.goals).flatMap((g) => arr(g?.work?.lines)), f = w.flatMap((l) => arr(l?.flows)), a = f.flatMap((y) => arr(y?.actions)); return [['线 ln-', maxOf(w.map((y) => y?.id), /^ln-(\d+)$/)], ['单角色操作流 rf-', maxOf(f.map((y) => y?.id), /^rf-(\d+)$/)], ['单角色操作动作 ra-', maxOf(a.map((y) => y?.id), /^ra-(\d+)$/)]].filter(([, n]) => n).map(([p, n]) => p + n) })(), ...top(x.asks)]
     say(`  ${x.m}：${parts.join('　')}`)
   }
 
