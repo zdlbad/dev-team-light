@@ -327,6 +327,7 @@ html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ml .wkl>summary{cursor:pointer;padding:8px 0;border-top:1px solid var(--m-line)}
 .ml .wkl[open]>summary{margin-bottom:8px}
 .ml .wkh{display:inline;margin:0 0 2px;font-size:14px;font-weight:700}
+.ml .wkl.wke{margin-left:28px}
 .ml .wkn{margin-left:10px;font-size:12px;color:var(--m-ink-3)}
 .ml .wks{margin:2px 0 0 16px;font-size:12px;color:var(--m-ink-3)}
 .ml .wkf{border:1px solid var(--m-line);border-radius:3px;padding:10px 14px;margin:0 0 8px}
@@ -2356,12 +2357,18 @@ function workLines(n) {
     if ('drop' in t) return '<span class="wkto wkx">不要了：' + esc(t.drop) + '</span>';
     return '<span class="wkto wkx">仍在系统外面办：' + esc(t.outside) + '</span>';
   };
-  return '<div class="wk">' + (w.made ? '<p class="wkm">整个业务方案' + madeTag(w) + '</p>' : '') + (w.lines || []).map((l) => {
+  // 出错处理排在它所属的那条线下面：它从哪个动作上岔出来（at），那个动作在哪条线上，它就属于哪条线；找不到所属的排在最后
+  const all = w.lines || [], lineOf = {};
+  for (const l of all) for (const f of l.flows || []) for (const a of f.actions || []) lineOf[a.id] = l;
+  const owner = (l, seen = new Set()) => { const o = l.kind === '出错处理' ? lineOf[l.at] : null; return !o || seen.has(o) ? null : o.kind === '出错处理' ? owner(o, seen.add(l)) : o; };
+  const heads = all.filter((l) => l.kind !== '出错处理' || !owner(l));
+  const sorted = heads.flatMap((h) => [[h, false], ...all.filter((l) => l.kind === '出错处理' && owner(l) === h).map((l) => [l, true])]);
+  return '<div class="wk">' + (w.made ? '<p class="wkm">整个业务方案' + madeTag(w) + '</p>' : '') + sorted.map(([l, sub]) => {
     const head = l.kind === '主线' ? '主线' : esc(l.kind) + '：' + esc(l.case || '');
     const span = l.kind === '主线' ? '从「' + esc(l.from || '') + '」到「' + esc(l.to || '') + '」'
       : (l.at ? '从 ' + ref(l.at) + ' 岔出来' : '随时会来') + (l.back ? '，办完回到 ' + ref(l.back) : l.to ? '，结果：' + esc(l.to) : '');
     const la = (l.flows || []).flatMap((f) => f.actions || []), lp = la.filter((a) => a.pending).length;
-    return '<details class="wkl"><summary><h4 class="wkh">' + head + madeTag(l) + ' <span class="gid">' + esc(l.id) + '</span></h4><span class="wkn">' + (l.flows || []).length + ' 个单角色操作流 · ' + la.length + ' 个动作' + (lp ? ' · ' + lp + ' 个等待定' : '') + '</span><p class="wks">' + esc((l.roles || []).join('、')) + ' · ' + span + '</p></summary>'
+    return '<details class="wkl' + (sub ? ' wke' : '') + '"><summary><h4 class="wkh">' + head + madeTag(l) + ' <span class="gid">' + esc(l.id) + '</span></h4><span class="wkn">' + (l.flows || []).length + ' 个单角色操作流 · ' + la.length + ' 个动作' + (lp ? ' · ' + lp + ' 个等待定' : '') + '</span><p class="wks">' + esc((l.roles || []).join('、')) + ' · ' + span + '</p></summary>'
       + (l.flows || []).map((f) => '<div class="wkf"><div class="wkw"><b>' + esc(f.who) + '</b> <span class="gid">' + esc(f.id) + '</span>' + (f.when ? '<span class="wkc">' + esc(f.when) + '</span>' : '') + '</div>'
         + '<p class="wkt">' + (f.wait ? '先' + esc(f.wait) + ' ' : '') + '起头：' + esc(f.trigger || '') + '</p><ol class="wka">'
         + (f.actions || []).map((a) => '<li><span class="wkk" data-k="' + esc(a.kind) + '">' + esc(a.kind) + '</span><div class="wkb"><p class="wkd">' + esc(a.does) + madeTag(a) + ' <span class="gid">' + esc(a.id) + '</span></p>'
