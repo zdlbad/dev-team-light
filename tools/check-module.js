@@ -107,6 +107,7 @@ const CHECKS = [
   ['树1', '搬', '错', '有子目的的目的：addressed 是 none、flow、feature、service 里的一个，不写 stop；none、flow 的写 scene 和 plan（end、route）；feature 的写 scene，不写 plan；service 的只写 plan.route，不写 scene、plan.end'],
   ['业1', '补', '错', '业务方案（work）只写在最上面一层的目的上；lines 是一列线，线的 kind 是主线、出错处理、支线里的一个，正好一条主线；主线写 from、to，不写 case、at、back；出错处理、支线写 case，back 和 to 写一样；roles 不空、不重复，和这条线里单角色操作流的 who 对得上；单角色操作流写 who（一个角色）、trigger、handoff、actions；单角色操作动作的 kind 是拿到、做、查、判、交里的一个，写了 does、why，判的写 rule、别的不写；线、单角色操作流、单角色操作动作的号是 ln-、rf-、ra- 加数字'],
   ['业2', '补', '错', '业务方案里指着的东西都在：at、back 指着这个业务方案里的一个动作；去向 to 只写 goal、constraint、system、drop、outside 里的一种，goal 指着树上的一个步骤或者有人去查的查询，constraint 指着树上的一条约束，另外三种是一句话；pending 指着待定里的一条'],
+  ['业4', '补', '提醒', '业务方案的主线已经补了去向的，这个业务事项下面每一步（写 feature 的那一句）都有一个动作的去向对着它，或者对着它下面的一条约束；没有的，要么业务方案里漏了人的这一下，要么这一步是有了系统才有的'],
   ['业3', '补', '提醒', '业务方案的一条线上已经有动作写了去向（to）的，这条线上每一个动作要么有 to，要么写了 pending，要么有一条待定用 about 指着它（整条线都没有 to 的是还在等人认，不提醒）'],
   ['树2', '搬', '错', '没有子目的的目的：写了 stop，stop 的开头是定好的四种里的一种（领域服务对着的那一句有子目的，不算在里面；还写着「一个公式算得出」「别的上下文的一条命令办得成」的，说改成什么）'],
   ['树3', '补', '提醒', '没有子目的的目的不写 addressed、plan；stop 开头后面接着写了为什么到这里就够了'],
@@ -572,6 +573,17 @@ function check(dir, opts = {}) {
         for (const x of whos) if (!roles.includes(x)) err('业1', fG, ls + '里有「' + x + '」的单角色操作流，roles 里没有他。');
       }
       for (const [id, what] of refs) if (!mine.has(id)) err('业2', fG, what + ' 指着 ' + JSON.stringify(id) + '，这个业务方案里没有这个动作。');
+      // 业4：主线补过去向了，才拿树上的步骤回头对业务方案
+      if (lines.some(l => l.kind === '主线' && started(l))) {
+        const hit = new Set();
+        for (const l of lines) for (const f of arr(l.flows)) for (const a of arr(isObj(f) ? f.actions : [])) {
+          const t = isObj(a) && isObj(a.to) ? a.to : {};
+          if (str(t.goal)) hit.add(t.goal); else if (str(t.constraint)) hit.add(t.constraint.split('/')[0]);
+        }
+        const under = (id, top) => id === top || id.startsWith(top + '.');
+        for (const s of order) if (s.parent && under(s.n.id || '', r.n.id) && s.kids.length && s.n.addressed === 'feature' && ![...hit].some(h => under(h, s.n.id)))
+          warn('业4', fG, s.say + '这一步，业务方案里没有哪个动作的去向对着它。当办这件事的人走一遍：他手上有这一下的，补一个动作、去向对着它；这一步是有了系统才有的，不用补。');
+      }
     }
   }
   const adOf = r => (r.kids.length ? r.n.addressed : undefined); // 没有子目的的不看 addressed

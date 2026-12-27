@@ -227,6 +227,7 @@ for (const cx of names) {
   }
 
   // —— 界面 ——
+  const readTree = (p) => { try { return list(JSON.parse(fs.readFileSync(p, 'utf8')).goals) } catch { return [] } }
   // 直接放在 界面/ 下面的 json：页面不读它，每一份提醒一句，不往下查
   const udir = path.join(c, '界面')
   for (const { file } of jsonIn(udir)) say('提醒', cx, '界面', file, '界面/ 下面的小样要放在模块的文件夹里：界面/<模块>/<号>.json')
@@ -293,6 +294,17 @@ for (const cx of names) {
           const marked = [...fs.readFileSync(html, 'utf8').matchAll(/data-ask="([^"]*)"/g)].flatMap((x) => x[1].split(/\s+/).filter(Boolean))
           const asks = list(sc.asks).map((a) => a?.id)
           for (const x of new Set(marked)) if (!asks.includes(x)) say('错', cx, '界面', html, `小样里标着 data-ask="${x}"，这一屏的 asks 里没有这条问题`)
+        }
+      }
+      // 业务方案里去向对着这一段的步骤的动作，要有一屏对着那一步：屏是照单角色操作流排的，人要在系统里做的一下没有屏，就是漏画了
+      if (screens.length) {
+        const tree = readTree(path.join(c, '业务', '模块', m, '问题', '问题空间解构.json'))
+        const under = (id, top) => id === top || String(id).startsWith(top + '.')
+        const steps = screens.map((sc) => sc?.step).filter((x) => typeof x === 'string')
+        for (const g of tree) for (const l of list(g?.work?.lines)) for (const f of list(l?.flows)) for (const a of list(f?.actions)) {
+          const x = a?.to?.goal
+          if (typeof x !== 'string' || !under(x, goal)) continue
+          if (!steps.some((s) => under(s, x) || under(x, s))) say('提醒', cx, '界面', file, `业务方案里的动作 ${a.id}「${String(a.does ?? '').slice(0, 16)}」要在系统里做（去向对着 ${x}），这一份小样里没有哪一屏的 step 对着这一步：补一屏，或者在已有的一屏上办它、把那一屏的 step 写成这一步`)
         }
       }
       if (exists(folder)) for (const f of fs.readdirSync(folder)) if (f.endsWith('.html') && !used.has(f)) say('提醒', cx, '界面', path.join(folder, f), '哪一屏都没用到这份小样文件')

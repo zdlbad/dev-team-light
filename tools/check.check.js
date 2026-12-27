@@ -141,6 +141,11 @@ check('界面：照段出的小样，屏对着这一段里有人办的一步、�
 withStageUI('g-1.2', [{ id: 'a', title: '记一次服务', step: 'g-1.1.1', shows: [], does: [] }])
 r = run()
 check('界面：照段出的小样，屏对着的一步在别的段里：报错，说出是哪一段', r.code === 1 && r.out.includes('屏 a 对着的 g-1.1.1 不在这个派活的单位（g-1.2「') && r.out.includes('界面/服务与申报/g-1.2.json'), r.out)
+clean(); edit(A + '业务/模块/' + PF + '/问题/问题空间解构.json', (d) => { d.goals.find((g) => g.id === 'g-1').work = { lines: [{ id: 'ln-1', kind: '主线', roles: ['照护伙伴'], from: '老人交来决定通知书。', to: '档案建好了。', flows: [{ id: 'rf-1', who: '照护伙伴', trigger: '老人交来决定通知书。', handoff: '档案建好了。', actions: [
+  { id: 'ra-1', kind: '做', does: '照决定通知书建档。', why: '没有档案后面的服务没有依据。', to: { goal: 'g-1.1' } },
+  { id: 'ra-2', kind: '做', does: '照卫生部的信记下分到资金。', why: '不记下钱开不到她名下。', to: { goal: 'g-1.2' } }] }] }] } })
+r = run()
+check('界面：业务方案里要在系统里做的动作，这一份小样没有哪一屏对着那一步：提醒，说出是哪个动作；有屏对着的不提醒', r.code === 0 && r.out.includes('业务方案里的动作 ra-2「') && r.out.includes('去向对着 g-1.2') && !r.out.includes('业务方案里的动作 ra-1「'), r.out)
 warned('哪一屏都没用到的小样文件：只提醒，不算错', 1, () => write(UID + 'g-1/旧的.html', '<p>没人用</p>'), '旧的.html', '哪一屏都没用到这份小样文件')
 clean(); edit(B + '界面/' + PF + '/g-3.json', (d) => d.views[0].screens[0].does = [{ act: 'x', to: 'nope' }])
 r = run('后台')
@@ -624,6 +629,7 @@ const CASES = [
   ['去向指着树上没有的约束：ra-4 指到 g-1.1/c9', '业2', SC, (d) => { (() => { for (const l of goal(d, 'g-1').work.lines) for (const f of l.flows) for (const a of f.actions) if (a.id === 'ra-4') return a; throw new Error('样板里没有动作 ra-4') })().to = { constraint: 'g-1.1/c9' } }],
   ['去向写了两种：ra-7 又写上 drop', '业2', SC, (d) => { (() => { for (const l of goal(d, 'g-1').work.lines) for (const f of l.flows) for (const a of f.actions) if (a.id === 'ra-7') return a; throw new Error('样板里没有动作 ra-7') })().to.drop = '不要了' }],
   ['动作的 pending 指着没有的待定：ra-6 指到 ask-99', '业2', SC, (d) => { (() => { for (const l of goal(d, 'g-1').work.lines) for (const f of l.flows) for (const a of f.actions) if (a.id === 'ra-6') return a; throw new Error('样板里没有动作 ra-6') })().pending = 'ask-99' }],
+  ['一步没有哪个动作的去向对着它（只提醒）：ra-8 的去向改成系统替他办了', '业4', SC, (d) => { for (const l of goal(d, 'g-1').work.lines) for (const f of l.flows) for (const a of f.actions) if (a.id === 'ra-8') { a.to = { system: '系统替他登记了' }; return } throw new Error('样板里没有动作 ra-8') }, '提醒'],
   ['系统状态转移写了，动作还没有去向：ra-5 的 to 拿掉', '业3', SC, (d) => { delete (() => { for (const l of goal(d, 'g-1').work.lines) for (const f of l.flows) for (const a of f.actions) if (a.id === 'ra-5') return a; throw new Error('样板里没有动作 ra-5') })().to }, '提醒'],
   ['待定指着业务方案里没有的动作：ask-23 指到 ra-99', '待2', SC, (d) => { ask(d, 'ask-23').about = { action: 'ra-99' } }],
   ['待定指着树上没有的目的：ask-2 的 about 指到 g-9', '待2', PF, (d) => { ask(d, 'ask-2').about = { goal: 'g-9' } }],
