@@ -3,7 +3,7 @@
 // 有哪些事件、谁发谁听，模块之间、和别的上下文有哪些来往。角色动手之前先看它，知道这个上下文里有什么、要动的那一块连着谁，不用把别的模块的文件都读一遍。
 // 全部照工作区里的文件现算，不手写、不存盘。
 // 用法：node tools/index.js <工作区> <上下文名> [<模块>]
-//   写了模块的名字：最后多印两节，「别处连着这个模块的」和「这个模块的成员，每一个属性谁在改、树上哪一句指着它」。
+//   写了模块的名字：第三节只展开这个模块的成员（别的模块一行带过），第五节只列这个模块自己去叫别处的，系统大了索引才读得完；要看整个上下文的不写模块名。最后多印两节，「别处连着这个模块的」和「这个模块的成员，每一个属性谁在改、树上哪一句指着它」。
 // 只读文件，不改。文件怎么摆见 lib/layout.js。
 'use strict'
 const fs = require('node:fs')
@@ -81,6 +81,7 @@ function index(ws, cx, want) {
   say()
   say('三、成员和它们的行为（成员、行为、领域服务归一个模块，只有这个模块自己的命令调用得到；改一个行为之前跑 node tools/answers.js <工作区> <上下文名> <模块> <号> 看它回答着的每一句）')
   for (const x of mods) {
+    if (want && x.m !== want) { say(`  ${x.m}：${x.members.length} 个成员${x.services.length ? '、' + x.services.length + ' 项领域服务' : ''}（没有展开）`); continue }
     say(`  ${x.m}` + (x.members.length || x.services.length ? '' : '：还没有成员'))
     for (const mb of x.members) {
       say(`    ${mb.name}（${arr(mb.attrs).length} 个属性）${str(mb.note) ? '：' + brief(mb.note, 40) : ''}`)
@@ -120,14 +121,15 @@ function index(ws, cx, want) {
 
   // ── 模块之间、和别的上下文的来往
   say()
-  say('五、模块之间，和别的上下文、外面的系统的来往')
-  const outs = mods.flatMap((x) => steps(x).filter(({ s }) => ['外部查询', '外部命令'].includes(s.kind)).map(({ o, k, s, i }) => { const f = far(s.ref); return `    ${x.m} ${FEATS[k]} ${o.id}「${brief(o.name)}」第 ${i + 1} 步${s.kind}：${f ? `${f.to} 的「${f.title}」（${where(f.to)}）` : String(s.ref ?? '')}` }))
+  say('五、模块之间，和别的上下文、外面的系统的来往' + (want ? `（只列模块「${want}」自己这一边的；别处连着它的在第六节）` : ''))
+  const mods5 = want ? mods.filter((x) => x.m === want) : mods
+  const outs = mods5.flatMap((x) => steps(x).filter(({ s }) => ['外部查询', '外部命令'].includes(s.kind)).map(({ o, k, s, i }) => { const f = far(s.ref); return `    ${x.m} ${FEATS[k]} ${o.id}「${brief(o.name)}」第 ${i + 1} 步${s.kind}：${f ? `${f.to} 的「${f.title}」（${where(f.to)}）` : String(s.ref ?? '')}` }))
   say('  去叫别处办的、向别处查的：' + (outs.length ? '' : '没有')); outs.forEach((l) => say(l))
-  const hears = mods.flatMap((x) => arr(x.app.handlers).filter((h) => isObj(h) && far(h.listen)).map((h) => { const f = far(h.listen); return `    ${x.m} 响应 ${h.id}「${brief(h.name)}」听 ${f.to} 的「${f.title}」（${where(f.to)}）` }))
+  const hears = mods5.flatMap((x) => arr(x.app.handlers).filter((h) => isObj(h) && far(h.listen)).map((h) => { const f = far(h.listen); return `    ${x.m} 响应 ${h.id}「${brief(h.name)}」听 ${f.to} 的「${f.title}」（${where(f.to)}）` }))
   say('  听别处的事件的响应：' + (hears.length ? '' : '没有')); hears.forEach((l) => say(l))
-  const exposed = mods.flatMap((x) => feats(x).filter(({ o }) => o.exposed === true).map(({ o, k }) => `    ${x.m} ${FEATS[k]} ${o.id}「${brief(o.name)}」`))
+  const exposed = mods5.flatMap((x) => feats(x).filter(({ o }) => o.exposed === true).map(({ o, k }) => `    ${x.m} ${FEATS[k]} ${o.id}「${brief(o.name)}」`))
   say('  标了 exposed、对外提供、供别处调用的命令和查询：' + (exposed.length ? '' : '没有')); exposed.forEach((l) => say(l))
-  const outAttrs = mods.flatMap((x) => x.members.flatMap((mb) => [mb, ...arr(mb.children).filter(isObj)].flatMap((host) => arr(host.attrs).filter((a) => isObj(a) && far(a.to)).map((a) => `    ${x.m} 的 ${host === mb ? mb.name : mb.name + '里的' + host.name}-${a.name} 指着 ${far(a.to).to} 的「${far(a.to).title}」（${where(far(a.to).to)}）`))))
+  const outAttrs = mods5.flatMap((x) => x.members.flatMap((mb) => [mb, ...arr(mb.children).filter(isObj)].flatMap((host) => arr(host.attrs).filter((a) => isObj(a) && far(a.to)).map((a) => `    ${x.m} 的 ${host === mb ? mb.name : mb.name + '里的' + host.name}-${a.name} 指着 ${far(a.to).to} 的「${far(a.to).title}」（${where(far(a.to).to)}）`))))
   if (outAttrs.length) { say('  成员上指着别处的属性：'); outAttrs.forEach((l) => say(l)) }
   const proj = readJ(path.join(ws, '项目.json')) ?? {}, me = arr(proj.contexts).find((c) => isObj(c) && (c.name === cx || c.id === cx)), nameOf = (id) => arr(proj.contexts).find((c) => isObj(c) && c.id === id)?.name ?? id
   // 上下文之间的线不另外写文件：照各个上下文的全局图算，和页面用的是同一个函数
