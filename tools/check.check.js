@@ -596,6 +596,7 @@ const CASES = [
   ['逐行对照的表里有取值没有对着的一行（只提醒）：「分到的是全额还是一部分」的表只写一个取值', '成13', PF, (d) => { const a = attr(d, PF, '分到的是全额还是一部分'); a.table = { cols: ['是哪一种', '怎么算'], rows: [[a.values[0], '照全额分']] } }, '提醒'],
   // 领域服务
   ['领域服务的 steps 不是数组：ds-1 的 steps 写成一句话', '服1', FM, (d) => { svc(d, 'ds-1').steps = '照档案开账户' }],
+  ['领域服务用的本模块查询里有一步外部查询（只提醒）：ds-1 加一步用查询，那条查询里加一步外部查询', '服10', FM, (d) => { const q = feat(d, 'q-6'); q.steps.push({ kind: '外部查询', ref: { module: SC, title: 'x' } }); svc(d, 'ds-1').steps.unshift({ kind: '用查询', ref: 'q-6' }) }, '提醒'],
   ['领域服务里有外部命令：在 ds-1 里加一步外部命令', '服2', FM, (d) => { svc(d, 'ds-1').steps.push({ kind: '外部命令', ref: { module: SC, title: '记一笔' } }) }],
   ['领域服务里有「发出事件」：在 ds-1 里加一步', '服2', FM, (d) => { svc(d, 'ds-1').steps.push({ kind: '发出事件', ref: 'de-1' }) }],
   ['领域服务的步骤种类不是定好的：ds-1 第 1 步的 kind 改成「保存」', '服2', FM, (d) => { svc(d, 'ds-1').steps[0].kind = '保存' }],
