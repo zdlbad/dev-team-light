@@ -94,6 +94,9 @@ svg .live{animation:pulse 1.2s ease-in-out infinite}
 /* 等你答：一排卡 */
 .asks{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
 .ask{border:1px solid var(--badge-line);background:var(--panel);border-radius:3px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.dids{margin-top:14px}
+.dids>.grp{font-size:12.5px;color:var(--ink-3);margin:0 0 8px}
+.ask.did{border-style:dashed}
 .ask .who{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3)}
 .ask .q{font-size:14px;font-weight:600}
 .ask .ctx{font-size:12.5px;color:var(--ink-2)}
@@ -489,8 +492,21 @@ const PAGES = DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码'
 const gotoOf = (q) => { if (!q.goto) return null; const page = q.goto.page ?? q.goto; return typeof page === 'string' && PAGES.includes(page) ? { page, hash: q.goto.hash ?? '' } : null }
 // 问题留在各自页上的角色（业务建模：问题记在主题的待定文件里；UI 设计：问题挂在小样那一屏上；软件工程师：拿不准的记在规范文件里），这里一页一行几条、链过去
 const PAGE_ASKS = DATA.PAGE_ASKS ?? { '业务': 3, '界面': 2 }
-function asksView() {
-  const qs = SCENE.waiting.filter((q) => !answered[q.id])
+// 问题带 did: true 的，是角色照自己的偏向已经做了、人没有讲过的一条：不挡着谁，单排在「等你答」下面一组，人点「同意」或者「另说」
+function didsView() {
+  const ds = SCENE.waiting.filter((q) => !answered[q.id] && q.did === true)
+  if (!ds.length) return ''
+  return `<div class="dids"><p class="grp">角色已经照做了，等你看一眼（${ds.length} 条）。不挡着别的活；你点「同意」就算你定的，要改就点「另说」。</p><div class="asks">${ds.map((q) => { const go = gotoOf(q); return `<div class="ask did" data-q="${q.id}">
+      <div class="who">${role(q.role)} 定了 ${cxt(q.context)}</div>
+      <div class="q">${esc(q.q)}</div>
+      ${q.why ? `<div class="ctx">${esc(q.why)}</div>` : ''}
+      <div class="opts"><button class="act lean-on" data-ans="同意">同意</button><button class="act" data-ans="__other">另说</button></div>
+      ${go ? `<div class="where">去「${esc(go.page)}」页看 <a href="${esc(hashHref(go.page, go.hash))}">›</a></div>` : ''}
+    </div>` }).join('')}</div></div>`
+}
+function asksView() { return asksOnly() + didsView() }
+function asksOnly() {
+  const qs = SCENE.waiting.filter((q) => !answered[q.id] && q.did !== true)
   const onPages = Object.entries(PAGE_ASKS).filter(([, n]) => n > 0).map(([page, n]) => `<a class="onpage" href="${esc(pageHref(page))}"><span class="pg">${esc(page)}</span><span class="n">${n}</span><span class="t">条待答</span><span class="go">去答 ›</span></a>`).join('')
   if (!qs.length && !onPages) return `<div class="card"><p class="idle" style="margin:0">没有等你答的。</p></div>`
   if (!qs.length) return `<div class="card onpages">${onPages}</div>`

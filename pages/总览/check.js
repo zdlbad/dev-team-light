@@ -21,6 +21,13 @@ const clickCx = (cx) => els.nav.handlers.click({ target: { closest: (sel) => sel
 const before = (a, b) => main().indexOf(a) >= 0 && main().indexOf(a) < main().indexOf(b);
 const between = (a, b) => { const i = main().indexOf(a), j = main().indexOf(b, i + 1); return i >= 0 && j > i ? main().slice(i, j) : '' };
 const cases = [
+  ['角色已经照做了、人没有讲过的（did）：单排一组，写「定了」，只有「同意」「另说」两个按钮，不混在要答的里；点了同意就收掉', () => {
+    T.SCENE.waiting.push({ id: 'q-9', role: '业务建模', context: '报销系统', did: true, q: '报销单退回以后，原来的附件留着，不用重新传', why: '原料没有说；重新传一遍申请人最容易抱怨。另一种是退回就清空。' }); render();
+    const part = main().slice(main().indexOf('<div class="dids">'));
+    const ok1 = part.includes('角色已经照做了，等你看一眼（1 条）') && part.includes('<div class="ask did" data-q="q-9">') && part.includes(' 定了 ') && part.includes('data-ans="同意">同意</button><button class="act" data-ans="__other">另说</button>') && !part.includes('照偏向') && !main().slice(0, main().indexOf('<div class="dids">')).includes('原来的附件留着');
+    click({ closest: (sel) => sel === 'button[data-ans]' ? { dataset: { ans: '同意' }, closest: () => ({ dataset: { q: 'q-9' } }) } : null });
+    const ok2 = !main().includes('<div class="dids">');
+    T.SCENE.waiting.pop(); render(); return ok1 && ok2 }],
   ['顶栏是四页：总览、业务、界面、架构与代码，没有项目管理', () => top().includes('<span class="on">总览</span><span>业务</span><span>界面</span><span>架构与代码</span>') && !top().includes('项目管理')],
   ['「等你答」里问题留在各页的：业务、界面各一行（单开链接是占位）', () => main().includes('<a class="onpage" href="#"><span class="pg">业务</span><span class="n">3</span><span class="t">条待答</span><span class="go">去答 ›</span></a><a class="onpage" href="#"><span class="pg">界面</span><span class="n">2</span><span class="t">条待答</span><span class="go">去答 ›</span></a>')],
   ['「现在」三张卡：为哪一件活写念出来的样子，键小字作佐证；没有起止、没有截止', () => count(/class="now"/g) === 3
