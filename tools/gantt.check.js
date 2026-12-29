@@ -132,4 +132,8 @@ bad('没有 items', x => { x.items = [] }, 'items')
 
 fs.rmSync(TMP, { recursive: true, force: true })
 if (fails.length) { console.log(fails.length + ' 处没过（共 ' + n + ' 处）：\n  ' + fails.join('\n  ')); process.exit(1) }
+// 不写输出路径的只查不写：路线文件旁边不留 html
+{ const { execFileSync } = require('child_process'), R = path.join(sample, '上下文', '样例系统', '业务', '路线'), f = fs.readdirSync(R).find((x) => x.endsWith('.json'))
+  const out2 = execFileSync('node', [path.join(ROOT, 'tools', 'gantt.js'), sample, path.join(R, f)], { encoding: 'utf8' })
+  check('tools/gantt.js 不写输出路径：只说出得了图，路线文件旁边不留 html', out2.includes('出得了图') && !fs.readdirSync(R).some((x) => x.endsWith('.html')), out2) }
 console.log('全过，' + n + ' 处')
