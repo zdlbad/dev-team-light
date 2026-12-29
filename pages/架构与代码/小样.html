@@ -834,7 +834,7 @@ function specView(k, end, own) {
   const all = [...QUESTIONS, ...extra]
   const rows = all.map(({ q, a }) => {
     const mine = an.answers[q]
-    const ans = mine != null ? `${esc(mine)}<span class="chip">改过</span>${a != null ? `<div class="dflt">模板：${esc(a)}</div>` : '<div class="dflt">模板里没有这题</div>'}` : esc(a)
+    const ans = mine != null ? `${esc(mine)}<span class="chip">改过</span>${a != null ? `<div class="dflt">模板：${esc(a)}</div>` : '<div class="dflt">模板里没有这题</div>'}` : `${esc(a)}<span class="chip">模板的默认，没有另定</span>`
     return `<tr><td class="q">${esc(q)}</td><td>${ans}${askHtml(q)}</td></tr>`
   }).join('') + asks.filter((x) => !all.some((y) => y.q === x.q)).map((x) => `<tr><td class="q">${esc(x.q)}</td><td>${askOne(x)}</td></tr>`).join('')
   return `<p class="sub">用什么，各一条${end ? '' : '；原型阶段仓储默认内存，先把原型走通'}。问题和默认答案是 dev-team 的（templates/${esc(k)}${end ? '-前端' : ''}.json），答案是这个系统${end ? '的「' + esc(end) + '」这个端' : '的后端'}的，存 ${esc(file)}；${once}。</p>

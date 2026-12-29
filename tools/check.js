@@ -304,6 +304,8 @@ for (const cx of names) {
         for (const g of tree) for (const l of list(g?.work?.lines)) for (const f of list(l?.flows)) for (const a of list(f?.actions)) {
           const x = a?.to?.goal
           if (typeof x !== 'string' || !under(x, goal)) continue
+          // 这一份是整个事项的小样、事项又分了段的：落在哪一段里的动作归那一段自己的小样查，这里只查不在哪一段里的几步
+          if (g?.id === goal && list(g['sub-goals']).some((k) => k?.stage === true && under(x, k.id))) continue
           if (!steps.some((s) => under(s, x) || under(x, s))) say('提醒', cx, '界面', file, `业务方案里的动作 ${a.id}「${String(a.does ?? '').slice(0, 16)}」要在系统里做（去向对着 ${x}），这一份小样里没有哪一屏的 step 对着这一步：补一屏，或者在已有的一屏上办它、把那一屏的 step 写成这一步`)
         }
       }
