@@ -162,6 +162,7 @@ const CHECKS = [
   ['动3', '补', '错', '命令、查询、响应、定时任务有名字，steps 是数组，in 写了就是数组'],
   ['动4', '补', '提醒', '命令在权限表里有一行（谁能做），或者标了 exposed（给别的模块调用）'],
   ['动5', '补', '错', '命令、查询、事件上对外提供的标记写 exposed: true（写了就是 true）；还写着 exposed-to 的报错并说怎么换'],
+  ['动7', '补', '提醒', '标了 exposed 的命令、查询，这个上下文里别的模块有一步外部命令、外部查询叫它：用它的一方改了业务、去掉了那一步以后，这一条和树上讲谁来问的那一句还留着，看不出是旧的（别的上下文在用的，工具看不到，所以只提醒）'],
   ['动6', '补', '提醒', '响应听的是这个上下文里一个写了文件夹的模块的事件的：那个模块里有这个名字的事件，并且标了 exposed（那个模块可能还没有补上，所以只提醒）'],
   ['行1', '补', '错', '行为有名字，kind 是修改的行为或者查询的行为，steps 是数组'],
   ['行2', '搬', '错', '行为的副作用里写的属性、查询的行为读的属性，在它那个成员上有'],
@@ -1016,6 +1017,12 @@ function check(dir, opts = {}) {
         if ('who' in o) err('权4', fA, r.say + '上写着 who。程序许哪几个角色做不写在命令、查询上，写在' + PERM_SAY + '里，一条一行 { id, roles }；把这里的 who 挪过去、拿掉。');
         if ('exposed-to' in o) err('动5', fA, r.say + OLD_EXPOSED);
         if ('exposed' in o && o.exposed !== true) err('动5', fA, r.say + '的 exposed 写的是 ' + JSON.stringify(o.exposed) + '。对外提供的写 exposed: true；不对外提供的就不写这一栏。');
+        if (o.exposed === true && str(o.name)) {
+          const kind = r.type === 'commands' ? '外部命令' : '外部查询';
+          const peers = CX.modules.filter((m) => m.name !== MOD && m.app);
+          const used = peers.some((m) => FEAT_TYPES.some((t) => arr(m.app[t]).some((x) => isObj(x) && arr(x.steps).some((st) => isObj(st) && st.kind === kind && isObj(st.ref) && str(st.ref.module) && st.ref.module.trim() === MOD && String(st.ref.title || '').trim() === o.name.trim()))));
+          if (peers.length && !used) warn('动7', fA, r.say + '标了 exposed，可这个上下文里别的模块没有哪一步' + kind + '叫它。用它的一方已经不用了的，把 exposed 和树上讲谁来问的那一句拿掉；是给别的上下文用的，或者用它的那个模块还没有写到，不用改。');
+        }
       }
       if ('in' in o && !Array.isArray(o.in)) err('动3', fA, r.say + '的 in 该是一个数组，每一项是 { name, note }。');
       arr(o.in).forEach((x, i) => { if (isObj(x)) unk(x, 'input', fA, r.say + '的第 ' + (i + 1) + ' 个输入'); });

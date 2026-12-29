@@ -488,6 +488,7 @@ const CASES = [
   ['规则的检查没有写错误的名字（只提醒）：去掉 c-1 第 2 步的 error', '步9', PF, (d) => { delete feat(d, 'c-1').steps[1].error }, '提醒'],
   ['外部命令指着这个模块自己：c-3 第 4 步的 module 改成「参与者档案」', '步10', PF, (d) => { feat(d, 'c-3').steps[3].ref.module = PF }],
   ['外部查询指着这个模块自己：c-4 第 1 步的 module 改成「她名下的钱」', '步10', FM, (d) => { feat(d, 'c-4').steps[0].ref.module = FM }],
+  ['标了 exposed 的命令，别的模块没有哪一步外部命令叫它（只提醒）：c-4 标上 exposed', '动7', FM, (d) => { feat(d, 'c-4').exposed = true }, '提醒'],
   ['命令里又加了一步规则的检查（只提醒）：c-4 加一步检查交来的申报行在不在', '步11', FM, (d) => { feat(d, 'c-4').steps.push({ kind: '规则的检查', short: '交来的申报行在', rule: '交来的号要指着一行申报行。', error: '申报行不在', note: '交来的号指着的东西要在。' }) }, '提醒'],
   ['外部命令指着的那个模块里没有这个名字的命令（只提醒）：c-3 第 4 步的 title 改掉', '步12', PF, (d) => { feat(d, 'c-3').steps[3].ref.title = '把钱记进账户' }, '提醒'],
   ['外部命令后面还有不是发出事件的步骤（只提醒）：c-3 的那一步外部命令挪到最前面', '步13', PF, (d) => { const f = feat(d, 'c-3'); f.steps.unshift(f.steps.splice(3, 1)[0]) }, '提醒'],
