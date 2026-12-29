@@ -50,7 +50,7 @@ check('back：同一个角色在几个上下文都在干时要 --context', r.cod
 const asks = brief('asks', [{ q: '这一屏放哪些栏？', lean: '放三栏' }, { to: '业务建模', q: '这一步谁做？' }, { to: '你', q: '这个小样的 a-1 怎么办？' }])
 r = run('back', '小样出了', '--role', 'UI 设计', '--asks', asks, '--files', 'a,b')
 check('back：问人的进等你答，问上游的不进、印一行转给谁', r.code === 0 && r.out.includes('1 条转给 业务建模') && read('现场.json').waiting.length === 2 && read('现场.json').waiting.map((q) => q.id).join() === 'q-1,q-3', r.out)
-check('back：问题带内部字眼就提醒', r.out.includes('q-3 带内部字眼') && r.out.includes('小样'), r.out)
+check('back：问题带内部字眼就提醒，并且写明已经挂上了', r.out.includes('q-3 已经挂上了') && r.out.includes('带内部字眼') && r.out.includes('小样'), r.out)
 check('back：日志记交回（带 files）和每条问，问上游的带 to', logs().filter((e) => e.kind === '问').length === 3 && logs().find((e) => e.q === 'q-2').to === '业务建模' && logs().find((e) => e.kind === '交回' && e.role === 'UI 设计').files.join() === 'a,b')
 check('back：交回的角色从现场去掉，别人还在', read('现场.json').now.map((x) => x.role + x.context).join() === '业务建模后台,业务建模手机')
 

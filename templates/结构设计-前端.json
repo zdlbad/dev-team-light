@@ -1,5 +1,5 @@
 {
-  "_": "前端结构设计的默认：照 React 常用的按功能分（bulletproof-react 那一路）。软件工程师拿它来、照这个上下文的一个端改，一个端一份，定下的存 上下文/<名>/代码/规范/<端>/结构设计.json",
+  "_": "前端结构设计的默认：照 React 常用的 features 那一路摆（bulletproof-react），features 照业务的模块分。软件工程师拿它来、照这个上下文的一个端改，一个端一份，定下的存 上下文/<名>/代码/规范/<端>/结构设计.json",
   "app": [
     { "dir": "main.tsx", "holds": "入口，挂上 provider 和 router" },
     { "dir": "provider.tsx", "holds": "全局的 provider：取数缓存、登录状态、主题" },
@@ -12,16 +12,16 @@
     { "dir": "settings", "holds": "提醒和偏好" }
   ],
   "layers": [
-    { "name": "components", "holds": "这个功能的部件，路由组件拿去拼屏" },
+    { "name": "components", "holds": "这个模块的部件，路由组件拿去拼屏" },
     { "name": "hooks", "holds": "取数、提交、实时推送的钩子；部件只经它拿数据" },
-    { "name": "api", "holds": "这个功能调的后端口，一个口一个函数，走 src/lib/ 的调口底座" }
+    { "name": "api", "holds": "这个模块调的后端口，一个口一个函数，走 src/lib/ 的调口底座" }
   ],
   "deps": [["components", "hooks"], ["hooks", "api"]],
-  "between": "功能之间不互相 import，要共用的放 src/components/、src/hooks/；一屏要几个功能的部件，在 src/app/routes/ 里拼",
+  "between": "模块之间只经各自的 index.ts 接，不伸进别的模块的文件夹里；几个模块合用的放 src/components/、src/hooks/；一屏要几个模块的部件，在 src/app/routes/ 里拼",
   "top": [
-    { "dir": "components/", "holds": "跨功能共用的部件" },
-    { "dir": "hooks/", "holds": "跨功能共用的钩子" },
-    { "dir": "stores/", "holds": "跨功能共用的状态" },
+    { "dir": "components/", "holds": "跨模块共用的部件" },
+    { "dir": "hooks/", "holds": "跨模块共用的钩子" },
+    { "dir": "stores/", "holds": "跨模块共用的状态" },
     { "dir": "types/", "holds": "共用的类型" },
     { "dir": "utils/", "holds": "共用的小函数" },
     { "dir": "lib/", "holds": "调口底座：fetch 封装、带登录 cookie、实时连接" }
@@ -44,7 +44,7 @@
     { "line": "      login.tsx" },
     { "line": "      groups/" },
     { "line": "        group.tsx", "note": "群聊那一屏：拼 groups 的部件" },
-    { "line": "  features/", "note": "一个功能一个文件夹，按用的人做的事分" },
+    { "line": "  features/", "note": "一个业务的模块一个文件夹" },
     { "line": "    groups/" },
     { "line": "      api/", "layer": "api" },
     { "line": "        get-messages.ts", "note": "一个口一个函数" },
@@ -56,8 +56,8 @@
     { "line": "        useMessages.ts", "note": "取数加实时推送" },
     { "line": "      stores/", "note": "需要时才有" },
     { "line": "      types/", "note": "需要时才有" },
-    { "line": "      index.ts", "note": "只导出对外的东西" },
-    { "line": "  components/", "note": "跨功能共用的部件" },
+    { "line": "      index.ts", "note": "只导出对外的东西，别的模块只从这里接" },
+    { "line": "  components/", "note": "跨模块共用的部件" },
     { "line": "  hooks/" },
     { "line": "  stores/" },
     { "line": "  types/" },

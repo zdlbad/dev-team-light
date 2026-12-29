@@ -56,7 +56,7 @@ function addAsks(asks, n) {
     else {
       scene.waiting.push(q)
       const hit = jargon([q.q, q.why].filter(Boolean).join(' '))
-      if (hit.length) console.log(`${q.id} 带内部字眼：${hit.join('、')}，读得懂吗？`)
+      if (hit.length) console.log(`${q.id} 已经挂上了。它带内部字眼：${hit.join('、')}，读得懂吗？要改字的先 drop 这一条再挂，不要直接再挂一遍。`)
     }
     log({ kind: '问', role: n.role, context: n.context, task: n.task, stage: n.stage, q: q.id, text: q.q, ...(to ? { to } : {}) })
   }

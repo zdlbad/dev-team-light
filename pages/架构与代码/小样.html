@@ -807,7 +807,7 @@ function frontView(st, file = '代码/规范/<端>/结构设计.json') {
     ...(st.api ?? []).map((a) => '<li><b>' + esc(a.name) + '</b>：' + esc(a.how ?? '') + '</li>') ].join('')
   const routes = st.routes ?? []
   const table = routes.length ? '<div class="card"><div class="cap">路由 · 路径、哪一屏、谁进得了</div><table class="t">' + routes.map((r) => '<tr><td><code>' + esc(r.path) + '</code></td><td>' + esc(r.page ?? '') + '</td><td>' + esc(r.who ?? '') + '</td></tr>').join('') + '</table></div>' : ''
-  return '<p class="sub">前端照 React 常用的按功能分：src/app/ 放入口、provider、router 和 routes/（一屏一个路由组件）；src/features/ 一个功能一个文件夹，按用的人做的事分，里面 components/、hooks/、api/；跨功能共用的放 src/components/、src/lib/（调口底座）、src/hooks/ 这些。箭头是谁依赖谁，虚线是调口连到后端。下面一份文件结构小样，看每样东西放哪。存 ' + esc(file) + '；一个端定一次。</p>' +
+  return '<p class="sub">前端照 React 常用的 features 那一路摆：src/app/ 放入口、provider、router 和 routes/（一屏一个路由组件）；src/features/ 一个业务的模块一个文件夹，和后端照同一份模块的划分，里面 components/、hooks/、api/；跨模块共用的放 src/components/、src/lib/（调口底座）、src/hooks/ 这些。箭头是谁依赖谁，虚线是调口连到后端。下面一份文件结构小样，看每样东西放哪。存 ' + esc(file) + '；一个端定一次。</p>' +
     '<div class="card"><div class="cap">结构图 · 箭头是谁依赖谁</div><div class="struct-host">' + frontSvg(structW, st) + '</div><ul class="notes">' + notes + '</ul></div>' + table +
     '<div class="card"><div class="cap">文件结构小样</div><pre class="code tree-sample">' + sampleTree(st.sample ?? []) + '</pre></div>'
 }
