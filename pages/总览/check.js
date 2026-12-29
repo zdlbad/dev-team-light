@@ -24,7 +24,9 @@ const cases = [
   ['角色已经照做了、人没有讲过的（did）：单排一组，写「定了」，只有「同意」「另说」两个按钮，不混在要答的里；点了同意就收掉', () => {
     T.SCENE.waiting.push({ id: 'q-9', role: '业务建模', context: '报销系统', did: true, q: '报销单退回以后，原来的附件留着，不用重新传', why: '原料没有说；重新传一遍申请人最容易抱怨。另一种是退回就清空。' }); render();
     const part = main().slice(main().indexOf('<div class="dids">'));
-    const ok1 = part.includes('角色已经照做了，等你看一眼（1 条）') && part.includes('<div class="ask did" data-q="q-9">') && part.includes(' 定了 ') && part.includes('data-ans="同意">同意</button><button class="act" data-ans="__other">另说</button>') && !part.includes('照偏向') && !main().slice(0, main().indexOf('<div class="dids">')).includes('原来的附件留着');
+    Shell.show('报销系统'); render();
+    const ok0 = main().includes('3 个，角色各写了偏向哪个，按一下就是答了；另有 1 条角色已经照做了、等你看一眼，排在下面') && navHtml().includes('2 等你答') && !navHtml().includes('3 等你答');
+    const ok1 = ok0 && part.includes('角色已经照做了，等你看一眼（1 条）') && part.includes('<div class="ask did" data-q="q-9">') && part.includes(' 定了 ') && part.includes('data-ans="同意">同意</button><button class="act" data-ans="__other">另说</button>') && !part.includes('照偏向') && !main().slice(0, main().indexOf('<div class="dids">')).includes('原来的附件留着');
     click({ closest: (sel) => sel === 'button[data-ans]' ? { dataset: { ans: '同意' }, closest: () => ({ dataset: { q: 'q-9' } }) } : null });
     const ok2 = !main().includes('<div class="dids">');
     T.SCENE.waiting.pop(); render(); return ok1 && ok2 }],

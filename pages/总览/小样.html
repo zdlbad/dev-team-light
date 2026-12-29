@@ -384,10 +384,10 @@ function stageChips(p, mockup) {
 Shell.init({ contexts: CONTEXTS, page: {
   top: () => [{ above: true, act: 'projects', text: '所有项目', href: '#' + encodeURIComponent('所有项目'), badge: `${PROJECTS.length} 个项目`, on: view === 'projects' }],
   pickTop: () => { view = 'projects'; setHash('所有项目'); render() },
-  badge: (cx) => { const n = SCENE.waiting.filter((q) => q.context === cx && !answered[q.id]).length; return n ? `${n} 等你答` : '' },
+  badge: (cx) => { const n = SCENE.waiting.filter((q) => q.context === cx && !answered[q.id] && q.did !== true).length; return n ? `${n} 等你答` : '' },
   items: (cx) => {
     const nows = bySince(SCENE.now.filter((n) => n.context === cx))   // 这个上下文里在干的可能不止一个，一人一行
-    const asks = SCENE.waiting.filter((q) => q.context === cx && !answered[q.id])
+    const asks = SCENE.waiting.filter((q) => q.context === cx && !answered[q.id] && q.did !== true)
     const u = BY_CONTEXT[cx]?.units ?? { total: 0, done: 0 }
     return (nows.length ? nows.map((now) => Shell.line(`${role(now.role)}<b>在干</b> ${esc(now.step)}`)).join('') : Shell.line('没人在干', true))
       + (asks.length ? Shell.line(`<b>${asks.length} 个</b>等你答`) : '')
@@ -649,14 +649,14 @@ function render() {
       ${projectsView()}`
     return
   }
-  const n = SCENE.waiting.filter((q) => !answered[q.id]).length
+  const n = SCENE.waiting.filter((q) => !answered[q.id] && q.did !== true).length, nd = SCENE.waiting.filter((q) => !answered[q.id] && q.did === true).length
   const lanes = lanesView()
   const z = (v, t) => `<button class="act sm${lzoom === v ? ' on' : ''}" data-z="${v}">${t}</button>`
   document.getElementById('main').innerHTML = `<h1>总览 <span class="kind">· ${NOW_TS}</span></h1>
     <p class="sub">指挥记的现场：现在哪几个角色各在哪个系统做哪一步、为哪一件活；泳道是今天每个角色跑了几趟、你被问住多久；角色拿不准的攒在「等你答」；小样还有屏没按定下的列在「等你定」；进度只列你定了做的业务事项，照你排的先后，每一段四个阶段做到哪、谁在干；底下是今天的流水。</p>
     <h2>现在</h2>${nowView()}
     <h2>今天的泳道 <small>${esc(lanes.head)}</small><span class="zoom">${z(60, '1 小时')}${z(180, '3 小时')}${z(0, '全天')}</span></h2><div class="card tight">${lanes.svg}</div>
-    <h2>等你答 <small>${n ? `${n} 个，角色各写了偏向哪个，按一下就是答了` : ''}</small></h2>${asksView()}
+    <h2>等你答 <small>${[n ? `${n} 个，角色各写了偏向哪个，按一下就是答了` : '', nd ? `另有 ${nd} 条角色已经照做了、等你看一眼，排在下面` : ''].filter(Boolean).join('；')}</small></h2>${asksView()}
     ${DECIDES.length ? `<h2>等你定 <small>${DECIDES.length} 段的小样还有屏没定，点一行去界面页那一屏按定下</small></h2>${decidesView()}` : ''}
     <h2 id="progress">进度 <small>只列定了做的业务事项，照先后排；每一段四个阶段从树、名字文件、小样、现场和日志算，不用谁去填</small></h2>${progressView()}
     <h2>今天 <small>只追加；最新的在上面</small></h2>${logView()}`
