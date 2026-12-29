@@ -86,7 +86,12 @@ if (cmd === 'dispatch') {
   if (!Array.isArray(scene.now)) scene.now = scene.now ? [scene.now] : []
   // 同一个角色在同一个上下文也可以同时干两件，只要写的文件不一样；写的文件有一样的就不让派
   const same = scene.now.filter((x) => x.role === brief.role && (x.context ?? null) === (brief.context ?? null))
-  const clash = same.find((x) => (x.writes ?? []).some((w) => (brief.writes ?? []).includes(w)) || !(brief.writes ?? []).length || !(x.writes ?? []).length)
+  // 一项 writes 是「路径（只动哪一处）」：路径一样、或者一个是另一个下面的，算碰着；两边都用括号写明了各动哪一处、写的不一样，才让一起派，并把这一处印出来给指挥看
+  const part = (w) => { const m = String(w).trim().match(/^(.*?)\s*[（(]([^（(]*)[）)]$/); return m ? { p: m[1].trim(), note: m[2].trim() } : { p: String(w).trim(), note: '' } }
+  const touch = (a, b) => { const x = part(a), y = part(b); if (!(x.p === y.p || (x.p.endsWith('/') && y.p.startsWith(x.p)) || (y.p.endsWith('/') && x.p.startsWith(y.p)))) return null; return x.note && y.note && x.note !== y.note ? { shared: x.p === y.p ? x.p : x.p + ' 和 ' + y.p, mine: y.note, theirs: x.note } : { clash: true } }
+  const shared = []
+  const clash = same.find((x) => !(brief.writes ?? []).length || !(x.writes ?? []).length || (x.writes ?? []).some((w) => (brief.writes ?? []).some((v) => { const t = touch(w, v); if (t && t.shared) shared.push({ ...t, order: x.order ?? x.step }); return t && t.clash })))
+  if (!clash) for (const s of shared) console.log(`留意：这一份和在干的 ${s.order} 都写 ${s.shared}，这一份只动「${s.mine}」，那一份只动「${s.theirs}」；工具看不出这两处相不相干，你核过再派`)
   if (clash) { console.error(`${brief.role}${brief.context ? '（' + brief.context + '）' : ''} 还在干（${clash.order ?? clash.step}），写的文件和这一份有一样的（或者有一份没写 writes），先 back 再派`); process.exit(1) }
   fs.mkdirSync(path.join(P, '派工'), { recursive: true })
   fs.writeFileSync(path.join(P, file), JSON.stringify(brief, null, 2) + '\n')

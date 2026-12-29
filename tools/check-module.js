@@ -918,6 +918,7 @@ function check(dir, opts = {}) {
 
   // ---------- 步骤 ----------
   group('步骤', () => {
+    const s11 = new Map(); // 命令里规则的检查：一样的话合在一起，一个模块只提醒一次
     const checkSteps = (r) => {
       const isFeat = !!r.o; const o = r.o || r.b; const file = isFeat ? fA : fM;
       // 外部命令排在自己的检查和改动之后，后面只有发出事件；一条里最多一步。这一块的做法是从简的，守不了的由人定，所以只提醒
@@ -959,7 +960,7 @@ function check(dir, opts = {}) {
               if (miss) warn('图8', file, here + '是一步' + s.kind + '，指着「' + s.ref.module.trim() + '」。这个上下文的全局图已经列了外面的系统（externals），里面没有「' + miss + '」，图上也没有这个名字的模块。它是外面的系统或者别的上下文的，在全局图的 externals 里加上它，画一条线连到这个模块；只是名字写得不一样的，改成一字不差。');
             }
           }
-          if (r.type === 'commands' && s.kind === '规则的检查') warn('步11', file, here + '「' + brief(s.short || s.rule) + '」是命令里的一步规则的检查。守业务约束的检查该在行为或者领域服务里；命令里只留不带业务规矩的一般检查（交来的号指着的东西在不在、数据全不全）。是一般检查的不用改。');
+          if (r.type === 'commands' && s.kind === '规则的检查') { const k = brief(s.short || s.rule); (s11.get(k) || s11.set(k, []).get(k)).push(r.id); }
         } else {
           if (s.kind === '外部命令') err('步1', file, here + '是一步外部命令。行为里不能有外部命令，叫别的模块办事是命令里的一步。');
           else if (s.kind === '发出事件') err('步2', file, here + '是「发出事件」。行为只产生事件，写在副作用的 events 里；把它发出去是命令里的一步。');
@@ -1095,6 +1096,8 @@ function check(dir, opts = {}) {
         }
       }
     }
+    if (s11.size) { const n = [...s11.values()].reduce((a, b) => a + b.length, 0);
+      warn('步11', fA, '这个模块的命令里有 ' + n + ' 步规则的检查，一样的合在一起是 ' + s11.size + ' 种：' + [...s11].sort((a, b) => b[1].length - a[1].length).map(([k, ids]) => '「' + k + '」（' + (ids.length > 3 ? ids.slice(0, 3).join('、') + ' 等 ' + ids.length + ' 条' : ids.join('、')) + '）').join('、') + '。守业务约束的检查该在行为或者领域服务里；命令里只留不带业务规矩的一般检查（交来的号指着的东西在不在、数据全不全）。是一般检查的不用改。'); }
   });
 
   // ---------- 领域服务 ----------
