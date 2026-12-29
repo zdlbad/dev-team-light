@@ -2380,8 +2380,9 @@ function canvasItem(T, it) {
   const n = it.node, plan = n.plan || {};
   const top = HOOKS.itemTop ? HOOKS.itemTop(T, it) : '';
   if (it.listed) return bizCrumb(T, it, null, null) + top + '<h2 class="ttl">业务事项：' + esc(n.name || '（没有写名字）') + '</h2>' + MKL(T, 'goal:' + n.id) + '<p class="meta">事项' + cn(it.no) + ' · 只列了</p>'
-    + '<p class="lead listed">这个业务事项只列了，还没有往下写。</p>' + storyScene(n.scene)
-    + '<div class="msec">' + tagRow('目的', esc(n.desc) + madeTag(n) + ' <span class="gid">' + esc(n.id) + '</span>') + (n.source ? tagRow('出处', esc(n.source)) : '') + '</div>';
+    + '<p class="lead listed">' + (n.work ? '这个业务事项只写了业务方案，等人认过再往下写。' : '这个业务事项只列了，还没有往下写。') + '</p>' + storyScene(n.scene)
+    + '<div class="msec">' + tagRow('目的', esc(n.desc) + madeTag(n) + ' <span class="gid">' + esc(n.id) + '</span>') + (n.source ? tagRow('出处', esc(n.source)) : '') + '</div>'
+    + (n.work ? sec('业务方案', workLines(n), '人是怎么办成这件事的，不提系统；一条线点开看里面的单角色操作流和动作') : '');
   const groups = it.stages.length ? [...flatStages(it).map((S) => ({ label: S.label, text: S.node.desc, key: K.stage(T, S.gid), entries: S.entries })), ...(it.entries.length ? [{ label: '不在哪一段里', entries: it.entries }] : [])] : [{ label: null, entries: it.entries }];
   const sp = sceneParts(n.scene);
   let body = sp.pain + foldMore([sp.req ? '因此要求' : '', '业务目的', '系统状态转移', '业务数据落点'], sp.req + purposeCards(n, '<p class="story">' + esc(plan.route || '没有写。') + madeTag(plan) + '</p>', plan.end || '没有写。'));

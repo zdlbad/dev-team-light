@@ -578,6 +578,11 @@ attempt('只列了的业务事项', () => {
   APP.select('item:' + CX + '/' + M3 + '/g-4');
   const c = canvas();
   ok('选中它：画布只画场景（「因此要求」后面的几条单列）、目的、出处，写一句只列了；没有图、没有三张卡片', c.includes('<h2 class="ttl">业务事项：服务投诉的受理</h2>') && c.includes('<p class="meta">事项四 · 只列了</p>') && c.includes('<p class="lead listed">这个业务事项只列了，还没有往下写。</p>') && c.includes('<li>每一次投诉都记下来</li><li>三天之内有人回电话</li>') && c.includes('原料《服务协议》第九条') && c.includes('class="decbar"') && !c.includes('class="fg"') && !c.includes('<details class="dt more"') && !c.includes('class="pml"') && !c.includes('<h3 class="msh">业务数据落点') && !BAD.test(c + fnCol() + memCol()), c.slice(0, 600));
+  const W = { ...LISTED, work: { lines: [{ id: 'ln-1', kind: '主线', roles: ['家属', '照护伙伴'], from: '家属来投诉', to: '家属得到回音', made: '推出来的', flows: [{ id: 'rf-1', who: '照护伙伴', trigger: '家属打电话来', handoff: '回电话给家属', actions: [{ id: 'ra-1', kind: '做', does: '把投诉记下来', why: '以后查得到' }] }] }] } };
+  run('#' + CX + '/module/' + M3, { pre: "SAMPLE_DATA.BIZ['" + CX + "'].MODULES['" + M3 + "'].goals.push(" + JSON.stringify(W) + "); " });
+  APP.select('item:' + CX + '/' + M3 + '/g-4');
+  const cw = canvas();
+  ok('只写了业务方案、树还没有往下写的业务事项：画出业务方案给人认，写明等人认过再往下写；照样没有图', cw.includes('这个业务事项只写了业务方案，等人认过再往下写。') && cw.includes('<div class="wk">') && count(cw, '<details class="wkl"><summary>') === 1 && cw.includes('把投诉记下来') && !cw.includes('class="fg"') && !BAD.test(cw), cw.slice(0, 600));
   run('#cxmap', { pre });
   ok('做不做和先后的表里那一行也标「只列了」，排在还没定的里', canvas().includes('>服务投诉的受理</a><small class="dli">只列了</small>') && decTbl().endsWith(M3 + '/g-4:un,' + M3 + '/g-2:re') && canvas().includes('还没定的 1 个'), decTbl());
 });
