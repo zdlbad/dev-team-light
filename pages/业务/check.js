@@ -209,6 +209,7 @@ attempt('系统一级', () => {
   // 共享内核
   const k = c.slice(c.indexOf('<h3 class="msh">共享内核'), c.indexOf('<h3 class="msh">权限表'));
   const K0 = P.sample.BIZ[CX].KERNEL[0];
+  ok('角色表排在共享内核前面：一个角色一行，写他是谁、用不用这个系统、出处；不用系统的写明在系统外面办', c.indexOf('<h3 class="msh">角色表') > 0 && c.indexOf('<h3 class="msh">角色表') < c.indexOf('<h3 class="msh">共享内核') && c.includes('<tr><th>角色</th><th>他是谁</th><th>用不用这个系统</th><th>出处</th></tr>') && c.includes('<tr data-role="照护伙伴">') && c.includes('<tr data-role="政府">') && c.includes('不用，在系统外面办'), c.slice(c.indexOf('data-roles-sec'), c.indexOf('data-roles-sec') + 600));
   ok('共享内核：表头是概念、说明、属性、规则', k.includes('<tr><th>概念</th><th>说明</th><th>属性</th><th>规则</th></tr>'));
   ok('共享内核：一个概念一行，写名字、说明、属性', k.includes('<tr data-kernel="' + K0.name + '"><td class="kn"><b>' + K0.name + '</b></td><td>' + K0.note + '</td>') && count(k, '<tr data-kernel=') === P.sample.BIZ[CX].KERNEL.length && k.includes('<div><b>编号</b></div>'), k.slice(0, 900));
   ok('共享内核：下面列这个系统的端', k.includes('<span class="tg">这个系统的端</span><div class="tv"><span class="pill">网页</span></div>'));

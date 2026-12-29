@@ -302,12 +302,13 @@ function checkT(d, S) {
     for (const [m2, d2] of Object.entries(S.mods)) writeModule(TB, m2, d2)
     fs.writeFileSync(layout.at(TB).map, JSON.stringify(S.map, null, 2))
     if (S.kernel === null) fs.rmSync(layout.at(TB).kernel, { force: true }); else fs.writeFileSync(layout.at(TB).kernel, JSON.stringify(S.kernel, null, 2))
+    if (S.roles === null) fs.rmSync(layout.at(TB).roles, { force: true }); else fs.writeFileSync(layout.at(TB).roles, JSON.stringify(S.roles, null, 2))
   }
   const res = checkModule(layout.moduleDir(TB, m))
   fs.rmSync(TB, { recursive: true, force: true })
   return res
 }
-const sysOf = () => ({ map: readAbs(layout.at(SAMPLE_BIZ).map), kernel: readAbs(layout.at(SAMPLE_BIZ).kernel), mods: {}, other(m2) { return (this.mods[m2] ??= sampleModule(m2)) } })
+const sysOf = () => ({ map: readAbs(layout.at(SAMPLE_BIZ).map), kernel: readAbs(layout.at(SAMPLE_BIZ).kernel), roles: readAbs(layout.at(SAMPLE_BIZ).roles), mods: {}, other(m2) { return (this.mods[m2] ??= sampleModule(m2)) } })
 const textOf = (e) => e.text ?? e.msg ?? ''
 // 按号找：目的、命令和查询、成员、行为、领域服务、mapping 里的条目、待定。样板里的号变了，这里找不到会直接报出来
 const goal = (d, id) => { let hit = null; (function w(l) { for (const g of l) { if (g.id === id) hit = g; w(g['sub-goals'] || []) } })(d['问题空间解构.json'].goals); if (!hit) throw new Error('样板里没有目的 ' + id); return hit }
@@ -661,6 +662,12 @@ const CASES = [
   ['全局图上还写着 topics、没有 modules', '图1', PF, (d, S) => { S.map.topics = S.map.modules; delete S.map.modules }],
   ['全局图的一条线一头不是图上的模块', '图2', PF, (d, S) => { S.map.edges.push({ from: PF, to: '没有的模块', label: 'x' }) }],
   ['全局图的一条线没有写 to', '图2', PF, (d, S) => { S.map.edges.push({ from: PF, label: 'x' }) }],
+  ['角色表的 roles 不是数组', '角1', PF, (d, S) => { S.roles = { roles: {} } }],
+  ['角色表里一个角色没有写他是谁', '角1', PF, (d, S) => { delete S.roles.roles[0].who }],
+  ['角色表里一个角色没有写用不用这个系统', '角1', PF, (d, S) => { delete S.roles.roles[0].uses }],
+  ['角色表里一个角色没有写出处', '角1', PF, (d, S) => { delete S.roles.roles[0].source }],
+  ['角色表里两个角色同名', '角1', PF, (d, S) => { S.roles.roles.push({ ...S.roles.roles[0] }) }],
+  ['权限表里许的一个角色不在角色表里（只提醒）：角色表去掉头一个角色', '角2', FM, (d, S) => { S.roles.roles = S.roles.roles.filter((r) => r.name !== '财务') }, '提醒'],
   ['全局图的 externals 不是数组', '图7', PF, (d, S) => { S.map.externals = {} }],
   ['全局图上外面的系统和一个模块重名', '图7', PF, (d, S) => { S.map.externals = [{ id: PF, x: 3, y: 0, say: 'x' }] }],
   ['全局图的一条线两头都是外面的系统', '图2', PF, (d, S) => { S.map.externals = [{ id: '甲系统', x: 3, y: 0, say: 'x' }, { id: '乙系统', x: 3, y: 1, say: 'x' }]; S.map.edges.push({ from: '甲系统', to: '乙系统', label: 'x' }) }],
@@ -716,7 +723,7 @@ const errsOf = (res) => res.errs.map((e) => '〔' + e.code + '〕' + textOf(e)).
   const d = loadS(SC); perm(d, 'c-5').roles = ['照护伙伴', '护士']; goal(d, 'g-2.1').who = ['照护伙伴', '护士']; d['模块.json'].intro.roles.push({ who: '护士', says: '来这里留下照护管理的记录。' })
   const res = checkT(d)
   check('who 写成一列、每一个都在权限表那一行许的角色里，不报错', res.errs.length === 0, errsOf(res))
-  check('只在 who 的一列里出现的角色也算树上有的，intro.roles 写它不提醒', !res.warns.some((w) => textOf(w).includes('护士')) && res.warns.length === base.warns.length, res.warns.map((e) => '〔' + e.code + '〕' + textOf(e)).join('\n'))
+  check('只在 who 的一列里出现的角色也算树上有的，intro.roles 写它不提醒', !res.warns.some((w) => w.code !== '角2' && textOf(w).includes('护士')) && res.warns.filter((w) => w.code !== '角2').length === base.warns.length, res.warns.map((e) => '〔' + e.code + '〕' + textOf(e)).join('\n'))
   const d1 = loadS(SC); goal(d1, 'g-2.1').who = ['照护伙伴']
   check('who 写成只有一个角色的一列，和写一个角色一样不报错', checkT(d1).errs.length === 0, errsOf(checkT(d1)))
   const d4 = loadS(PF); perm(d4, 'c-1').roles = ['照护伙伴', '财务']

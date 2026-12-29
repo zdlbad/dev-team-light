@@ -223,6 +223,8 @@ const CHECKS = [
   ['测1', '补', '错', '测试写了 given、when、then'],
   ['测2', '搬', '错', '测试的 guards 指着的约束在这个模块的树上有'],
   ['出1', '补', '错', '出处 source 只写在目的和约束上（待定文件里以后再想的一条也可以写，写原料里明写着它的地方）'],
+  ['角1', '补', '错', '角色表（业务/角色.json，整个上下文一份，可以没有）写了就读得成 JSON，顶层是 { roles: [{ name, who, uses, source, made? }] }：name 不重复，who 写这个角色是谁，uses 写 true 或者 false（他自己用不用这个系统），source 写出处'],
+  ['角2', '补', '提醒', '有角色表的上下文：这个模块的权限表、树上的 who、业务方案里写到的角色，在角色表里有（名字一字不差）'],
   ['图1', '补', '错', '全局图（业务/全局图.json，整个上下文一份）在，读得成 JSON，顶层是 { background, modules, edges }，modules、edges 是数组；modules 的每一项是对象，写了 id（模块的名字，不重复），members 是一列成员的名字，does 写了就是数组'],
   ['图2', '补', '错', '全局图 edges 的每一项写了 from、to，都是 modules 里的一个 id 或者 externals 里的一个 id，两头至少有一头是模块'],
   ['图7', '补', '错', '全局图的 externals（外面的系统：这个项目以外的系统、同一个项目里别的上下文）写了就是数组，每一项是对象，写了 id，不重复，也不和模块重名'],
@@ -261,12 +263,13 @@ function readContext(b) {
     if (fs.existsSync(M.core)) for (const f of fs.readdirSync(M.core).filter(layout.isMemberFile).sort()) { const j = readOr(path.join(M.core, f)); if (isObj(j)) members.push(j); }
     return { name, perm: optional(M.perm), app: readOr(M.app) || {}, members, coreEvents: arr((readOr(M.events) || {}).events).filter(isObj) };
   });
-  const map = optional(L.map), perm = optional(L.oldPerm), kernel = optional(L.kernel);
+  const map = optional(L.map), perm = optional(L.oldPerm), kernel = optional(L.kernel), roles = optional(L.roles);
+  roles.names = new Set(isObj(roles.json) ? arr(roles.json.roles).filter(isObj).map(x => String(x.name || '').trim()).filter(Boolean) : []);
   map.modules = isObj(map.json) ? arr(map.json.modules).filter(isObj) : [];
   // perm 是系统这一级还留着的那一份旧的权限表（有就报）；rows 是各个模块自己那一份里的行，带上是哪个模块的
   perm.rows = modules.flatMap(m => (isObj(m.perm.json) ? arr(m.perm.json.items).filter(isObj).map(x => ({ ...x, module: m.name })) : []));
   kernel.concepts = isObj(kernel.json) ? arr(kernel.json.concepts).filter(isObj) : [];
-  return { modules, byName: new Map(modules.map(m => [m.name, m])), map, perm, kernel };
+  return { modules, byName: new Map(modules.map(m => [m.name, m])), map, perm, kernel, roles };
 }
 
 function check(dir, opts = {}) {
@@ -303,6 +306,24 @@ function check(dir, opts = {}) {
   // ---------- 系统这一级：全局图、权限表、共享内核的概念文件，成员的名字在整个上下文里不重复 ----------
   const systemChecks = () => {
     const was = scope; scope = 'system';
+    group('角色表', () => {
+      const P = CX.roles, fR = fMap.replace('全局图.json', '角色.json'), SHAPE = '角色表的样子是 { roles: [{ name, who, uses, source, made? }] }：一个角色一项，name 是角色的名字，who 用一两句话写他是谁（在机构里是哪一种人，或者是机构外面的哪一方），uses 写 true 或者 false（他自己用不用这个系统），source 写出处。';
+      if (!P.exists) return;
+      if (P.error) { err('角1', fR, '这个文件读不成 JSON：' + P.error); return; }
+      if (!isObj(P.json) || !Array.isArray(P.json.roles)) { err('角1', fR, '顶层该是一个对象，里面的 roles 是一个数组。' + SHAPE); return; }
+      for (const k of Object.keys(P.json)) if (k !== 'roles') warn('文5', fR, '顶层有一个不认识的键「' + k + '」。' + SHAPE);
+      const seen = new Set();
+      P.json.roles.forEach((x, i) => { const at = '第 ' + (i + 1) + ' 个角色';
+        if (!isObj(x)) { err('角1', fR, at + '不是一个对象。' + SHAPE); return; }
+        if (!str(x.name)) { err('角1', fR, at + '没有写 name。' + SHAPE); return; }
+        if (seen.has(x.name.trim())) err('角1', fR, '角色「' + x.name + '」写了两次。一个角色一项。'); seen.add(x.name.trim());
+        if (!str(x.who)) err('角1', fR, '角色「' + x.name + '」没有写 who：用一两句话写他是谁。');
+        if (x.uses !== true && x.uses !== false) err('角1', fR, '角色「' + x.name + '」的 uses 写 true 或者 false：他自己用不用这个系统。');
+        if (!str(x.source)) err('角1', fR, '角色「' + x.name + '」没有写 source：照原料写的写原料的位置，照人的话写的写他哪一天说的和原话。');
+        if ('made' in x && !['推出来的', '设计的'].includes(x.made)) err('角1', fR, '角色「' + x.name + '」的 made 只写「推出来的」「设计的」两个值。');
+        for (const k of Object.keys(x)) if (!['name', 'who', 'uses', 'source', 'made'].includes(k)) warn('文5', fR, '角色「' + x.name + '」上有一个不认识的键「' + k + '」。' + SHAPE);
+      });
+    });
     group('全局图', () => {
       const P = CX.map, SHAPE = '全局图的样子是 { background, modules: [{ id, c, x, y, does, members, note? }], externals?: [{ id, x, y, say }], edges: [{ from, to, label }] }。';
       if (!P.exists) { if (CX.modules.length) err('图1', fMap, '没有全局图。这个上下文有哪几个模块、各管哪几个成员、在哪里接上，写在 业务/全局图.json 里。' + SHAPE); return; }
@@ -609,6 +630,14 @@ function check(dir, opts = {}) {
   for (const x of CX.perm.rows) if (x.module === MOD && str(x.id) && !permRow.has(x.id)) permRow.set(x.id, x);
   const permOf = o => { const row = str(o.id) ? permRow.get(o.id) : null; return row ? arr(row.roles).filter(str) : null; };
   const PERM_SAY = '这个模块的权限表（' + relOf(layout.A, layout.PERM_FILE) + '）';
+  group('角色表', () => {
+    if (!CX.roles || !CX.roles.exists || CX.roles.error || !CX.roles.names.size) return;
+    const used = new Map(); const add = (name, where) => { const k = String(name || '').trim(); if (k && !CX.roles.names.has(k)) (used.get(k) || used.set(k, new Set()).get(k)).add(where); };
+    const me = CX.byName.get(MOD); if (me && isObj(me.perm.json)) for (const it of arr(me.perm.json.items)) if (isObj(it)) for (const r of arr(it.roles)) add(r, '权限表');
+    for (const r of order) { for (const w of (Array.isArray(r.n.who) ? r.n.who : [r.n.who])) if (typeof w === 'string') add(w, '树上的 who');
+      if (isObj(r.n.work)) for (const l of arr(r.n.work.lines)) if (isObj(l)) { for (const x of arr(l.roles)) if (typeof x === 'string') add(x, '业务方案'); for (const f of arr(l.flows)) if (isObj(f) && typeof f.who === 'string') add(f.who, '业务方案'); } }
+    if (used.size) warn('角2', fG, '这个模块写到的角色里，有 ' + used.size + ' 个不在这个上下文的角色表（业务/角色.json）里：' + [...used].map(([k, w]) => '「' + k + '」（' + [...w].join('、') + '）').join('、') + '。是同一个角色名字写得不一样的，改成一字不差；是新的角色，交回时告诉指挥角色表要添一项。');
+  });
   group('权限表', () => {
     const me = CX.byName.get(MOD), P = me && me.perm, fP = relOf(layout.MODULE_DIR, MOD, layout.A, layout.PERM_FILE);
     if (!P || !P.exists) return;
