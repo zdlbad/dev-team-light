@@ -569,6 +569,13 @@ attempt('做不做和先后', () => {
   ok('后端说不行：照原样说给人看，页面上这一份不动', said === '这一处在你打开页面以后改过了：刷新页面，看一遍现在的再按' && decTbl().startsWith(M1 + '/g-1:do'), said + ' ' + decTbl());
 });
 
+attempt('共享内核的概念带着规则报的错误和测试', () => {
+  const pre = "SAMPLE_DATA.BIZ['" + CX + "'].KERNEL[0].rules = [{ rule: '编号不能是空的。', error: '编号没有填' }, '印在决定通知书上。']; SAMPLE_DATA.BIZ['" + CX + "'].KERNEL[0].tests = [{ id: 'kt-1', given: '一个空的编号', when: '拿它当编号', then: '不收，报「编号没有填」' }]; ";
+  run('#' + CX + '/map', { pre });
+  const k = canvas();
+  ok('带 error 的规则写明不合的报什么，一句话的规则照旧；概念的测试一条一行列在规则下面', k.includes('编号不能是空的。 <span class="mut">不合的报「编号没有填」</span>') && k.includes('<div>印在决定通知书上。</div>') && k.includes('data-ktest="kt-1"') && k.includes('不收，报「编号没有填」'), k.slice(k.indexOf('data-kernel-sec'), k.indexOf('data-kernel-sec') + 900));
+});
+
 // ---- 十二、只列了的业务事项（开局只列了，还没有往下写） ----
 attempt('只列了的业务事项', () => {
   const LISTED = { id: 'g-4', name: '服务投诉的受理', desc: '老人和家属对服务的每一次投诉，都有人接住、有回音', scene: '李桂芳女士的女儿打电话来说，周二的上门洗澡没人来，也没人通知。因此要求：每一次投诉都记下来；三天之内有人回电话', source: '原料《服务协议》第九条' };

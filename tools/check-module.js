@@ -88,7 +88,7 @@ const KEYS = {
   mapModule: ['id', 'c', 'x', 'y', 'does', 'members', 'note'],
   mapEdge: ['from', 'to', 'label'],
   mapExternal: ['id', 'x', 'y', 'say'],
-  concept: ['name', 'note', 'attrs', 'rules'],
+  concept: ['name', 'note', 'attrs', 'rules', 'tests'],
 };
 
 // ================= 一共查哪几条 =================
@@ -233,7 +233,7 @@ const CHECKS = [
   ['图3', '补', '错', '模块文件夹的名字是全局图 modules 里的一个 id'],
   ['图4', '补', '提醒', '全局图上一个模块的 members 只列打算归它、还没有写出成员文件的成员；名字已经在那个模块的领域核心里写出来的，提醒拿掉'],
   ['图6', '补', '提醒', '全局图写了背景（background）：用一两句话写整个上下文所处的情形'],
-  ['核1', '补', '错', '共享内核的概念文件（业务/共享内核/概念.json，可以没有）读得成 JSON，顶层是 { concepts }，concepts 是数组；每个概念是对象，有名字（不重复），attrs 是数组、每一项有名字，rules 写了就是一列一句话'],
+  ['核1', '补', '错', '共享内核的概念文件（业务/共享内核/概念.json，可以没有）读得成 JSON，顶层是 { concepts }，concepts 是数组；每个概念是对象，有名字（不重复），attrs 是数组、每一项有名字，rules 写了就是一列：一条是一句话，或者 { rule, error }（rule 是整句，error 是不合这一条时报的错误的名字，同一个概念里不重）；tests 写了就是一列 { id, given, when, then }，id 在这个概念里不重'],
   ['核2', '补', '错', '共享内核里概念的名字不和这个上下文里哪个成员重名'],
   ['脚本', '补', '错', '核对脚本自己没有出错（出错时把出错的地方报出来，不悄悄跳过）'],
 ];
@@ -390,7 +390,19 @@ function check(dir, opts = {}) {
         else { seen.add(c.name); if (memberHomes.has(c.name)) err('核2', fK, say + '和模块「' + memberHomes.get(c.name).join('、') + '」的成员重名。有状态、有人管着它的记录的是成员，归一个模块；到处一样、不会变、只是一个值的才是共享内核里的概念，两样不用同一个名字。'); }
         if (!Array.isArray(c.attrs)) err('核1', fK, say + '的 attrs 该是一个数组' + ('attrs' in c ? '。' : '，现在没有写；每一项是 { name, note? }。'));
         else c.attrs.forEach((a, k) => { if (!isObj(a) || !str(a.name)) err('核1', fK, say + '的第 ' + (k + 1) + ' 个属性要写成 { name, note? }，name 是它的名字。'); });
-        if ('rules' in c && (!Array.isArray(c.rules) || c.rules.some(v => !str(v)))) err('核1', fK, say + '的 rules 该是一列话，一条一句：它自己就判得了的规矩。');
+        if ('rules' in c && !Array.isArray(c.rules)) err('核1', fK, say + '的 rules 该是一列，一条是一句话，或者 { rule, error }：它自己就判得了的规矩。');
+        else { const es = new Set(); arr(c.rules).forEach((v, k) => { const at = say + '的第 ' + (k + 1) + ' 条规则';
+          if (str(v)) return;
+          if (!isObj(v) || !str(v.rule)) { err('核1', fK, at + '要写成一句话，或者 { rule, error }：rule 是整句，error 是不合这一条时报的错误的名字。'); return; }
+          for (const x of Object.keys(v)) if (!['rule', 'error'].includes(x)) warn('文5', fK, at + '上有一个不认识的键「' + x + '」，只认 rule、error。');
+          if (!str(v.error)) err('核1', fK, at + '写成了 { rule }，没有写 error。不报错误的规则直接写成一句话；要拦下的写上 error：不合这一条时报的错误的名字。');
+          else if (es.has(v.error.trim())) err('核1', fK, at + '的 error「' + v.error + '」和这个概念的另一条规则重了。一条规则一个错误。'); else es.add(v.error.trim()); }); }
+        if ('tests' in c) { if (!Array.isArray(c.tests)) err('核1', fK, say + '的 tests 该是一列 { id, given, when, then }。');
+          else { const ids = new Set(); c.tests.forEach((t, k) => { const at = say + '的第 ' + (k + 1) + ' 条测试';
+            if (!isObj(t)) { err('核1', fK, at + '要写成 { id, given, when, then }。'); return; }
+            for (const x of Object.keys(t)) if (!['id', 'given', 'when', 'then'].includes(x)) warn('文5', fK, at + '上有一个不认识的键「' + x + '」，只认 id、given、when、then。');
+            for (const x of ['id', 'given', 'when', 'then']) if (!str(t[x])) err('核1', fK, at + '没有写 ' + x + '。概念的测试写成 { id, given, when, then }：given 是拿什么值，when 是做什么，then 是该怎样（合规矩的收下，不合的报哪个错误）。');
+            if (str(t.id)) { if (ids.has(t.id)) err('核1', fK, at + '的 id「' + t.id + '」重了。'); ids.add(t.id); } }); } }
       });
     });
     group('成员的名字', () => {

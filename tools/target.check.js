@@ -181,6 +181,18 @@ const libCases = [
     const w = checkKernelNames({ concepts: { 'My Aged Care 编号': { name: 'MyAgedCareId' } } }, CTX.kernel)
     return !a.errs.length && !a.warns.length && e.includes('不认识的键「extra」') && e.includes('概念「没有的概念」共享内核里没有') && e.includes('有不认识的键「kind」') && e.includes('「myAgedCareId」写法不对') && e.includes('没有属性「别的」') && e.includes('的属性「编号」的名字「Value」写法不对') && !w.errs.length && w.warns.length === 1 && w.warns[0].includes('还有 1 样没有起英文名')
   }],
+  ['lib：共享内核的概念的规则带 error 的：错误排在 shared-kernel/errors/ 下，英文名起在名字文件里那个概念的 errors 上；没起的数进没起名的；规则里没有的错误、写法不对的报错', () => {
+    const K = [{ name: '价格档', attrs: [{ name: '金额' }], rules: ['一句话的规则不出错误。', { rule: '金额在上下限之内。', error: '价格超出范围' }] }]
+    const names = { concepts: { 价格档: { name: 'PriceBand', attrs: { 金额: 'amount' }, errors: { 价格超出范围: 'BandPriceOutOfRangeError' } } } }
+    const flat = (n, out = []) => { out.push(n); (n.kids ?? []).forEach((k) => flat(k, out)); return out }
+    const T1 = targetOf(biz(FILING), { ...namesOf(FILING), kernel: names }, { ...CTX, kernel: K }), e1 = flat(T1.mid).find((n) => n.kind === '错误' && n.label === '价格超出范围')
+    const T2 = targetOf(biz(FILING), { ...namesOf(FILING), kernel: { concepts: { 价格档: { name: 'PriceBand', attrs: { 金额: 'amount' } } } } }, { ...CTX, kernel: K }), e2 = flat(T2.mid).find((n) => n.kind === '错误' && n.label === '价格超出范围')
+    const good = checkKernelNames(names, K), less = checkKernelNames({ concepts: { 价格档: { name: 'PriceBand', attrs: { 金额: 'amount' } } } }, K)
+    const bad = checkKernelNames({ concepts: { 价格档: { name: 'PriceBand', attrs: { 金额: 'amount' }, errors: { 没有的错误: 'NopeError', 价格超出范围: 'lowerCase' } } } }, K).errs.join('\n')
+    return !!e1 && e1.en === 'BandPriceOutOfRangeError' && e1.path === 'shared-kernel/errors/' && e1.of === KERNEL && !!e2 && e2.unnamed === true && T2.sum.unnamedKernel === T1.sum.unnamedKernel + 1
+      && !good.errs.length && !good.warns.length && !less.errs.length && less.warns.length === 1 && less.warns[0].includes('还有 1 样没有起英文名')
+      && bad.includes('规则里没有错误「没有的错误」') && bad.includes('lowerCase')
+  }],
   // ----- 现有的代码连到目标上 -----
   ['lib：对照：「她名下的钱」的 7 个文件认了 4 个，1 个基础设施，2 个认不出；「参与者档案」的 13 个认了 11 个', () => { const a = linked(FUND).csum, b = linked(FILING).csum; return a.linked && a.files === 7 && a.ok === 4 && a.infra === 1 && a.unknown === 2 && b.files === 13 && b.ok === 11 && b.infra === 1 && b.unknown === 1 }],
   ['lib：中间标出：基金账户散在两处，余额不足这个错误代码里没有，基金账户的仓储对上了但位置不对；只有注释的文件认不出，那项领域服务代码里没有', () => { const { M, code } = linked(FUND), C = ids(code); return M.get('root:基金账户').st === 'split' && M.get('root:基金账户').places === 2 && M.get('err:agg/基金账户:基金账户余额不足').st === 'none' && M.get('repo:基金账户').st === 'misplaced' && C.get('file:src/fund/open-fund-on-allocation.ts').st === 'unknown' && M.get('svc:ds-1').st === 'none' && !M.get('root:扣款记录').st }],
