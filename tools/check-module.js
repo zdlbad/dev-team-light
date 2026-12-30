@@ -106,7 +106,7 @@ const CHECKS = [
   ['号3', '补', '错', '约束的号接在它挂着的那个目的的号后面（g-1.3/c1）；测试的号接在它所在的命令、行为或者领域服务的号后面（c-3/t1）'],
   ['树1', '搬', '错', '有子目的的目的：addressed 是 none、flow、feature、service 里的一个，不写 stop；none、flow 的写 scene 和 plan（end、route）；feature 的写 scene，不写 plan；service 的只写 plan.route，不写 scene、plan.end'],
   ['业1', '补', '错', '业务方案（work）只写在最上面一层的目的上；lines 是一列线，线的 kind 是主线、出错处理、支线里的一个，正好一条主线；主线写 from、to，不写 case、at、back；出错处理、支线写 case，back 和 to 写一样；roles 不空、不重复，和这条线里单角色操作流的 who 对得上；单角色操作流写 who（一个角色）、trigger、handoff、actions；单角色操作动作的 kind 是拿到、做、查、判、交里的一个，写了 does、why，判的写 rule、别的不写；线、单角色操作流、单角色操作动作的号是 ln-、rf-、ra- 加数字'],
-  ['业2', '补', '错', '业务方案里指着的东西都在：at、back 指着这个业务方案里的一个动作；去向 to 只写 goal、constraint、system、drop、outside 里的一种，goal 指着树上的一个步骤或者有人去查的查询，constraint 指着树上的一条约束，另外三种是一句话；pending 指着待定里的一条'],
+  ['业2', '补', '错', '业务方案里指着的东西都在：at、back 指着这个业务方案里的一个动作；去向 to 只写 goal、constraint、system、drop、outside 里的一种，goal 指着树上的一个步骤或者有人去查的查询，constraint 指着树上的一条约束，另外三种是一句话；人在这个上下文的别的模块里办的写 { module, goal }，module 是别的一个模块，goal 是那个模块树上的一个步骤或者有人去查的查询；pending 指着待定里的一条'],
   ['业4', '补', '提醒', '业务方案的主线已经补了去向的，这个业务事项下面每一步（写 feature 的那一句）都有一个动作的去向对着它，或者对着它下面的一条约束；没有的，要么业务方案里漏了人的这一下，要么这一步是有了系统才有的'],
   ['业3', '补', '提醒', '业务方案的一条线上已经有动作写了去向（to）的，这条线上每一个动作要么有 to，要么写了 pending，要么有一条待定用 about 指着它（整条线都没有 to 的是还在等人认，不提醒）'],
   ['树2', '搬', '错', '没有子目的的目的：写了 stop，stop 的开头是定好的四种里的一种（领域服务对着的那一句有子目的，不算在里面；还写着「一个公式算得出」「别的上下文的一条命令办得成」的，说改成什么）'],
@@ -262,7 +262,7 @@ function readContext(b) {
   const modules = layout.modulesIn(b, dirsIn).map(name => {
     const M = layout.mod(b, name), members = [];
     if (fs.existsSync(M.core)) for (const f of fs.readdirSync(M.core).filter(layout.isMemberFile).sort()) { const j = readOr(path.join(M.core, f)); if (isObj(j)) members.push(j); }
-    return { name, perm: optional(M.perm), app: readOr(M.app) || {}, members, coreEvents: arr((readOr(M.events) || {}).events).filter(isObj) };
+    return { name, perm: optional(M.perm), app: readOr(M.app) || {}, tree: readOr(path.join(M.q, '问题空间解构.json')), members, coreEvents: arr((readOr(M.events) || {}).events).filter(isObj) };
   });
   const map = optional(L.map), perm = optional(L.oldPerm), kernel = optional(L.kernel), roles = optional(L.roles);
   roles.names = new Set(isObj(roles.json) ? arr(roles.json.roles).filter(isObj).map(x => String(x.name || '').trim()).filter(Boolean) : []);
@@ -594,7 +594,19 @@ function check(dir, opts = {}) {
             if ('pending' in a && !askIds.has(a.pending)) err('业2', fG, as + '的 pending 指着 ' + JSON.stringify(a.pending) + '，待定里没有这一条。');
             if ('to' in a) {
               const t = a.to, ks = isObj(t) ? Object.keys(t) : [];
-              if (ks.length !== 1 || !KEYS.workTo.includes(ks[0])) err('业2', fG, as + '的去向（to）只写一种：{ goal: 号 }、{ constraint: 号 }、{ system: 一句话 }、{ drop: 缘故 }、{ outside: 缘故 }。');
+              const TO_SAY = '的去向（to）只写一种：{ goal: 号 }、{ constraint: 号 }、{ system: 一句话 }、{ drop: 缘故 }、{ outside: 缘故 }，人在别的模块里办的写 { module: 模块, goal: 那个模块里的号 }。';
+              if (isObj(t) && 'module' in t) {
+                const far = str(t.module) ? CX.byName.get(t.module.trim()) : null;
+                if (ks.length !== 2 || !str(t.module) || !str(t.goal)) err('业2', fG, as + TO_SAY);
+                else if (t.module.trim() === MOD) err('业2', fG, as + '的去向写了 module，指的却是自己这个模块。在自己模块里办的只写 { goal: 号 }。');
+                else if (!far) err('业2', fG, as + '的去向指着的模块「' + t.module + '」这个上下文里没有。');
+                else {
+                  let hit = null; (function w(l) { for (const x of arr(l)) if (isObj(x)) { if (x.id === t.goal) hit = x; w(x['sub-goals']); } })(isObj(far.tree) ? far.tree.goals : []);
+                  if (!hit) err('业2', fG, as + '的去向指着「' + t.module + '」里的目的 ' + JSON.stringify(t.goal) + '，那个模块的树上没有。那一步还没有写的，这个动作先不写 to，写一条待定。');
+                  else if (!(arr(hit['sub-goals']).length ? hit.addressed === 'feature' : (str(hit.who) || Array.isArray(hit.who)))) err('业2', fG, as + '的去向指着「' + t.module + '」里的 ' + t.goal + '，它不是步骤，也不是有人去查的查询。去向对着步骤那一层（写 feature 的那一句）。');
+                }
+              } else
+              if (ks.length !== 1 || !KEYS.workTo.includes(ks[0])) err('业2', fG, as + TO_SAY);
               else if (ks[0] === 'goal') {
                 const g = nodes.get(t.goal);
                 if (!g) err('业2', fG, as + '的去向指着的目的 ' + JSON.stringify(t.goal) + ' 树上没有。');

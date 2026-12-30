@@ -569,6 +569,14 @@ attempt('做不做和先后', () => {
   ok('后端说不行：照原样说给人看，页面上这一份不动', said === '这一处在你打开页面以后改过了：刷新页面，看一遍现在的再按' && decTbl().startsWith(M1 + '/g-1:do'), said + ' ' + decTbl());
 });
 
+attempt('业务方案的去向：人在别的模块里办的，写明是哪个模块的哪一步', () => {
+  const pre = "for (const l of SAMPLE_DATA.BIZ['" + CX + "'].MODULES['" + M3 + "'].goals[0].work.lines) for (const f of l.flows) for (const a of f.actions) if (a.id === 'ra-26') a.to = { module: '" + M1 + "', goal: 'g-1.1' }; ";
+  run('#' + CX, { pre });
+  APP.select(APP.K.item(APP.MODS[CX + '/' + M3], 'g-1'));
+  const c = canvas();
+  ok('去向写成「在「模块」模块里办」加那一步的号，不写成仍在系统外面办', c.includes('在「' + M1 + '」模块里办 <span class="gid">g-1.1</span>'), c.slice(c.indexOf('ra-26') - 200, c.indexOf('ra-26') + 500));
+});
+
 attempt('共享内核的概念带着规则报的错误和测试', () => {
   const pre = "SAMPLE_DATA.BIZ['" + CX + "'].KERNEL[0].rules = [{ rule: '编号不能是空的。', error: '编号没有填' }, '印在决定通知书上。']; SAMPLE_DATA.BIZ['" + CX + "'].KERNEL[0].tests = [{ id: 'kt-1', given: '一个空的编号', when: '拿它当编号', then: '不收，报「编号没有填」' }]; ";
   run('#' + CX + '/map', { pre });

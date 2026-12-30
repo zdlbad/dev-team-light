@@ -2351,6 +2351,7 @@ function workLines(n) {
   const toOf = (a) => {
     const t = a.to;
     if (!t) return a.pending ? '<span class="wkto wkp">暂定，等 ' + esc(a.pending) + ' 答了再定</span>' : '<span class="wkto wkp">还没有去向</span>';
+    if ('module' in t) return '<span class="wkto">在「' + esc(t.module) + '」模块里办 <span class="gid">' + esc(t.goal) + '</span></span>';
     if ('goal' in t) return '<span class="wkto">在系统里做：' + esc(short(byId[t.goal] ? byId[t.goal].desc : '')) + ' <span class="gid">' + esc(t.goal) + '</span></span>';
     if ('constraint' in t) return '<span class="wkto">系统替他判：' + esc(short(cons[t.constraint] ? cons[t.constraint].desc : '')) + ' <span class="gid">' + esc(t.constraint) + '</span></span>';
     if ('system' in t) return '<span class="wkto">系统替他办了：' + esc(t.system) + '</span>';
