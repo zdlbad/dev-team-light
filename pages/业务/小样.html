@@ -1091,12 +1091,12 @@ function placeLabel(cv, lines, taken, { roles, others = [], onLine = TRIES_ON, a
 }
 
 // ---------- 全局图：一个系统里模块之间 ----------
-/** 通用的模块，页面自己认：被这个系统里至少一半的别的模块指着（不少于 4 个），而且指着它的模块数至少是它指着的两倍。只看模块之间的线，外面的系统不算 */
+/** 通用的模块，页面自己认：被这个系统里至少一半的别的模块指着（不少于 4 个），而且它自己最多指着 1 个模块。只看模块之间的线，外面的系统不算 */
 function commonOf(M) {
   const ids = new Set((M.modules ?? []).map((t) => t.id)), inn = {}, out = {}
   for (const e of M.edges ?? []) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) { (inn[e.to] ??= new Set()).add(e.from); (out[e.from] ??= new Set()).add(e.to) }
   const need = Math.max(4, Math.ceil((ids.size - 1) / 2))
-  return new Set([...ids].filter((id) => (inn[id]?.size ?? 0) >= need && (inn[id]?.size ?? 0) >= 2 * (out[id]?.size ?? 0)))
+  return new Set([...ids].filter((id) => (inn[id]?.size ?? 0) >= need && (out[id]?.size ?? 0) <= 1))
 }
 // M 是 { modules, externals?, edges }；线从用的一方指向被用的一方。externals 是外面的系统，和模块一样占一个格子，画成灰底的框、点不开。opts.off(id) 是这个模块只留了框、还没有写（框画成虚线，右上角写「还没有写」）；opts.sel 是点中的那个框
 // 线平时都画着、不写字；点中一个框，它的线亮起来、线上写那句话，别的线和没有关联的框变淡。

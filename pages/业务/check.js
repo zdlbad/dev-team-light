@@ -589,6 +589,7 @@ attempt('全局图：被很多模块用到的通用模块收在图下面的一�
   run('#' + CX + '/map', { pre });
   const c = canvas(), map = c.slice(c.indexOf('<h3 class="msh">全局图'), c.indexOf('<h3 class="msh">共享内核'));
   ok('四个模块指着、自己不指着别人的模块认成通用的：画在区域里，不占格子', map.includes('<rect class="cmz"') && /<g class="tp cm off" data-g="系统名录">/.test(map) && count(map, '<g class="tp cm') === 1);
+  ok('它自己指着两个模块的就不收：回到格子里', (() => { run('#' + CX + '/map', { pre: pre + "for (const m of ['参与者档案', '她名下的钱']) SAMPLE_DATA.BIZ['" + CX + "'].MAP.edges.push({ from: '系统名录', to: m, label: '问一件事' }); " }); const x = canvas(); const ok2 = x.includes('data-g="系统名录"') && !x.includes('class="cmz"'); run('#' + CX + '/map', { pre }); return ok2 })());
   ok('指着它的每个模块到区域只有一条虚线，原来那几条线不单画', count(map, 'class="ed cmline"') === 4 && !map.includes('>系统名录"'));
   click('.tp', { g: '她名下的钱' });
   const c2 = canvas(), m2 = c2.slice(c2.indexOf('<h3 class="msh">全局图'), c2.indexOf('<h3 class="msh">共享内核'));
