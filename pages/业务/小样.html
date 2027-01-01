@@ -2391,6 +2391,7 @@ function canvasModule(T) {
   const roles = (intro.roles || []).map((r) => '<div class="rl"><b>' + esc(r.who) + '</b><ul>' + says(r.says) + '</ul></div>').join('');
   const main = crumb([[T.sys.name, K.sys(T.sys)], [T.title, null]]) + '<h2 class="ttl">' + esc(T.title) + '</h2>' + MKL(T, 'module') + '<p class="meta">模块' + (tp.note ? '　' + esc(tp.note) : '') + '</p>'
     + (HOOKS.card ? HOOKS.card(T) : '')
+    + (HOOKS.modConcept ? HOOKS.modConcept(T) : '')
     + sec('输入和数据落点', modIO(T), '左边是从外面交到这个模块手上的，右边是它留下的数据；鼠标停在一样上，看它连着哪个业务事项、落在哪几样数据上，点「打开」去看它')
     + sec('每个人来这里做什么', roles ? '<div class="rls">' + roles + '</div>' : '<p class="mut">没有写。</p>')
     + (HOOKS.modMore ? HOOKS.modMore(T) : '');
@@ -2930,6 +2931,8 @@ function ML() {
     // 成员的属性上标的共享内核的概念：点了去系统那一级（共享内核在那里）；属性指着的别的模块：点了去那个模块
     kernelLink: (T, name) => `<a data-go="sys:${esc(T.ctx)}" title="共享内核在系统这一级看">${esc(name)}</a>${(BIZ[T.ctx]?.KERNEL ?? []).some((k) => k.name === name) ? '' : '<span class="mut">（共享内核里没有这个概念）</span>'}`,
     modLink: (T, name) => moduleLink(T.ctx, name),
+    // 模块那一级画布上的概念图：这个模块的根成员、它们装着的、记着的，别的模块的东西画成虚框
+    modConcept: (T) => { const pg = pageOf(T.ctx, T.id); return pg ? pg.more('concept') : '' },
     modMore: (T) => { const pg = pageOf(T.ctx, T.id); return pg ? `<div class="pg">${pg.more('tail')}</div>` : '' },
     modSide: (T) => { const pg = pageOf(T.ctx, T.id); return pg ? pg.more('side') : '' },
     // 「全局上下文地图」回到哪：什么都没选（画上下文地图）；导出的一份没有上下文地图，回到导出的那个模块或者那个系统
@@ -3185,6 +3188,8 @@ function more(part) {
     return `<div class="sec${open ? ' open' : ''}${cls}" data-sec="${k}"><div class="sh" data-sec-toggle="${k}"><span class="tri">${open ? '▾' : '▸'}</span><b>${title}</b><span class="hint">${hint}</span></div>${open ? `<div class="sb">${body()}</div>` : ''}</div>`
   }
   const hot = flash ?? {}, rem = reminders(), nOpen = ASKS.filter((a) => !a.answer).length
+  // 整个模块的概念图直接画在模块那一级的画布上（和成员画布上「整个模块的概念图」那个窗口里的是同一张）；一个成员都还没有写的不画
+  if (part === 'concept') return CDOC.concepts.length ? `<div class="msec"><h3 class="msh">概念图<small>一个框是一个成员，框在一起的是一个根成员和它装着的；线是谁记着谁，虚线的框是别的模块的东西；每条线的说明在成员的画布上「看图」里看</small></h3><div class="pg" style="margin-top:0"><div class="diagram" data-mod-concept>${drawLocal({ id: moduleId, title: TITLE, c: (BIZ[CX]?.MAP?.modules ?? []).find((x) => x.id === moduleId)?.c ?? 1 }, CDOC, { avail: availW() })}</div></div></div>` : ''
   if (part === 'tail') return (J.locked ? `<p class="lock">${esc(J.locked.role)}正在改这个模块（${esc(J.locked.step)}）。等它交回再答待定：现在答的会被它写回去时盖掉。</p>` : '')
   flash = null
   const cmN = (J.comments ?? []).filter(cmOpen).length

@@ -575,6 +575,15 @@ attempt('做不做和先后', () => {
   ok('后端说不行：照原样说给人看，页面上这一份不动', said === '这一处在你打开页面以后改过了：刷新页面，看一遍现在的再按' && decTbl().startsWith(M1 + '/g-1:do'), said + ' ' + decTbl());
 });
 
+attempt('模块那一级的画布上直接画着整个模块的概念图', () => {
+  run('#' + CX + '/map');
+  const T = APP.MODS[CX + '/' + M3]; APP.select(APP.K.mod(T));
+  const c = canvas(), at = ['data-card=', '<h3 class="msh">概念图', 'data-mod-concept', '输入和数据落点'].map((x) => c.indexOf(x));
+  ok('卡片下面、「输入和数据落点」上面是概念图', at.every((x, i) => x > 0 && (!i || x > at[i - 1])), at.join());
+  const roots = modData(M3).members.filter((m) => m.name);
+  ok('这个模块的每个根成员在图上有一个框，别的模块的东西画成虚框', roots.length > 0 && roots.every((m) => c.slice(at[2], at[3]).includes('>' + m.name + '</text>')) && c.slice(at[2], at[3]).includes('<g class="stub"'), roots.map((m) => m.name).join());
+});
+
 attempt('全局图：被很多模块用到的通用模块收在图下面的一个区域里', () => {
   const pre = "for (const m of ['参与者档案', '她名下的钱', '评估与分资金']) SAMPLE_DATA.BIZ['" + CX + "'].MAP.edges.push({ from: m, to: '系统名录', label: '问名录里的一项' }); ";
   run('#' + CX + '/map', { pre });
