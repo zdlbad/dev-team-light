@@ -189,6 +189,12 @@ attempt('系统一级', () => {
   ok('全局图画出来的框都在画布里', inBounds(map));
   ok('全局图上只留了框的模块画成另一种框，框里写「还没有写」', ['评估与分资金', '照护计划与预算', '系统名录'].every((id) => new RegExp('<g class="tp off[^"]*" data-g="' + id + '">').test(map)) && count(map, '<g class="tp off') === 3 && count(map, '>还没有写</text>') === 3 && ['参与者档案', '她名下的钱', '服务与申报'].every((id) => map.includes('<g class="tp" data-g="' + id + '">')));
   ok('全局图上的线：一条线一条，都带箭头', count(map, '<g class="ed') === M.edges.length || count(map, 'marker-end') >= 1, count(map, '<g class="ed') + ' / ' + M.edges.length);
+  ok('没点框的时候，线都画着、不写字，没有哪条线亮着、哪个框变淡', !map.includes('class="lb') && !map.includes('class="ed on"') && !map.includes('class="ed dim"') && !/class="tp[^"]* dim"/.test(map));
+  { click('.tp', { g: '服务与申报' });
+    const c2 = canvas(), m2 = c2.slice(c2.indexOf('<h3 class="msh">全局图'), c2.indexOf('<h3 class="msh">共享内核'));
+    const own = M.edges.filter((e) => e.from === '服务与申报' || e.to === '服务与申报').length;
+    ok('点中一个框：它的线亮起来、线上写字，别的线变淡，和它没有关联的框变淡', own > 0 && count(m2, 'class="ed on"') === own && count(m2, 'class="ed dim"') === M.edges.length - own && m2.includes('class="lb') && /<g class="tp sel" data-g="服务与申报">/.test(m2) && /<g class="tp off dim" data-g="评估与分资金">/.test(m2), count(m2, 'class="ed on"') + ' / ' + own);
+    click('.tp', { g: '服务与申报' }); }
   ok('没点框的时候，图下面是一句提示', map.includes('<p class="mut mcp">点全局图上的一个框，在这里看这个模块的卡片。</p>') && !map.includes('data-card='));
   {
     const R = P.sample.BIZ[CX].ROUTES, rt = c.slice(c.indexOf('<h3 class="msh">业务路线'), c.indexOf('<h3 class="msh">共享内核'));
@@ -567,6 +573,21 @@ attempt('做不做和先后', () => {
   decBtn(DK.a1, { dec: '不做' });
   global.fetch = FETCH0; delete global.alert;
   ok('后端说不行：照原样说给人看，页面上这一份不动', said === '这一处在你打开页面以后改过了：刷新页面，看一遍现在的再按' && decTbl().startsWith(M1 + '/g-1:do'), said + ' ' + decTbl());
+});
+
+attempt('全局图：被很多模块用到的通用模块收在图下面的一个区域里', () => {
+  const pre = "for (const m of ['参与者档案', '她名下的钱', '评估与分资金']) SAMPLE_DATA.BIZ['" + CX + "'].MAP.edges.push({ from: m, to: '系统名录', label: '问名录里的一项' }); ";
+  run('#' + CX + '/map', { pre });
+  const c = canvas(), map = c.slice(c.indexOf('<h3 class="msh">全局图'), c.indexOf('<h3 class="msh">共享内核'));
+  ok('四个模块指着、自己不指着别人的模块认成通用的：画在区域里，不占格子', map.includes('<rect class="cmz"') && /<g class="tp cm off" data-g="系统名录">/.test(map) && count(map, '<g class="tp cm') === 1);
+  ok('指着它的每个模块到区域只有一条虚线，原来那几条线不单画', count(map, 'class="ed cmline"') === 4 && !map.includes('>系统名录"'));
+  click('.tp', { g: '她名下的钱' });
+  const c2 = canvas(), m2 = c2.slice(c2.indexOf('<h3 class="msh">全局图'), c2.indexOf('<h3 class="msh">共享内核'));
+  ok('点中一个用到它的模块：到区域的那条线亮起来，区域里那个框里写线上的话', count(m2, 'class="ed cmline on"') === 1 && count(m2, 'class="ed cmline dim"') === 3 && m2.includes('>问名录里的一项</text>'));
+  click('.tp', { g: '系统名录' });
+  const c3 = canvas(), m3 = c3.slice(c3.indexOf('<h3 class="msh">全局图'), c3.indexOf('<h3 class="msh">共享内核'));
+  ok('点中区域里的一个：用到它的四条线都亮起来，线上写字', count(m3, 'class="ed cmline on"') === 4 && m3.includes('class="lb') && /<g class="tp cm off sel" data-g="系统名录">/.test(m3));
+  ok('样例里原来的图没有哪个模块够得上通用的：不画这个区域', (() => { run('#' + CX + '/map'); const x = canvas(); return x.includes('data-g=') && !x.includes('class="cmz"') && !x.includes('cmline') })());
 });
 
 attempt('业务方案的去向：人在别的模块里办的，写明是哪个模块的哪一步', () => {
