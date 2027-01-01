@@ -31,6 +31,19 @@ h2 .zoom{margin-left:auto;display:flex;gap:4px}
 /* 今天的流水越来越长：放进自己滚的框；倒序，最新的在最上面 */
 .card.logbox{max-height:460px;overflow:auto}
 .card.tight{padding:8px 10px 6px}
+.card.rd{padding:16px 18px}
+.rd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 26px}
+.rd-top{display:flex;gap:28px;align-items:center;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.rd-hero{flex:none;display:flex;flex-direction:column;min-width:120px}.rd-hero b{font-size:40px;line-height:1;font-weight:600;color:var(--ink)}.rd-hero span{font-size:12px;color:var(--ink-3);margin-top:6px}
+.rd-meters{flex:1;display:flex;flex-direction:column;gap:9px;min-width:0}
+.rd-row{display:grid;grid-template-columns:minmax(120px,240px) 1fr 52px;gap:12px;align-items:center;font-size:12.5px;color:var(--ink-2)}
+.rd-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rd-f{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums}.rd-f b{color:var(--ink);font-weight:600}
+.rd-bar{display:flex;gap:2px;height:10px;border-radius:4px;background:var(--line);overflow:hidden}.rd-bar i{display:block;height:100%}.rd-bar i.d,.rd-leg i.d{background:var(--accent)}.rd-bar i.g,.rd-leg i.g{background:color-mix(in srgb,var(--accent) 42%,var(--panel))}
+.rd-leg{display:flex;gap:14px;font-size:11.5px;color:var(--ink-3);margin-top:2px}.rd-leg span{display:flex;align-items:center;gap:5px}.rd-leg i{width:10px;height:10px;border-radius:2px;display:block}.rd-leg i.t{background:var(--line)}
+@media(max-width:760px){.rd-top{flex-direction:column;align-items:stretch;gap:12px}}
+.rd-h{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:4px}.rd-h span{color:var(--ink-3);font-size:12px}
+.rd-i{display:flex;gap:6px;align-items:baseline;font-size:12.5px;line-height:1.55;color:var(--ink-2)}.rd-i small{color:var(--ink-3);margin-left:auto;white-space:nowrap;padding-left:8px}
+.rd-m{width:12px;flex:none;text-align:center}.rd-done{color:var(--ink-3)}.rd-doing{color:var(--ink)}.rd-doing .rd-m{color:var(--accent)}
 .badge{font-size:11px;padding:1px 7px;border-radius:3px;background:var(--badge);color:var(--badge-ink);border:1px solid var(--badge-line);font-weight:400}
 .act{font-size:12px;padding:3px 12px;border:1px solid var(--accent);color:var(--accent);background:var(--panel);border-radius:4px;cursor:pointer}
 .act.pri,.act.on{background:var(--accent);color:#fff}
@@ -310,6 +323,8 @@ const PROGRESS = DATA.PROGRESS ?? SAMPLE.PROGRESS
 const BY_CONTEXT = DATA.BY_CONTEXT ?? SAMPLE.BY_CONTEXT
 // 所有项目：工作台开着的项目一个一项；只开了一个也有这一项
 const PROJECTS = DATA.PROJECTS ?? SAMPLE.PROJECTS
+// 这一轮做到哪：指挥手写的一份（项目管理/总进度.json），没有就不出这一块。进度那一块是从树算的、这一块是指挥照派出去的几趟活记的
+const ROUND = DATA.ROUND ?? null
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 // 角色名可能带空格（UI 设计）：类名去掉空格
@@ -396,6 +411,23 @@ Shell.init({ contexts: CONTEXTS, page: {
   pick: () => { if (view !== 'main') { view = 'main'; setHash('') } render() } },
   topbar: { project: DATA.WB?.project ?? '报销', pages: DATA.WB?.pages ?? ['总览', '业务', '界面', '架构与代码'], current: '总览', live: !!DATA.WB } })
 // 「现在」：在干的卡，几个人几张，先派出的在前；没有就说没人在干
+function roundView() {
+  if (!ROUND?.groups?.length) return ''
+  const mark = { '做完': '✓', '在做': '●', '没做': '○' }
+  // 每栏做完、在做、没做各几趟：有逐条的照逐条数，没有的照写的 done / total
+  const count = (g) => { const it = g.items ?? []; const done = it.length ? it.filter((x) => x.state === '做完').length : (g.done ?? 0), doing = it.filter((x) => x.state === '在做').length, total = it.length || (g.total ?? 0); return { done, doing, total, todo: Math.max(0, total - done - doing) } }
+  // 图：一栏一行的量条，条都从同一处起、一样长，做完的实色、在做的浅色、没做的是底槽；chart 写了 false 的栏（不是活，是等人看的）不进图
+  const charted = ROUND.groups.filter((g) => g.chart !== false).map((g) => ({ g, c: count(g) })).filter((x) => x.c.total)
+  const sum = charted.reduce((a, x) => ({ done: a.done + x.c.done, doing: a.doing + x.c.doing, total: a.total + x.c.total }), { done: 0, doing: 0, total: 0 })
+  const pct = (n, t) => (t ? (n / t * 100).toFixed(2) : 0)
+  const bar = (c) => `<span class="rd-bar">${c.done ? `<i class="d" style="width:${pct(c.done, c.total)}%"></i>` : ''}${c.doing ? `<i class="g" style="width:${pct(c.doing, c.total)}%"></i>` : ''}</span>`
+  const tip = (c) => `做完 ${c.done} 趟，在做 ${c.doing} 趟，没做 ${c.todo} 趟`
+  const chart = charted.length ? `<div class="rd-top"><div class="rd-hero"><b>${sum.done}</b><span>/ ${sum.total} 趟做完${sum.doing ? `，${sum.doing} 趟在做` : ''}</span></div>
+    <div class="rd-meters">${charted.map(({ g, c }) => `<div class="rd-row" title="${esc(g.name)}：${tip(c)}"><span class="rd-n">${esc(g.name)}</span>${bar(c)}<span class="rd-f"><b>${c.done}</b> / ${c.total}</span></div>`).join('')}
+    <div class="rd-leg"><span><i class="d"></i>做完</span><span><i class="g"></i>在做</span><span><i class="t"></i>没做</span></div></div></div>` : ''
+  const grp = (g) => { const c = count(g); return `<div class="rd-g"><div class="rd-h"><b>${esc(g.name)}</b><span>${c.done} / ${c.total}</span></div>${(g.items ?? []).map((it) => `<div class="rd-i rd-${it.state === '做完' ? 'done' : it.state === '在做' ? 'doing' : 'todo'}"><span class="rd-m">${mark[it.state] ?? '○'}</span><span>${esc(it.name)}</span>${it.note ? `<small>${esc(it.note)}</small>` : ''}</div>`).join('')}</div>` }
+  return `<h2 id="round">这一轮做到哪 <small>指挥记的，${esc(ROUND.updated ?? '')} 更新${ROUND.note ? '；' + esc(ROUND.note) : ''}</small></h2><div class="card rd">${chart}<div class="rd-grid">${ROUND.groups.map(grp).join('')}</div></div>`
+}
 function nowView() {
   const ns = bySince(SCENE.now)
   if (!ns.length) return `<div class="card"><p class="idle" style="margin:0">没人在干。我照做不做和先后提一件，你说做就派。</p></div>`
@@ -655,6 +687,7 @@ function render() {
   document.getElementById('main').innerHTML = `<h1>总览 <span class="kind">· ${NOW_TS}</span></h1>
     <p class="sub">指挥记的现场：现在哪几个角色各在哪个系统做哪一步、为哪一件活；泳道是今天每个角色跑了几趟、你被问住多久；角色拿不准的攒在「等你答」；小样还有屏没按定下的列在「等你定」；进度只列你定了做的业务事项，照你排的先后，每一段四个阶段做到哪、谁在干；底下是今天的流水。</p>
     <h2>现在</h2>${nowView()}
+    ${roundView()}
     <h2>今天的泳道 <small>${esc(lanes.head)}</small><span class="zoom">${z(60, '1 小时')}${z(180, '3 小时')}${z(0, '全天')}</span></h2><div class="card tight">${lanes.svg}</div>
     <h2>等你答 <small>${[n ? `${n} 个，角色各写了偏向哪个，按一下就是答了` : '', nd ? `另有 ${nd} 条角色已经照做了、等你看一眼，排在下面` : ''].filter(Boolean).join('；')}</small></h2>${asksView()}
     ${DECIDES.length ? `<h2>等你定 <small>${DECIDES.length} 段的小样还有屏没定，点一行去界面页那一屏按定下</small></h2>${decidesView()}` : ''}
