@@ -398,8 +398,7 @@ html.shot.haspop .pop .pw{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .ed.dim path.vis{opacity:.16}.ed.on path.vis{stroke:var(--accent);stroke-width:2.2}
 .ed.cmline path.vis{stroke-dasharray:5 4}
 .tp.dim{opacity:.38}
-rect.cmz{fill:var(--badge);stroke:var(--badge-line);stroke-width:1}
-svg text.cmzt{font-size:12px;fill:var(--badge-ink)}
+rect.cmz{fill:var(--area);stroke:var(--area-line);stroke-width:1;stroke-dasharray:2 4}
 .tp.cm text.t{font-size:14px}
 /* 全局图上外面的系统（这个项目以外的系统、别的上下文）：灰底的框，右上角写「外面的系统」，点不开 */
 .tp.ext{cursor:default}
@@ -1101,7 +1100,7 @@ function commonOf(M) {
 }
 // M 是 { modules, externals?, edges }；线从用的一方指向被用的一方。externals 是外面的系统，和模块一样占一个格子，画成灰底的框、点不开。opts.off(id) 是这个模块只留了框、还没有写（框画成虚线，右上角写「还没有写」）；opts.sel 是点中的那个框
 // 线平时都画着、不写字；点中一个框，它的线亮起来、线上写那句话，别的线和没有关联的框变淡。
-// 通用的模块（commonOf）不占格子，收在图下面的一个区域里；一个模块到这个区域只画一条虚线，不管它用到里面的几个，点中它，区域里它用到的那几个框里写那句话
+// 大家都来用、自己很少用别人的模块（commonOf）不占格子，收在图下面的一个区域里，区域上不写它是什么；一个模块到这个区域只画一条虚线，不管它用到里面的几个，点中它，区域里它用到的那几个框里写那句话
 function drawTop(M0 = MAP, opts = {}) {
   const C = opts.common === false ? new Set() : commonOf(M0), sel = opts.sel ?? null
   // N：图上所有的框。外面的系统换成和模块一样的形状（does 是它的那一句话），带 ext
@@ -1151,8 +1150,8 @@ function drawTop(M0 = MAP, opts = {}) {
   const between = (a, b) => M0.edges.filter((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a))
   const says = Object.fromEntries(commons.map((c) => [c.id, sel !== null && sel !== c.id ? between(sel, c.id).flatMap((e) => e.label.split('；')).flatMap((l) => wrapW(l, CW - 28, 11.5)) : []]))
   const CH = 44 + Math.max(0, ...commons.map((c) => says[c.id].length)) * 16
-  const RH = 44 + Math.ceil(commons.length / per) * (CH + CG) - CG + RP
-  commons.forEach((c, i) => { c.tx = RP + (i % per) * (CW + CG); c.ty = RY + 44 + Math.floor(i / per) * (CH + CG) })
+  const RH = RP + Math.ceil(commons.length / per) * (CH + CG) - CG + RP
+  commons.forEach((c, i) => { c.tx = RP + (i % per) * (CW + CG); c.ty = RY + RP + Math.floor(i / per) * (CH + CG) })
   if (commons.length) taken.push({ x: 0, y: RY, w: Wtot, h: RH, hard: true })
   let labels = '', lower = ''
   M.edges.forEach((t, i) => {
@@ -1197,7 +1196,7 @@ function drawTop(M0 = MAP, opts = {}) {
       ${b.members.map((l, i) => `<text class="c" x="${g.tx + 18}" y="${cy + i * 15}">${esc(l)}</text>`).join('')}</g>`
   }
   if (commons.length) {
-    s += `<rect class="cmz" x="0" y="${RY}" width="${Wtot}" height="${RH}" rx="6"/><text class="cmzt" x="${RP}" y="${RY + 27}">通用的模块：被很多模块用到的，收在这个区域里；一个模块到这里只画一条线，点它看用到了哪几个</text>`
+    s += `<rect class="cmz" x="0" y="${RY}" width="${Wtot}" height="${RH}" rx="6"/>`
     for (const c of commons) {
       const off = !!opts.off?.(c.id)
       s += `<g class="tp cm${off ? ' off' : ''}${state(c.id)}" data-g="${esc(c.id)}"><rect x="${c.tx}" y="${c.ty}" width="${CW}" height="${CH}" rx="3" style="${tint(c)}"/><text class="t" x="${c.tx + 14}" y="${c.ty + 28}">${esc(c.id)}</text>${off ? `<text class="o" x="${c.tx + CW - 12}" y="${c.ty + 27}" text-anchor="end">还没有写</text>` : ''}${says[c.id].map((l, i) => `<text class="d" x="${c.tx + 14}" y="${c.ty + 50 + i * 16}">${esc(l)}</text>`).join('')}</g>`
