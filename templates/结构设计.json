@@ -1,12 +1,12 @@
 {
   "_": "后端结构设计的默认：关系图加一份文件结构小样；软件工程师拿它来、照上下文改，定下的存 上下文/<名>/代码/规范/后端/结构设计.json",
   "layers": [
-    { "name": "外壳", "holds": "HTTP 路由、仓储实现、外部系统的适配器、组合根" },
+    { "name": "外壳", "holds": "HTTP 路由、仓储和读的接口的实现、工作单元的实现、外部系统的适配器、组合根" },
     { "name": "应用", "holds": "命令、查询、响应" },
     { "name": "领域", "holds": "聚合、领域服务、事件、错误、仓储接口" }
   ],
   "deps": [["外壳", "应用"], ["应用", "领域"], ["外壳", "领域"]],
-  "between": "一个模块一个文件夹，层在模块里面。模块之间不互相 import 里面的文件，只通过对外的入口、端口和事件来往；几个模块都认的概念放在 shared-kernel/",
+  "between": "一个模块一个文件夹，层在模块里面。模块之间不互相 import 里面的文件，只通过对外的入口、端口和事件来往：查可以当场查，叫对方的命令排在命令最后、两边各提交各的，事件经发件箱、对方晚一点跟上；几个模块都认的概念放在 shared-kernel/",
   "outside": [
     { "name": "外部系统", "how": "端口（接口）在模块的 ports/，适配器在外壳；原型先给假实现" }
   ],
@@ -16,20 +16,20 @@
     { "module": "库存", "dir": "inventory" }
   ],
   "parts": [
-    { "dir": "adapters/", "layer": "外壳", "holds": "仓储实现、实现 ports/ 的适配器、入站路由；用到 infras/ 的总线和 HTTP 件的只有这里" },
+    { "dir": "adapters/", "layer": "外壳", "holds": "仓储的实现和读的接口的实现（内存的、数据库的并排）、工作单元的实现、实现 ports/ 的适配器、入站路由；用到 infras/ 的总线、发件箱、数据库和 HTTP 件的只有这里" },
     { "dir": "application/", "layer": "应用", "holds": "一个业务事项一个文件夹，事项分了段的一段一个文件夹；里面分 commands/、queries/、handlers/、errors/；定时任务在 system-function/" },
     { "dir": "domain/", "layer": "领域", "holds": "aggregates/ 一个聚合一个文件夹（聚合根、仓储接口，entities/、value-objects/、errors/）；events/；services/ 一项领域服务一个文件夹" },
-    { "dir": "ports/", "holds": "叫别的模块办事、向别的模块和外面查的口，一个对方一个；发事件的口也在这里" },
+    { "dir": "ports/", "holds": "叫别的模块办事、向别的模块和外面查的口，一个对方一个；本模块的工作单元的接口、查询用的读的接口也在这里" },
     { "dir": "application.ts", "layer": "应用", "holds": "对外的入口：对外提供给别的模块调用的命令、查询，和给别的模块听的事件；别的模块只许 import 这一个文件" },
     { "dir": "module.ts", "layer": "外壳", "holds": "模块组合根，只管装载：new 总线、适配器、领域服务、命令、查询和响应，把它们接起来、订阅事件" }
   ],
   "top": [
     { "dir": "bootstrap/", "holds": "整个后端的组合根、起服务" },
-    { "dir": "infras/", "holds": "不含业务的技术件：HTTP 应用、两条事件总线、时钟、发编号" }
+    { "dir": "infras/", "holds": "不含业务的技术件：HTTP 应用、两条事件总线、发件箱和处理情况、数据库的连接、时钟、发编号" }
   ],
   "buses": [
-    { "name": "模块内事件总线", "scope": "模块内", "holds": "模块里聚合发的事件给本模块的响应，比如 订单已建 → 通知供应商", "where": "src/infras/event-bus/module-event-bus.ts，每个模块的 module.ts 各 new 一条" },
-    { "name": "模块间事件总线", "scope": "模块间", "holds": "一个模块的事件给别的模块听，比如 订单已建 → inventory 预留库存", "where": "src/infras/event-bus/cross-module-event-bus.ts，bootstrap/composition-root.ts new 一条交给各模块" }
+    { "name": "模块内事件总线", "scope": "模块内", "holds": "模块里聚合发的事件给本模块的响应，比如 订单已建 → 记一条待通知供应商。在内存里；工作单元提交时把聚合身上的事件收上来交给它，连同自己一起交过去，响应用的是命令的那个工作单元，同成功、同失败", "where": "src/infras/event-bus/module-event-bus.ts，每个模块的 module.ts 各 new 一条" },
+    { "name": "模块间事件总线", "scope": "模块间", "holds": "一个模块的事件给别的模块听，比如 订单已建 → inventory 预留库存。走发件箱：事件和模块办的事同一个事务写进事件表，提交以后才投给听的模块；每个响应自己开工作单元、各标各的处理情况，没成的重试三次", "where": "src/infras/event-bus/cross-module-event-bus.ts，bootstrap/composition-root.ts new 一条交给各模块" }
   ],
   "sample": [
     { "line": "src/" },
@@ -60,13 +60,18 @@
     { "line": "      payment-gateway-port.ts", "note": "向外面要：付款网关" },
     { "line": "      customer-profile-port.ts", "note": "向别的模块要：customers 的客户资料（查询）" },
     { "line": "      stock-reservation-port.ts", "note": "向别的模块要：inventory 预留库存（命令）" },
-    { "line": "      event-publisher-port.ts", "note": "发事件的口：命令把聚合发的事件交给它，不直接碰总线" },
+    { "line": "      orders-unit-of-work-port.ts", "note": "本模块的工作单元的接口：交出同一个事务下的各个仓储，commit 在命令最后调一次；聚合身上的事件由它收，命令不直接碰总线" },
+    { "line": "      orders-read-port.ts", "note": "查询用的读的接口：直接读表、回页面要的那几栏，只读本模块的" },
     { "line": "    adapters/", "layer": "外壳" },
-    { "line": "      in-memory-order-repository.ts", "note": "仓储实现，原型用内存" },
+    { "line": "      in-memory-order-repository.ts", "note": "仓储实现，内存的；原型只有这一份" },
+    { "line": "      prisma-order-repository.ts", "note": "仓储实现，数据库的，正式化时添：在聚合交出的 DTO 和几张表的行之间转换，带版本号" },
+    { "line": "      in-memory-orders-unit-of-work.ts", "note": "工作单元的实现，内存的" },
+    { "line": "      prisma-orders-unit-of-work.ts", "note": "工作单元的实现，数据库的：提交时一个事务里写改过的聚合和发件箱" },
+    { "line": "      in-memory-orders-read.ts", "note": "读的接口的实现，内存的" },
+    { "line": "      prisma-orders-read.ts", "note": "读的接口的实现，数据库的：用 Prisma 读本模块的表" },
     { "line": "      fake-payment-gateway.ts", "note": "实现付款网关的口，原型给假实现、不真扣钱" },
     { "line": "      in-process-customer-profile.ts", "note": "实现客户资料的口：在进程里调 customers 的查询" },
-    { "line": "      in-process-stock-reservation.ts", "note": "实现预留库存的口：在进程里调 inventory 的命令" },
-    { "line": "      event-bus-publisher.ts", "note": "实现发事件的口：交给模块内总线，要给别的模块听的同时交给模块间总线" },
+    { "line": "      in-process-stock-reservation.ts", "note": "实现预留库存的口：在进程里调 inventory 的命令；对方用它自己的工作单元、自己提交，这边最后提交失败时对方的退不回来（已知的隐患，等 Saga）" },
     { "line": "      orders-routes.ts", "note": "本模块的入站路由，挂到 infras/http/ 的应用上。路径写成 /api/<模块的文件夹名>/<命令或者查询的文件名>，比如 POST /api/orders/create-order、GET /api/orders/get-order：命令用 POST，查询用 GET" },
     { "line": "    module.ts", "layer": "外壳", "note": "模块组合根，只管装载：new 模块内总线、适配器、领域服务、命令、查询和响应，接起来、订阅事件" },
     { "line": "  bootstrap/", "layer": "外壳" },
@@ -75,7 +80,9 @@
     { "line": "  infras/", "layer": "外壳" },
     { "line": "    http/app.ts", "note": "HTTP 应用：挂各模块的路由，错误统一转成响应" },
     { "line": "    event-bus/module-event-bus.ts", "note": "模块内事件总线，每个模块 new 一条" },
-    { "line": "    event-bus/cross-module-event-bus.ts", "note": "模块间事件总线，整个后端一条" },
+    { "line": "    event-bus/cross-module-event-bus.ts", "note": "模块间事件总线，整个后端一条：把发件箱里提交了的事件投给听的模块" },
+    { "line": "    outbox/outbox.ts", "note": "发件箱：一张事件表，下面一层是每个响应的处理情况；模块经工作单元只许往里插入。内存的、数据库的各一份" },
+    { "line": "    database/prisma/schema.prisma", "note": "所有的表；表名是 系统_模块_聚合_名称，全在一个 schema 里。正式化时添" },
     { "line": "    clock/system-clock.ts", "note": "取当前时间；测试里换成固定时间" },
     { "line": "    id/uuid-generator.ts", "note": "发编号" }
   ]
